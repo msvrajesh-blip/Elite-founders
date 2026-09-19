@@ -1,0 +1,161 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#f7f8fa">
+<title>The EliteFounders</title>
+<style>
+:root{
+ --bg:#f7f8fa;--surface:#fff;--surface-soft:#f1f3f6;--ink:#17202a;--muted:#697381;
+ --line:#e1e5ea;--accent:#234a73;--accent-soft:#eaf0f6;--green:#2f7657;
+ --shadow:0 8px 30px rgba(21,32,43,.06);--radius:14px;--max:1180px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+button,input{font:inherit}button{cursor:pointer}a{text-decoration:none;color:inherit}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar-inner{height:68px;max-width:var(--max);margin:auto;padding:0 24px;display:flex;align-items:center;gap:22px}
+.menu-btn{width:42px;height:42px;border:1px solid var(--line);background:#fff;border-radius:10px;display:grid;place-items:center;color:var(--ink)}
+.hamb{width:17px;display:grid;gap:4px}.hamb i{display:block;height:1.5px;background:currentColor;border-radius:3px}
+.brand{display:flex;align-items:center;gap:10px;min-width:max-content}
+.brand-logo-wrap{width:118px;height:48px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex:0 0 auto}.brand-logo{width:118px;height:66px;object-fit:cover;object-position:center}
+.brand-name{font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:700;letter-spacing:.2px}
+.header-spacer{flex:1}
+.header-link{border:0;background:none;color:var(--muted);font-size:13px}.header-link:hover{color:var(--ink)}
+.header-join{border:1px solid var(--accent);background:var(--accent);color:#fff;padding:9px 15px;border-radius:9px;font-size:12px;font-weight:700}
+main{max-width:var(--max);margin:auto;padding:0 24px 70px}
+.page{display:none}.page.active{display:block}
+.hero{padding:78px 0 62px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1.45fr .75fr;gap:70px;align-items:end}
+.kicker{font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:700;color:var(--accent);margin-bottom:18px}
+.hero h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(46px,6vw,76px);line-height:1.02;font-weight:500;letter-spacing:-2.8px;max-width:780px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{max-width:620px;color:var(--muted);font-size:16px;margin-top:22px;line-height:1.75}
+.hero-actions{display:flex;gap:10px;margin-top:27px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:11px 16px;border-radius:9px;font-size:13px;font-weight:650}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn:hover{box-shadow:var(--shadow)}
+.hero-note{border-left:2px solid var(--accent);padding-left:20px}.hero-note strong{display:block;font-family:Georgia,serif;font-size:20px;font-weight:500}.hero-note p{font-size:12px;margin-top:8px;line-height:1.7}
+.section{padding-top:46px}.section-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;gap:20px}.section-title{font-family:Georgia,serif;font-size:25px;font-weight:500}.section-sub{font-size:12px;color:var(--muted);margin-top:4px}.text-link{border:0;background:none;color:var(--accent);font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;transition:.18s}.card:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.card-label{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent);font-weight:800}.card h3{font-family:Georgia,serif;font-size:20px;font-weight:500;line-height:1.25;margin:13px 0 8px}.card p{font-size:13px;color:var(--muted);line-height:1.7}.meta{display:flex;gap:12px;align-items:center;margin-top:17px;color:#87909b;font-size:10px}.rule{height:1px;background:var(--line);margin:16px 0}
+.page-head{padding:52px 0 25px;border-bottom:1px solid var(--line)}.page-head .kicker{margin-bottom:9px}.page-head h1{font-family:Georgia,serif;font-size:48px;font-weight:500;letter-spacing:-1.5px}.page-head p{color:var(--muted);font-size:14px;max-width:680px;margin-top:10px}
+.toolbar{display:flex;gap:9px;margin:20px 0;align-items:center}.search{flex:1;position:relative}.search input{width:100%;height:42px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 13px;color:var(--ink);outline:none}.search input:focus{border-color:#9eabb8}
+.filters{display:flex;gap:6px;overflow:auto}.filter{white-space:nowrap;background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:8px 11px;font-size:11px}.filter.active{background:var(--accent-soft);color:var(--accent);border-color:#cbd9e6}
+.idea-card{display:grid;grid-template-columns:42px 1fr;gap:13px}.idea-icon{width:42px;height:42px;border-radius:10px;background:var(--surface-soft);display:grid;place-items:center;color:var(--accent);font-size:18px}.skills{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}.skill{background:#f3f5f7;border:1px solid #e7eaee;color:#65707d;padding:4px 7px;border-radius:6px;font-size:9px}
+.people-card{display:flex;gap:13px;align-items:flex-start}.avatar{width:44px;height:44px;border-radius:50%;background:#e9edf1;display:grid;place-items:center;color:var(--accent);font-size:11px;font-weight:800;flex:none}.people-card h3{font-family:inherit;font-size:15px;font-weight:700;margin:0}.handle{font-size:11px;color:var(--muted)}.role{font-size:12px;color:var(--muted);margin-top:8px}
+.launch-cover{height:130px;background:#eef1f4;border:1px solid #e3e7eb;border-radius:10px;display:grid;place-items:center;font-family:Georgia,serif;font-size:25px;color:var(--accent);margin-bottom:17px}
+.promo-box{margin-top:28px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:34px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:30px}.promo-box h2{font-family:Georgia,serif;font-weight:500;font-size:30px}.promo-box p{color:var(--muted);font-size:13px;max-width:650px;margin-top:8px}
+.profile-box{margin-top:28px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:25px;display:flex;gap:18px;align-items:center}.profile-avatar{width:70px;height:70px;border-radius:50%;background:#e9edf1;display:grid;place-items:center;color:var(--accent);font-weight:800}.profile-box h2{font-family:Georgia,serif;font-weight:500;font-size:25px}.profile-box p{color:var(--muted);font-size:13px;margin-top:4px}
+.empty{padding:45px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px}
+.drawer-backdrop{position:fixed;inset:0;background:rgba(15,24,34,.28);z-index:80;display:none}.drawer-backdrop.show{display:block}
+.drawer{position:fixed;z-index:90;left:0;top:0;bottom:0;width:min(330px,88vw);background:#fff;border-right:1px solid var(--line);transform:translateX(-105%);transition:.25s;padding:22px;box-shadow:20px 0 50px rgba(20,30,40,.1)}.drawer.show{transform:none}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:22px;border-bottom:1px solid var(--line)}.drawer-nav{padding-top:16px;display:grid;gap:4px}.drawer-nav button{border:0;background:none;text-align:left;padding:13px 12px;border-radius:9px;color:#596473;font-size:13px}.drawer-nav button:hover,.drawer-nav button.active{background:#f0f3f6;color:var(--accent);font-weight:700}.drawer-section{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#9aa2ac;margin:22px 12px 7px}
+.modal{position:fixed;inset:0;z-index:100;background:rgba(20,28,36,.3);backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center;padding:15px}.modal.show{display:flex}.modal-box{width:min(540px,100%);background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 25px 70px rgba(20,30,40,.18)}.modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}.modal-head b{font-family:Georgia,serif;font-size:22px;font-weight:500}.close{border:0;background:#f0f2f4;color:#68727d;width:32px;height:32px;border-radius:8px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:10px;color:var(--muted)}.field input,.field textarea{border:1px solid var(--line);background:#fafbfc;border-radius:8px;padding:11px;color:var(--ink);outline:none}.field textarea{min-height:90px;resize:vertical}
+.toast{position:fixed;left:50%;bottom:25px;transform:translate(-50%,15px);opacity:0;background:#17202a;color:#fff;padding:10px 14px;border-radius:8px;font-size:11px;z-index:120;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:800px){.header-link{display:none}.hero{grid-template-columns:1fr;gap:35px;padding:55px 0 45px}.hero-note{max-width:480px}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.topbar-inner{padding:0 15px}.brand-name{font-size:14px}.brand-logo-wrap{width:98px;height:42px}.brand-logo{width:104px;height:58px}.header-join{padding:8px 11px;font-size:11px}main{padding:0 15px 55px}.hero h1{font-size:48px;letter-spacing:-2px}.hero p{font-size:14px}.page-head{padding:38px 0 22px}.page-head h1{font-size:39px}.grid{grid-template-columns:1fr}.toolbar{display:grid;grid-template-columns:1fr}.promo-box{grid-template-columns:1fr;padding:25px}.profile-box{align-items:flex-start;flex-wrap:wrap}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="drawer-backdrop" id="backdrop" onclick="closeMenu()"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head"><div class="brand"><a class="brand-logo-wrap" href="https://ibb.co/RGt9fN5V" target="_blank" rel="noopener"><img class="brand-logo" src="https://i.ibb.co/7xBXPQ96/Design-logo-for-website-2-K-20260919093858.jpg" alt="The EliteFounders logo"></a><div class="brand-name">The EliteFounders</div></div><button class="close" onclick="closeMenu()">×</button></div>
+  <div class="drawer-section">Explore</div>
+  <nav class="drawer-nav">
+    <button data-page="home">Home</button><button data-page="explore">Explore</button><button data-page="board">Build Board</button><button data-page="launches">Launches</button><button data-page="people">People</button>
+  </nav>
+  <div class="drawer-section">Community</div>
+  <nav class="drawer-nav">
+    <button data-page="profile">My Profile</button><button data-page="promote">Promote your company</button>
+  </nav>
+</aside>
+
+<header class="topbar">
+ <div class="topbar-inner">
+  <button class="menu-btn" onclick="openMenu()" aria-label="Open menu"><span class="hamb"><i></i><i></i><i></i></span></button>
+  <a href="#" class="brand" onclick="showPage('home');return false"><a class="brand-logo-wrap" href="https://ibb.co/RGt9fN5V" target="_blank" rel="noopener"><img class="brand-logo" src="https://i.ibb.co/7xBXPQ96/Design-logo-for-website-2-K-20260919093858.jpg" alt="The EliteFounders logo"></a><div class="brand-name">The EliteFounders</div></a>
+  <div class="header-spacer"></div>
+  <button class="header-link" onclick="showPage('promote')">For companies</button>
+  <button class="header-join" onclick="openLogin()">Join / Login</button>
+ </div>
+</header>
+
+<main>
+<section class="page active" id="home">
+ <div class="hero">
+  <div><div class="kicker">The founder community</div><h1>Ideas become<br><em>something bigger.</em></h1><p>The EliteFounders is a place to discover technology, explore new ideas, find builders and see what people are creating.</p><div class="hero-actions"><button class="btn primary" onclick="showPage('explore')">Explore</button><button class="btn" onclick="showPage('board')">View Build Board</button></div></div>
+  <div class="hero-note"><strong>Discover what builders are working on.</strong><p>Curated technology updates, early projects, startup ideas and people worth knowing — in one focused place.</p></div>
+ </div>
+ <div class="section"><div class="section-head"><div><div class="section-title">From the community</div><div class="section-sub">A few things worth your attention.</div></div><button class="text-link" onclick="showPage('explore')">See everything →</button></div><div class="grid" id="homeSignals"></div></div>
+ <div class="section"><div class="section-head"><div><div class="section-title">Build Board</div><div class="section-sub">Ideas looking for people.</div></div><button class="text-link" onclick="showPage('board')">Open board →</button></div><div class="grid" id="homeIdeas"></div></div>
+</section>
+
+<section class="page" id="explore"><div class="page-head"><div class="kicker">Discover</div><h1>Explore</h1><p>Browse technology updates, tools, ideas and projects selected for builders.</p></div><div class="toolbar"><div class="search"><input id="exploreSearch" placeholder="Search..." oninput="renderExplore()"></div><div class="filters" id="exploreFilters"></div></div><div class="grid" id="exploreGrid"></div></section>
+
+<section class="page" id="board"><div class="page-head"><div class="kicker">Build</div><h1>Build Board</h1><p>A focused place for ideas, collaboration opportunities and people looking to build something.</p></div><div class="toolbar"><div class="filters"><button class="filter active">All</button><button class="filter">Ideas</button><button class="filter">Looking for builders</button><button class="filter">Co-founders</button></div></div><div class="grid" id="boardGrid"></div></section>
+
+<section class="page" id="launches"><div class="page-head"><div class="kicker">Showcase</div><h1>Launches</h1><p>Explore products, experiments and projects created by members.</p></div><div class="grid" id="launchGrid" style="margin-top:25px"></div></section>
+
+<section class="page" id="people"><div class="page-head"><div class="kicker">Network</div><h1>People</h1><p>Meet founders, developers, designers and curious builders.</p></div><div class="toolbar"><div class="search"><input id="peopleSearch" placeholder="Search people..." oninput="renderPeople()"></div></div><div class="grid" id="peopleGrid"></div></section>
+
+<section class="page" id="promote"><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" onclick="openPromo()">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
+
+<section class="page" id="profile"><div class="page-head"><div class="kicker">Your space</div><h1>Profile</h1><p>A simple public identity for the things you build, know and want to explore.</p></div><div class="profile-box"><div class="profile-avatar">EF</div><div><h2>Your Founder Profile</h2><p>Create an account to add your skills, projects and interests.</p></div><div style="margin-left:auto"><button class="btn primary" onclick="openLogin()">Join / Login</button></div></div><div class="section"><div class="grid"><div class="card"><div class="card-label">Identity</div><h3>Your profile</h3><p>Tell the community who you are and what you are interested in building.</p></div><div class="card"><div class="card-label">Projects</div><h3>Your work</h3><p>Showcase products and experiments you have launched.</p></div><div class="card"><div class="card-label">Connections</div><h3>What you need</h3><p>Share the skills and collaborators you are looking for.</p></div></div></div></section>
+</main>
+
+<div class="modal" id="loginModal"><div class="modal-box"><div class="modal-head"><div><b>Join The EliteFounders</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Account functionality will be connected after the frontend.</div></div><button class="close" onclick="closeModal('loginModal')">×</button></div><div class="form-grid"><div class="field full"><label>Email</label><input placeholder="you@example.com"></div><div class="field full"><label>Password</label><input type="password" placeholder="Password"></div></div><button class="btn primary" style="width:100%;margin-top:16px" onclick="toast('Authentication will be connected in the database phase');closeModal('loginModal')">Continue</button></div></div>
+<div class="modal" id="promoModal"><div class="modal-box"><div class="modal-head"><div><b>Request a feature</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Send the details and the team can review them.</div></div><button class="close" onclick="closeModal('promoModal')">×</button></div><div class="form-grid"><div class="field"><label>Company</label><input placeholder="Company name"></div><div class="field"><label>Website</label><input placeholder="https://"></div><div class="field full"><label>Description</label><textarea placeholder="Tell us briefly about your company or product"></textarea></div><div class="field full"><label>Contact</label><input placeholder="Instagram / email"></div></div><button class="btn primary" style="width:100%;margin-top:16px" onclick="toast('Request saved for the frontend demo');closeModal('promoModal')">Submit request</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const signals=[
+ {label:"Technology",title:"A quieter way to follow what is changing",text:"A concise selection of developments, products and ideas worth exploring.",meta:"Editorial · 4 min"},
+ {label:"Tools",title:"Tools builders are trying",text:"A considered collection of products that can help people create, research and work.",meta:"Curated · Tools"},
+ {label:"Startups",title:"Small products, serious ideas",text:"Interesting early-stage projects and experiments from independent builders.",meta:"Community · Startups"}
+];
+const ideas=[
+ {title:"Local-language learning companion",text:"A learning assistant built around explanations in regional languages.",person:"Arjun",skills:["AI","Education","Product"],type:"Idea"},
+ {title:"Simple CRM for service businesses",text:"A focused mobile workspace for small businesses that do not need complex software.",person:"Maya",skills:["Web","Design","Business"],type:"Looking for builders"},
+ {title:"Creator launch kit",text:"A simple toolkit to help creators turn an idea into a small, testable product.",person:"Dev",skills:["SaaS","Marketing","Design"],type:"Idea"}
+];
+const launches=[
+ {title:"FocusFlow",text:"A minimal workspace designed around focused work.",person:"Nikhil",category:"Productivity"},
+ {title:"LocalLens",text:"A discovery experiment for finding interesting local businesses.",person:"Sara",category:"Discovery"},
+ {title:"BuildLog",text:"A public building journal for small product experiments.",person:"Kiran",category:"Community"}
+];
+const people=[
+ {name:"Arjun Rao",handle:"@arjunbuilds",role:"AI builder",skills:"AI · Product",initial:"AR"},
+ {name:"Maya Dev",handle:"@mayadev",role:"Product designer",skills:"Design · UX",initial:"MD"},
+ {name:"Nikhil S",handle:"@nikhilships",role:"Independent builder",skills:"Web · SaaS",initial:"NS"},
+ {name:"Sara K",handle:"@sarak",role:"Startup explorer",skills:"Marketing · Research",initial:"SK"},
+ {name:"Kiran V",handle:"@kiranbuilds",role:"Developer",skills:"JavaScript · Web",initial:"KV"},
+ {name:"Dev Mehta",handle:"@devmehta",role:"Founder",skills:"Business · Product",initial:"DM"}
+];
+const promos=[
+ {name:"LaunchLab",text:"Resources for turning an idea into a real product.",label:"Startup"},
+ {name:"MakerStack",text:"A considered toolkit for independent builders.",label:"Tools"},
+ {name:"Founders Weekly",text:"A newsletter for people exploring and building startups.",label:"Media"}
+];
+function signalCard(x){return `<article class="card"><div class="card-label">${x.label}</div><h3>${x.title}</h3><p>${x.text}</p><div class="meta"><span>${x.meta}</span><span>•</span><span>EliteFounders</span></div></article>`}
+function ideaCard(x){return `<article class="card idea-card"><div class="idea-icon">◇</div><div><div class="card-label">${x.type}</div><h3>${x.title}</h3><p>${x.text}</p><div class="skills">${x.skills.map(s=>`<span class="skill">${s}</span>`).join("")}</div><div class="meta"><span>by ${x.person}</span><span>12 interested</span></div></div></article>`}
+function launchCard(x){return `<article class="card"><div class="launch-cover">${x.title}</div><div class="card-label">${x.category}</div><h3>${x.title}</h3><p>${x.text}</p><div class="meta"><span>Built by ${x.person}</span><span>View project →</span></div></article>`}
+function personCard(x){return `<article class="card"><div class="people-card"><div class="avatar">${x.initial}</div><div><h3>${x.name}</h3><div class="handle">${x.handle}</div><div class="role">${x.role}</div><div class="skills"><span class="skill">${x.skills}</span></div></div></div><div class="rule"></div><button class="text-link" onclick="toast('Profile pages will connect to the database later')">View profile →</button></article>`}
+function promoCard(x){return `<article class="card"><div class="card-label">${x.label}</div><h3>${x.name}</h3><p>${x.text}</p><div class="meta"><span>Featured</span></div></article>`}
+function renderAll(){document.getElementById("homeSignals").innerHTML=signals.map(signalCard).join("");document.getElementById("homeIdeas").innerHTML=ideas.map(ideaCard).join("");document.getElementById("boardGrid").innerHTML=ideas.map(ideaCard).join("");document.getElementById("launchGrid").innerHTML=launches.map(launchCard).join("");document.getElementById("promoGrid").innerHTML=promos.map(promoCard).join("");renderPeople();renderExplore()}
+function renderPeople(){let q=(document.getElementById("peopleSearch")?.value||"").toLowerCase();let arr=people.filter(x=>(x.name+x.handle+x.role+x.skills).toLowerCase().includes(q));document.getElementById("peopleGrid").innerHTML=arr.length?arr.map(personCard).join(""):`<div class="empty" style="grid-column:1/-1">No people found.</div>`}
+let category="All";
+function renderExplore(){let q=(document.getElementById("exploreSearch")?.value||"").toLowerCase();let all=[...signals.map(x=>({kind:"signal",...x})),...ideas.map(x=>({kind:"idea",label:"Idea",...x})),...launches.map(x=>({kind:"launch",label:x.category,title:x.title,text:x.text,meta:"Launch · "+x.person}))];let filtered=all.filter(x=>JSON.stringify(x).toLowerCase().includes(q));if(category!=="All")filtered=filtered.filter(x=>(x.label||"").toLowerCase()===category.toLowerCase());document.getElementById("exploreGrid").innerHTML=filtered.map(x=>x.kind==="idea"?ideaCard(x):x.kind==="launch"?launchCard(x):signalCard(x)).join("")||`<div class="empty" style="grid-column:1/-1">No results found.</div>`}
+function setupFilters(){let wrap=document.getElementById("exploreFilters");["All","Technology","Tools","Startups","Idea","Launches"].forEach((x,i)=>{let b=document.createElement("button");b.className="filter"+(i===0?" active":"");b.textContent=x;b.onclick=()=>{wrap.querySelectorAll(".filter").forEach(v=>v.classList.remove("active"));b.classList.add("active");category=x==="Launches"?"launch":x;renderExplore()};wrap.appendChild(b)})}
+function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(id).classList.add("active");closeMenu();window.scrollTo({top:0,behavior:"smooth"})}
+function openMenu(){document.getElementById("drawer").classList.add("show");document.getElementById("backdrop").classList.add("show")}
+function closeMenu(){document.getElementById("drawer").classList.remove("show");document.getElementById("backdrop").classList.remove("show")}
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+function openLogin(){document.getElementById("loginModal").classList.add("show")}function openPromo(){document.getElementById("promoModal").classList.add("show")}function closeModal(id){document.getElementById(id).classList.remove("show")}
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("show")}));
+function toast(msg){let t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(window.__t);window.__t=setTimeout(()=>t.classList.remove("show"),2200)}
+renderAll();setupFilters();
+</script>
+</body>
+</html>
