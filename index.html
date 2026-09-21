@@ -359,6 +359,7 @@ async function finishProfileSetup(){
     profilePhotoFile=null;
     closeModal("signupModal");
     await loadCurrentProfile();
+    await loadCommunityData();
     showPage("profile");
     updateAuthUI();
     toast(editingProfile?"Profile updated":"Profile created");
