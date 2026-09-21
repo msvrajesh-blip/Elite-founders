@@ -114,13 +114,13 @@ main{max-width:var(--max);margin:auto;padding:0 24px 70px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL = "https://npsavcypmxmluoivcufg.efSupabase.co";
+const SUPABASE_URL = "https://npsavcypmxmluoivcufg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RqGwY3QOP-y36XRgx-cKGw_7zvxbf2D";
 let efSupabase = null;
 
 // Never let a blocked CDN stop the rest of the website UI from working.
-if (window.supabase && typeof window.efSupabase.createClient === "function") {
-  efSupabase = window.efSupabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+if (window.supabase && typeof window.supabase.createClient === "function") {
+  efSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 } else {
   console.warn("Supabase library did not load. UI navigation still works, but account/database actions need an internet connection.");
 }
