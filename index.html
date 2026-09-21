@@ -101,7 +101,7 @@ main{max-width:var(--max);margin:auto;padding:0 24px 70px}
 
 <section class="page" id="launches"><div class="page-head"><div class="kicker">Showcase</div><h1>Launches</h1><p>Explore products, experiments and projects created by members.</p></div><div class="grid" id="launchGrid" style="margin-top:25px"></div></section>
 
-<section class="page" id="people"><div class="page-head"><div class="kicker">Network</div><h1>People</h1><p>Meet founders, developers, designers and curious builders.</p></div><div class="toolbar"><div class="search"><input id="peopleSearch" placeholder="Search people..." oninput="renderPeople()"></div></div><div class="grid" id="peopleGrid"></div></section>
+<section class="page" id="people"><div class="page-head"><div class="kicker">Network</div><h1>People</h1><p>Meet founders, developers, designers and curious builders.</p></div><div class="toolbar"><div class="search"><input id="peopleSearch" placeholder="Search people..." autocomplete="off" oninput="renderPeople()"></div></div><div class="grid" id="peopleGrid"></div></section>
 
 <section class="page" id="promote"><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" onclick="openPromo()">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
 
@@ -164,23 +164,56 @@ const promos=[
 function signalCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.title||"")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>${escapeHtml(x.meta||"")}</span><span>•</span><span>EliteFounders</span></div></article>`}
 function ideaCard(x){const skills=Array.isArray(x.skills)?x.skills:(x.category?[x.category]:[]);return `<article class="card idea-card"><div class="idea-icon">◇</div><div><div class="card-label">${escapeHtml(x.type||x.category||"Idea")}</div><h3>${escapeHtml(x.title||"Untitled idea")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="skills">${skills.map(s=>`<span class="skill">${escapeHtml(s)}</span>`).join("")}</div><div class="meta"><span>by ${escapeHtml(x.person||x.profile_name||"Community member")}</span><span>EliteFounders</span></div></div></article>`}
 function launchCard(x){return `<article class="card"><div class="launch-cover">${escapeHtml(x.title||"Launch")}</div><div class="card-label">${escapeHtml(x.category||"Launch")}</div><h3>${escapeHtml(x.title||"Untitled launch")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>Built by ${escapeHtml(x.person||x.profile_name||"Community member")}</span>${x.url?`<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">View project →</a>`:"<span>Community launch</span>"}</div></article>`}
-function personCard(x){const name=x.name||"Founder";const initials=name.split(/\s+/).map(v=>v[0]).join("").slice(0,2).toUpperCase();return `<article class="card"><div class="people-card"><div class="avatar">${escapeHtml(initials)}</div><div><h3>${escapeHtml(name)}</h3><div class="handle">${x.handle?escapeHtml(x.handle):"EliteFounders member"}</div><div class="role">${escapeHtml(x.offer||x.role||"Builder")}</div><div class="skills"><span class="skill">${escapeHtml(x.looking_for||x.skills||"Open to building")}</span></div></div></div><div class="rule"></div><button class="text-link" onclick="viewProfile('${escapeHtml(x.id||"")}')">View profile →</button></article>`}
+function personCard(x){const name=x.name||"Founder";const initials=name.split(/\s+/).map(v=>v[0]).join("").slice(0,2).toUpperCase();const avatar=x.avatar_url?`<img src="${escapeHtml(x.avatar_url)}" alt="${escapeHtml(name)}">`:escapeHtml(initials);return `<article class="card"><div class="people-card"><div class="avatar">${avatar}</div><div><h3>${escapeHtml(name)}</h3><div class="handle">${x.handle?escapeHtml(x.handle):"EliteFounders member"}</div><div class="role">${escapeHtml(x.offer||x.role||"Builder")}</div><div class="skills"><span class="skill">${escapeHtml(x.looking_for||x.skills||"Open to building")}</span></div></div></div><div class="rule"></div><button type="button" class="text-link" onclick="viewProfile('${escapeHtml(x.id||"")}')">View profile →</button></article>`}
 function promoCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.name||"")}</h3><p>${escapeHtml(x.text||"")}</p><div class="meta"><span>Featured</span></div></article>`}
 
 let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[];
 let communityDataLoaded=false;
+let peopleLoadError="";
+
+// Profiles are loaded independently from Ideas/Launches. This is important:
+// a missing policy/table for another community feature must never prevent the
+// People directory from showing profiles that already exist in Supabase.
+async function loadPeople(){
+  if(!requireSupabase()) return false;
+  const {data,error}=await efSupabase
+    .from("profiles")
+    .select("id,name,avatar_url,offer,looking_for,created_at")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    communityDataLoaded=false;
+    peopleLoadError=error.message||"Could not load profiles";
+    console.error("EliteFounders profiles query failed:",error);
+    renderPeople();
+    return false;
+  }
+
+  peopleLoadError="";
+  communityDataLoaded=true;
+  dbPeople=(data||[]).map(p=>({
+    id:p.id,
+    name:p.name||"Founder",
+    avatar_url:p.avatar_url||"",
+    offer:p.offer||"Builder",
+    looking_for:p.looking_for||"Open to building",
+    handle:"@"+(p.name||"founder").toLowerCase().replace(/[^a-z0-9]+/g,""),
+    role:p.offer||"Builder",
+    skills:p.looking_for||"Community"
+  }));
+  renderPeople();
+  return true;
+}
+
 async function loadCommunityData(){
-  if (!requireSupabase()) return false;
-  const [peopleRes,ideasRes,launchesRes] = await Promise.all([
-    efSupabase.from("profiles").select("*").order("created_at",{ascending:false}),
+  if(!requireSupabase()) return false;
+  await loadPeople();
+  const [ideasRes,launchesRes] = await Promise.all([
     efSupabase.from("ideas").select("*").order("created_at",{ascending:false}),
     efSupabase.from("launches").select("*").order("created_at",{ascending:false})
   ]);
-  if(peopleRes.error) console.warn("profiles",peopleRes.error.message);
   if(ideasRes.error) console.warn("ideas",ideasRes.error.message);
   if(launchesRes.error) console.warn("launches",launchesRes.error.message);
-  communityDataLoaded = !peopleRes.error;
-  dbPeople=(peopleRes.data||[]).map(p=>({id:p.id,name:p.name||"Founder",offer:p.offer||"Builder",looking_for:p.looking_for||"Open to building",handle:"@"+(p.name||"founder").toLowerCase().replace(/[^a-z0-9]+/g,""),role:p.offer||"Builder",skills:p.looking_for||"Community"}));
   dbIdeas=(ideasRes.data||[]).map(i=>({id:i.id,title:i.title||"Untitled idea",text:i.description||i.text||"",person:i.profile_name||i.name||"Community member",type:i.category||"Idea",category:i.category||"Idea",skills:i.skills||[]}));
   dbLaunches=(launchesRes.data||[]).map(l=>({id:l.id,title:l.title||"Untitled launch",text:l.description||l.text||"",person:l.profile_name||l.name||"Community member",category:l.category||"Launch",url:l.url||l.project_url||l.website_url||""}));
   renderAll();
@@ -196,7 +229,25 @@ function renderAll(){
   document.getElementById("promoGrid").innerHTML=promos.map(promoCard).join("");
   renderPeople();renderExplore();
 }
-function renderPeople(){let q=(document.getElementById("peopleSearch")?.value||"").trim().toLowerCase();let arr=communityDataLoaded?dbPeople:people;arr=arr.filter(x=>JSON.stringify(x).toLowerCase().includes(q));document.getElementById("peopleGrid").innerHTML=arr.length?arr.map(personCard).join(""):`<div class="empty" style="grid-column:1/-1">${q?"No people found.":"No founder profiles yet."}</div>`}
+function renderPeople(){
+  const grid=document.getElementById("peopleGrid");
+  if(!grid)return;
+  const q=(document.getElementById("peopleSearch")?.value||"").trim().toLowerCase();
+  if(!communityDataLoaded){
+    grid.innerHTML=peopleLoadError
+      ? `<div class="empty" style="grid-column:1/-1">Could not load profiles.<br><small>${escapeHtml(peopleLoadError)}</small><br><button type="button" class="btn" style="margin-top:10px" onclick="loadPeople()">Retry</button></div>`
+      : `<div class="empty" style="grid-column:1/-1">Loading founder profiles…</div>`;
+    return;
+  }
+  const arr=dbPeople.filter(x=>{
+    if(!q)return true;
+    const hay=[x.name,x.offer,x.looking_for,x.handle].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+  grid.innerHTML=arr.length
+    ? arr.map(personCard).join("")
+    : `<div class="empty" style="grid-column:1/-1">No profiles found for “${escapeHtml(q)}”.</div>`;
+}
 let category="All";
 function renderExplore(){let q=(document.getElementById("exploreSearch")?.value||"").toLowerCase();const visibleIdeas=dbIdeas.length?dbIdeas:ideas;const visibleLaunches=dbLaunches.length?dbLaunches:launches;let all=[...signals.map(x=>({kind:"signal",...x})),...visibleIdeas.map(x=>({kind:"idea",label:"Idea",...x})),...visibleLaunches.map(x=>({kind:"launch",label:x.category||"Launch",...x}))];let filtered=all.filter(x=>JSON.stringify(x).toLowerCase().includes(q));if(category!=="All")filtered=filtered.filter(x=>(x.label||"").toLowerCase()===category.toLowerCase() || (category==="launch"&&x.kind==="launch"));document.getElementById("exploreGrid").innerHTML=filtered.map(x=>x.kind==="idea"?ideaCard(x):x.kind==="launch"?launchCard(x):signalCard(x)).join("")||`<div class="empty" style="grid-column:1/-1">No results found.</div>`}
 function setupFilters(){let wrap=document.getElementById("exploreFilters");["All","Technology","Tools","Startups","Idea","Launches"].forEach((x,i)=>{let b=document.createElement("button");b.className="filter"+(i===0?" active":"");b.textContent=x;b.onclick=()=>{wrap.querySelectorAll(".filter").forEach(v=>v.classList.remove("active"));b.classList.add("active");category=x==="Launches"?"launch":x;renderExplore()};wrap.appendChild(b)})}
@@ -284,6 +335,7 @@ async function finishProfileSetup(){
   profilePhotoFile=null;
   closeModal("signupModal");
   await loadCurrentProfile();
+  await loadPeople();
   await loadCommunityData();
   showPage("profile");
   updateAuthUI();
