@@ -62,9 +62,9 @@ main{max-width:var(--max);margin:auto;padding:0 24px 70px}
 </style>
 </head>
 <body>
-<div class="drawer-backdrop" id="backdrop" onclick="closeMenu()"></div>
+<div class="drawer-backdrop" id="backdrop" data-action="closeMenu"></div>
 <aside class="drawer" id="drawer">
-  <div class="drawer-head"><div class="brand"><a class="brand-logo-wrap" href="https://ibb.co/RGt9fN5V" target="_blank" rel="noopener"><img class="brand-logo" src="https://i.ibb.co/7xBXPQ96/Design-logo-for-website-2-K-20260919093858.jpg" alt="The EliteFounders logo"></a><div class="brand-name">The EliteFounders</div></div><button class="close" onclick="closeMenu()">×</button></div>
+  <div class="drawer-head"><div class="brand"><a class="brand-logo-wrap" href="https://ibb.co/RGt9fN5V" target="_blank" rel="noopener"><img class="brand-logo" src="https://i.ibb.co/7xBXPQ96/Design-logo-for-website-2-K-20260919093858.jpg" alt="The EliteFounders logo"></a><div class="brand-name">The EliteFounders</div></div><button class="close" data-action="closeMenu">×</button></div>
   <div class="drawer-section">Explore</div>
   <nav class="drawer-nav">
     <button data-page="home">Home</button><button data-page="explore">Explore</button><button data-page="board">Build Board</button><button data-page="launches">Launches</button><button data-page="people">People</button>
@@ -77,47 +77,45 @@ main{max-width:var(--max);margin:auto;padding:0 24px 70px}
 
 <header class="topbar">
  <div class="topbar-inner">
-  <button class="menu-btn" onclick="openMenu()" aria-label="Open menu"><span class="hamb"><i></i><i></i><i></i></span></button>
-  <div class="brand"><button class="brand-logo-wrap" type="button" onclick="showPage('home')" aria-label="Go to home"><img class="brand-logo" src="https://i.ibb.co/7xBXPQ96/Design-logo-for-website-2-K-20260919093858.jpg" alt="The EliteFounders logo"></button><div class="brand-name">The EliteFounders</div></div>
+  <button class="menu-btn" data-action="openMenu" aria-label="Open menu"><span class="hamb"><i></i><i></i><i></i></span></button>
+  <div class="brand"><button class="brand-logo-wrap" type="button" data-action="page-home" aria-label="Go to home"><img class="brand-logo" src="https://i.ibb.co/7xBXPQ96/Design-logo-for-website-2-K-20260919093858.jpg" alt="The EliteFounders logo"></button><div class="brand-name">The EliteFounders</div></div>
   <div class="header-spacer"></div>
-  <button class="header-link" onclick="showPage('promote')">For companies</button>
-  <button type="button" class="header-join" onclick="openLogin()">Join / Login</button>
+  <button class="header-link" data-action="page-promote">For companies</button>
+  <button type="button" class="header-join" data-action="openLogin">Join / Login</button>
  </div>
 </header>
 
 <main>
 <section class="page active" id="home">
  <div class="hero">
-  <div><div class="kicker">The founder community</div><h1>Ideas become<br><em>something bigger.</em></h1><p>The EliteFounders is a place to discover technology, explore new ideas, find builders and see what people are creating.</p><div class="hero-actions"><button class="btn primary" onclick="showPage('explore')">Explore</button><button class="btn" onclick="showPage('board')">View Build Board</button></div></div>
+  <div><div class="kicker">The founder community</div><h1>Ideas become<br><em>something bigger.</em></h1><p>The EliteFounders is a place to discover technology, explore new ideas, find builders and see what people are creating.</p><div class="hero-actions"><button class="btn primary" data-action="page-explore">Explore</button><button class="btn" data-action="page-board">View Build Board</button></div></div>
   <div class="hero-note"><strong>Discover what builders are working on.</strong><p>Curated technology updates, early projects, startup ideas and people worth knowing — in one focused place.</p></div>
  </div>
- <div class="section"><div class="section-head"><div><div class="section-title">From the community</div><div class="section-sub">A few things worth your attention.</div></div><button class="text-link" onclick="showPage('explore')">See everything →</button></div><div class="grid" id="homeSignals"></div></div>
- <div class="section"><div class="section-head"><div><div class="section-title">Build Board</div><div class="section-sub">Ideas looking for people.</div></div><button class="text-link" onclick="showPage('board')">Open board →</button></div><div class="grid" id="homeIdeas"></div></div>
+ <div class="section"><div class="section-head"><div><div class="section-title">From the community</div><div class="section-sub">A few things worth your attention.</div></div><button class="text-link" data-action="page-explore">See everything →</button></div><div class="grid" id="homeSignals"></div></div>
+ <div class="section"><div class="section-head"><div><div class="section-title">Build Board</div><div class="section-sub">Ideas looking for people.</div></div><button class="text-link" data-action="page-board">Open board →</button></div><div class="grid" id="homeIdeas"></div></div>
 </section>
 
-<section class="page" id="explore"><div class="page-head"><div class="kicker">Discover</div><h1>Explore</h1><p>Browse technology updates, tools, ideas and projects selected for builders.</p></div><div class="toolbar"><div class="search"><input id="exploreSearch" placeholder="Search..." oninput="renderExplore()"></div><div class="filters" id="exploreFilters"></div></div><div class="grid" id="exploreGrid"></div></section>
+<section class="page" id="explore"><div class="page-head"><div class="kicker">Discover</div><h1>Explore</h1><p>Browse technology updates, tools, ideas and projects selected for builders.</p></div><div class="toolbar"><div class="search"><input id="exploreSearch" placeholder="Search..." data-input-action="explore-search"></div><div class="filters" id="exploreFilters"></div></div><div class="grid" id="exploreGrid"></div></section>
 
 <section class="page" id="board"><div class="page-head"><div class="kicker">Build</div><h1>Build Board</h1><p>A focused place for ideas, collaboration opportunities and people looking to build something.</p></div><div class="toolbar"><div class="filters"><button class="filter active">All</button><button class="filter">Ideas</button><button class="filter">Looking for builders</button><button class="filter">Co-founders</button></div></div><div class="grid" id="boardGrid"></div></section>
 
 <section class="page" id="launches"><div class="page-head"><div class="kicker">Showcase</div><h1>Launches</h1><p>Explore products, experiments and projects created by members.</p></div><div class="grid" id="launchGrid" style="margin-top:25px"></div></section>
 
-<section class="page" id="people"><div class="page-head"><div class="kicker">Network</div><h1>People</h1><p>Meet founders, developers, designers and curious builders.</p></div><div class="toolbar"><div class="search"><input id="peopleSearch" placeholder="Search people..." autocomplete="off" oninput="renderPeople()"></div></div><div class="grid" id="peopleGrid"></div></section>
+<section class="page" id="people"><div class="page-head"><div class="kicker">Network</div><h1>People</h1><p>Meet founders, developers, designers and curious builders.</p></div><div class="toolbar"><div class="search"><input id="peopleSearch" placeholder="Search people..." data-input-action="people-search"></div></div><div class="grid" id="peopleGrid"></div></section>
 
-<section class="page" id="promote"><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" onclick="openPromo()">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
+<section class="page" id="promote"><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" data-action="openPromo">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
 
-<section class="page" id="profile"><div class="page-head"><div class="kicker">Your space</div><h1>Profile</h1><p>Your public founder identity — what you build, what you offer and who you want to build with.</p></div><div class="profile-box" id="profileBox"><div class="profile-top"><div class="profile-photo" id="profilePhoto"><span>EF</span></div><div><h2 id="profileName">Your Founder Profile</h2><p id="profileHeadline">Create an account to build your profile.</p></div></div><div class="profile-actions"><button class="btn edit-profile-btn" onclick="editProfile()">Edit profile</button><button class="btn primary" onclick="openSignup()">Create account</button></div></div><div class="profile-content"><div class="profile-detail-card"><div class="card-label">Can offer</div><h3>What I can offer</h3><p id="profileOffer" class="profile-empty">Add your skills, experience or resources.</p></div><div class="profile-detail-card"><div class="card-label">Looking for</div><h3>What I am looking for</h3><p id="profileLooking" class="profile-empty">Add the people, skills or opportunities you want.</p></div><div class="profile-detail-card" style="grid-column:1/-1"><div class="card-label">Projects</div><h3>Projects I have built</h3><div class="project-list" id="profileProjects"><div class="profile-empty">Add projects you have built or are building.</div></div></div></div></section>
+<section class="page" id="profile"><div class="page-head"><div class="kicker">Your space</div><h1>Profile</h1><p>Your public founder identity — what you build, what you offer and who you want to build with.</p></div><div class="profile-box" id="profileBox"><div class="profile-top"><div class="profile-photo" id="profilePhoto"><span>EF</span></div><div><h2 id="profileName">Your Founder Profile</h2><p id="profileHeadline">Create an account to build your profile.</p></div></div><div class="profile-actions"><button class="btn edit-profile-btn" data-action="editProfile">Edit profile</button><button class="btn primary" data-action="openSignup">Create account</button></div></div><div class="profile-content"><div class="profile-detail-card"><div class="card-label">Can offer</div><h3>What I can offer</h3><p id="profileOffer" class="profile-empty">Add your skills, experience or resources.</p></div><div class="profile-detail-card"><div class="card-label">Looking for</div><h3>What I am looking for</h3><p id="profileLooking" class="profile-empty">Add the people, skills or opportunities you want.</p></div><div class="profile-detail-card" style="grid-column:1/-1"><div class="card-label">Projects</div><h3>Projects I have built</h3><div class="project-list" id="profileProjects"><div class="profile-empty">Add projects you have built or are building.</div></div></div></div></section>
 </main>
 
-<div class="modal" id="loginModal"><div class="modal-box auth-box"><div class="modal-head"><div><b>Welcome to The EliteFounders</b><div class="auth-sub">Join the community of builders and founders.</div></div><button class="close" onclick="closeModal('loginModal')">×</button></div><button class="google-btn" onclick="signInWithGoogle()"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or continue with email</span></div><div class="form-grid"><div class="field full"><label>Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"></div></div><button class="btn primary auth-submit" onclick="signInWithEmail()">Sign in</button><div class="auth-create">Don't have an account? <button onclick="openSignup()">Create a new account</button></div></div></div>
-<div class="modal" id="signupModal"><div class="modal-box auth-box"><div class="modal-head"><div><b id="signupTitle">Create your account</b><div class="auth-sub" id="signupSub">Set up your founder profile.</div></div><button class="close" onclick="closeModal('signupModal')">×</button></div><div class="setup-step active" id="setupAccount"><div class="step-indicator">Step 1 of 2 · Account</div><button class="google-btn" onclick="signInWithGoogle()"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or create with email</span></div><div class="form-grid"><div class="field full"><label>Full name</label><input id="signupName" autocomplete="name" placeholder="Your name"></div><div class="field full"><label>Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="signupPassword" type="password" autocomplete="new-password" placeholder="Create a password"></div></div><div class="setup-actions"><button class="btn" onclick="closeModal('signupModal')">Cancel</button><button class="btn primary" onclick="nextProfileStep()">Continue</button></div><div class="auth-create">Already have an account? <button onclick="openLogin()">Sign in</button></div></div><div class="setup-step" id="setupProfile"><div class="step-indicator">Step 2 of 2 · Profile</div><div class="field full"><label>Profile photo <span style="color:#9aa2ac">(optional)</span></label><div class="photo-picker"><div class="photo-preview" id="setupPhotoPreview">Photo</div><div><div style="font-size:12px;font-weight:650">Add a photo so people can recognize you</div><div style="font-size:10px;color:var(--muted);margin-top:3px">You can skip this and add one later.</div><div class="photo-actions"><label class="btn small" for="profilePhotoInput">Choose photo</label><button type="button" class="skip-link" onclick="skipProfilePhoto()">Skip photo</button><input id="profilePhotoInput" type="file" accept="image/*" style="display:none" onchange="previewProfilePhoto(event)"></div></div></div></div><div class="form-grid" style="margin-top:13px"><div class="field full"><label>What can you offer?</label><textarea id="signupOffer" placeholder="Skills, experience, resources, services or knowledge you can bring"></textarea></div><div class="field full"><label>What are you looking for?</label><textarea id="signupLooking" placeholder="Co-founders, developers, designers, ideas, feedback, opportunities..."></textarea></div><div class="field full"><label>Projects you have built</label><div class="project-inputs" id="projectInputs"><div class="project-row"><input class="project-name" placeholder="Project name or link"><button type="button" class="remove-project" onclick="removeProject(this)">×</button></div></div><button type="button" class="add-project" onclick="addProject()">+ Add another project</button></div></div><div class="setup-actions"><button class="btn" onclick="backToAccountStep()">Back</button><button class="btn primary" onclick="finishProfileSetup()">Create profile</button></div></div></div></div></div><div class="modal" id="promoModal"><div class="modal-box"><div class="modal-head"><div><b>Request a feature</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Send the details and the team can review them.</div></div><button class="close" onclick="closeModal('promoModal')">×</button></div><div class="form-grid"><div class="field"><label>Company</label><input placeholder="Company name"></div><div class="field"><label>Website</label><input placeholder="https://"></div><div class="field full"><label>Description</label><textarea placeholder="Tell us briefly about your company or product"></textarea></div><div class="field full"><label>Contact</label><input placeholder="Instagram / email"></div></div><button class="btn primary" style="width:100%;margin-top:16px" onclick="toast('Request saved for the frontend demo');closeModal('promoModal')">Submit request</button></div></div>
+<div class="modal" id="loginModal"><div class="modal-box auth-box"><div class="modal-head"><div><b>Welcome to The EliteFounders</b><div class="auth-sub">Join the community of builders and founders.</div></div><button class="close" data-action="close-login">×</button></div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or continue with email</span></div><div class="form-grid"><div class="field full"><label>Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"></div></div><button class="btn primary auth-submit" data-action="email-login">Sign in</button><div class="auth-create">Don't have an account? <button data-action="openSignup">Create a new account</button></div></div></div>
+<div class="modal" id="signupModal"><div class="modal-box auth-box"><div class="modal-head"><div><b id="signupTitle">Create your account</b><div class="auth-sub" id="signupSub">Set up your founder profile.</div></div><button class="close" data-action="close-signup">×</button></div><div class="setup-step active" id="setupAccount"><div class="step-indicator">Step 1 of 2 · Account</div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or create with email</span></div><div class="form-grid"><div class="field full"><label>Full name</label><input id="signupName" autocomplete="name" placeholder="Your name"></div><div class="field full"><label>Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="signupPassword" type="password" autocomplete="new-password" placeholder="Create a password"></div></div><div class="setup-actions"><button class="btn" data-action="close-signup">Cancel</button><button class="btn primary" data-action="next-profile">Continue</button></div><div class="auth-create">Already have an account? <button data-action="openLogin">Sign in</button></div></div><div class="setup-step" id="setupProfile"><div class="step-indicator">Step 2 of 2 · Profile</div><div class="field full"><label>Profile photo <span style="color:#9aa2ac">(optional)</span></label><div class="photo-picker"><div class="photo-preview" id="setupPhotoPreview">Photo</div><div><div style="font-size:12px;font-weight:650">Add a photo so people can recognize you</div><div style="font-size:10px;color:var(--muted);margin-top:3px">You can skip this and add one later.</div><div class="photo-actions"><label class="btn small" for="profilePhotoInput">Choose photo</label><button type="button" class="skip-link" data-action="skip-photo">Skip photo</button><input id="profilePhotoInput" type="file" accept="image/*" style="display:none" ></div></div></div></div><div class="form-grid" style="margin-top:13px"><div class="field full"><label>What can you offer?</label><textarea id="signupOffer" placeholder="Skills, experience, resources, services or knowledge you can bring"></textarea></div><div class="field full"><label>What are you looking for?</label><textarea id="signupLooking" placeholder="Co-founders, developers, designers, ideas, feedback, opportunities..."></textarea></div><div class="field full"><label>Projects you have built</label><div class="project-inputs" id="projectInputs"><div class="project-row"><input class="project-name" placeholder="Project name or link"><button type="button" class="remove-project" data-action="remove-project">×</button></div></div><button type="button" class="add-project" data-action="add-project">+ Add another project</button></div></div><div class="setup-actions"><button class="btn" data-action="back-account">Back</button><button class="btn primary" data-action="finish-profile">Create profile</button></div></div></div></div></div><div class="modal" id="promoModal"><div class="modal-box"><div class="modal-head"><div><b>Request a feature</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Send the details and the team can review them.</div></div><button class="close" data-action="close-promo">×</button></div><div class="form-grid"><div class="field"><label>Company</label><input placeholder="Company name"></div><div class="field"><label>Website</label><input placeholder="https://"></div><div class="field full"><label>Description</label><textarea placeholder="Tell us briefly about your company or product"></textarea></div><div class="field full"><label>Contact</label><input placeholder="Instagram / email"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-promo">Submit request</button></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@efSupabase/efSupabase-js@2"></script>
 <script>
-const SUPABASE_URL = "https://npsavcypmxmluoivcufg.supabase.co";
+const SUPABASE_URL = "https://npsavcypmxmluoivcufg.efSupabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RqGwY3QOP-y36XRgx-cKGw_7zvxbf2D";
-const PRODUCTION_SITE_URL = "https://elitefounders.online/";
-const AUTH_REDIRECT_URL = PRODUCTION_SITE_URL;
 let efSupabase = null;
 
 // Never let a blocked CDN stop the rest of the website UI from working.
@@ -164,51 +162,44 @@ const promos=[
 function signalCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.title||"")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>${escapeHtml(x.meta||"")}</span><span>•</span><span>EliteFounders</span></div></article>`}
 function ideaCard(x){const skills=Array.isArray(x.skills)?x.skills:(x.category?[x.category]:[]);return `<article class="card idea-card"><div class="idea-icon">◇</div><div><div class="card-label">${escapeHtml(x.type||x.category||"Idea")}</div><h3>${escapeHtml(x.title||"Untitled idea")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="skills">${skills.map(s=>`<span class="skill">${escapeHtml(s)}</span>`).join("")}</div><div class="meta"><span>by ${escapeHtml(x.person||x.profile_name||"Community member")}</span><span>EliteFounders</span></div></div></article>`}
 function launchCard(x){return `<article class="card"><div class="launch-cover">${escapeHtml(x.title||"Launch")}</div><div class="card-label">${escapeHtml(x.category||"Launch")}</div><h3>${escapeHtml(x.title||"Untitled launch")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>Built by ${escapeHtml(x.person||x.profile_name||"Community member")}</span>${x.url?`<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">View project →</a>`:"<span>Community launch</span>"}</div></article>`}
-function personCard(x){const name=x.name||"Founder";const initials=name.split(/\s+/).map(v=>v[0]).join("").slice(0,2).toUpperCase();const avatar=x.avatar_url?`<img src="${escapeHtml(x.avatar_url)}" alt="${escapeHtml(name)}">`:escapeHtml(initials);return `<article class="card"><div class="people-card"><div class="avatar">${avatar}</div><div><h3>${escapeHtml(name)}</h3><div class="handle">${x.handle?escapeHtml(x.handle):"EliteFounders member"}</div><div class="role">${escapeHtml(x.offer||x.role||"Builder")}</div><div class="skills"><span class="skill">${escapeHtml(x.looking_for||x.skills||"Open to building")}</span></div></div></div><div class="rule"></div><button type="button" class="text-link" onclick="viewProfile('${escapeHtml(x.id||"")}')">View profile →</button></article>`}
+function personCard(x){const name=x.name||"Founder";const initials=name.split(/\s+/).map(v=>v[0]).join("").slice(0,2).toUpperCase();const avatar=x.avatar_url?`<img src="${escapeHtml(x.avatar_url)}" alt="">`:escapeHtml(initials);return `<article class="card"><div class="people-card"><div class="avatar">${avatar}</div><div><h3>${escapeHtml(name)}</h3><div class="handle">${x.handle?escapeHtml(x.handle):"EliteFounders member"}</div><div class="role">${escapeHtml(x.offer||x.role||"Builder")}</div><div class="skills"><span class="skill">${escapeHtml(x.looking_for||x.skills||"Open to building")}</span></div></div></div><div class="rule"></div><button class="text-link" data-action="view-profile" data-profile-id="${escapeHtml(x.id||"")}">View profile →</button></article>`}
 function promoCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.name||"")}</h3><p>${escapeHtml(x.text||"")}</p><div class="meta"><span>Featured</span></div></article>`}
 
 let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[];
-let communityDataLoaded=false;
-let peopleLoadError="";
-
-// Profiles are loaded independently from Ideas/Launches. This is important:
-// a missing policy/table for another community feature must never prevent the
-// People directory from showing profiles that already exist in Supabase.
-async function loadPeople(){
+async function loadPeopleFromDatabase(query=""){
   if(!requireSupabase()) return false;
-  const {data,error}=await efSupabase
-    .from("profiles")
-    .select("id,name,avatar_url,offer,looking_for,created_at")
-    .order("created_at",{ascending:false});
-
+  const q=String(query||"").trim();
+  let request=efSupabase.from("profiles").select("id,name,avatar_url,offer,looking_for,created_at").order("created_at",{ascending:false});
+  if(q){
+    const safe=q.replace(/[%_]/g,"\\$&");
+    request=request.or(`name.ilike.%${safe}%,offer.ilike.%${safe}%,looking_for.ilike.%${safe}%`);
+  }
+  const {data,error}=await request;
   if(error){
-    communityDataLoaded=false;
-    peopleLoadError=error.message||"Could not load profiles";
-    console.error("EliteFounders profiles query failed:",error);
-    renderPeople();
+    console.error("People/profile query failed:",error);
+    const grid=document.getElementById("peopleGrid");
+    if(grid) grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><strong>Could not load profiles.</strong><br><small>${escapeHtml(error.message||"Supabase rejected the profiles request.")}</small></div>`;
     return false;
   }
-
-  peopleLoadError="";
-  communityDataLoaded=true;
   dbPeople=(data||[]).map(p=>({
     id:p.id,
     name:p.name||"Founder",
-    avatar_url:p.avatar_url||"",
+    avatar_url:p.avatar_url||null,
     offer:p.offer||"Builder",
     looking_for:p.looking_for||"Open to building",
     handle:"@"+(p.name||"founder").toLowerCase().replace(/[^a-z0-9]+/g,""),
     role:p.offer||"Builder",
     skills:p.looking_for||"Community"
   }));
-  renderPeople();
+  renderPeople(false);
   return true;
 }
 
 async function loadCommunityData(){
-  if(!requireSupabase()) return false;
-  await loadPeople();
-  const [ideasRes,launchesRes] = await Promise.all([
+  if(!requireSupabase()) return;
+  const peoplePromise=loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"");
+  const [peopleOk,ideasRes,launchesRes]=await Promise.all([
+    peoplePromise,
     efSupabase.from("ideas").select("*").order("created_at",{ascending:false}),
     efSupabase.from("launches").select("*").order("created_at",{ascending:false})
   ]);
@@ -217,7 +208,6 @@ async function loadCommunityData(){
   dbIdeas=(ideasRes.data||[]).map(i=>({id:i.id,title:i.title||"Untitled idea",text:i.description||i.text||"",person:i.profile_name||i.name||"Community member",type:i.category||"Idea",category:i.category||"Idea",skills:i.skills||[]}));
   dbLaunches=(launchesRes.data||[]).map(l=>({id:l.id,title:l.title||"Untitled launch",text:l.description||l.text||"",person:l.profile_name||l.name||"Community member",category:l.category||"Launch",url:l.url||l.project_url||l.website_url||""}));
   renderAll();
-  return true;
 }
 function renderAll(){
   const visibleIdeas=dbIdeas.length?dbIdeas:ideas;
@@ -229,32 +219,35 @@ function renderAll(){
   document.getElementById("promoGrid").innerHTML=promos.map(promoCard).join("");
   renderPeople();renderExplore();
 }
-function renderPeople(){
+function renderPeople(loadRemote=true){
+  const input=document.getElementById("peopleSearch");
+  const q=(input?.value||"").trim().toLowerCase();
+  const arr=dbPeople.filter(x=>JSON.stringify(x).toLowerCase().includes(q));
   const grid=document.getElementById("peopleGrid");
   if(!grid)return;
-  const q=(document.getElementById("peopleSearch")?.value||"").trim().toLowerCase();
-  if(!communityDataLoaded){
-    grid.innerHTML=peopleLoadError
-      ? `<div class="empty" style="grid-column:1/-1">Could not load profiles.<br><small>${escapeHtml(peopleLoadError)}</small><br><button type="button" class="btn" style="margin-top:10px" onclick="loadPeople()">Retry</button></div>`
-      : `<div class="empty" style="grid-column:1/-1">Loading founder profiles…</div>`;
-    return;
-  }
-  const arr=dbPeople.filter(x=>{
-    if(!q)return true;
-    const hay=[x.name,x.offer,x.looking_for,x.handle].join(" ").toLowerCase();
-    return hay.includes(q);
-  });
-  grid.innerHTML=arr.length
-    ? arr.map(personCard).join("")
-    : `<div class="empty" style="grid-column:1/-1">No profiles found for “${escapeHtml(q)}”.</div>`;
+  grid.innerHTML=arr.length?arr.map(personCard).join(""):`<div class="empty" style="grid-column:1/-1">No profiles found yet.</div>`;
+  if(loadRemote && efSupabase) loadPeopleFromDatabase(q);
 }
 let category="All";
 function renderExplore(){let q=(document.getElementById("exploreSearch")?.value||"").toLowerCase();const visibleIdeas=dbIdeas.length?dbIdeas:ideas;const visibleLaunches=dbLaunches.length?dbLaunches:launches;let all=[...signals.map(x=>({kind:"signal",...x})),...visibleIdeas.map(x=>({kind:"idea",label:"Idea",...x})),...visibleLaunches.map(x=>({kind:"launch",label:x.category||"Launch",...x}))];let filtered=all.filter(x=>JSON.stringify(x).toLowerCase().includes(q));if(category!=="All")filtered=filtered.filter(x=>(x.label||"").toLowerCase()===category.toLowerCase() || (category==="launch"&&x.kind==="launch"));document.getElementById("exploreGrid").innerHTML=filtered.map(x=>x.kind==="idea"?ideaCard(x):x.kind==="launch"?launchCard(x):signalCard(x)).join("")||`<div class="empty" style="grid-column:1/-1">No results found.</div>`}
-function setupFilters(){let wrap=document.getElementById("exploreFilters");["All","Technology","Tools","Startups","Idea","Launches"].forEach((x,i)=>{let b=document.createElement("button");b.className="filter"+(i===0?" active":"");b.textContent=x;b.onclick=()=>{wrap.querySelectorAll(".filter").forEach(v=>v.classList.remove("active"));b.classList.add("active");category=x==="Launches"?"launch":x;renderExplore()};wrap.appendChild(b)})}
-function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById(id);if(page)page.classList.add("active");closeMenu();window.scrollTo({top:0,behavior:"smooth"})}
+function setupFilters(){
+  const wrap=document.getElementById("exploreFilters");
+  if(!wrap)return;
+  wrap.innerHTML="";
+  ["All","Technology","Tools","Startups","Idea","Launches"].forEach((x,i)=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="filter"+(i===0?" active":"");
+    b.textContent=x;
+    b.dataset.exploreFilter=x;
+    wrap.appendChild(b);
+  });
+}
+
+function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById(id);if(page)page.classList.add("active");closeMenu();window.scrollTo({top:0,behavior:"smooth"});if(id==="people"&&efSupabase){loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"")}}
 function openMenu(){document.getElementById("drawer").classList.add("show");document.getElementById("backdrop").classList.add("show")}
 function closeMenu(){document.getElementById("drawer").classList.remove("show");document.getElementById("backdrop").classList.remove("show")}
-document.querySelectorAll("[data-page]").forEach(b=>{b.type="button";b.addEventListener("click",(e)=>{e.preventDefault();showPage(b.dataset.page);});});
+
 
 let editingProfile=false;let profilePhotoFile=null;let currentUser=null;
 function openLogin(){closeModal("signupModal");if(currentUser){showPage("profile");return}document.getElementById("loginModal").classList.add("show")}
@@ -267,14 +260,42 @@ function nextProfileStep(){const n=document.getElementById("signupName").value.t
 function backToAccountStep(){if(editingProfile){closeModal("signupModal");return}document.getElementById("setupProfile").classList.remove("active");document.getElementById("setupAccount").classList.add("active")}
 function previewProfilePhoto(e){const file=e.target.files?.[0];if(!file)return;profilePhotoFile=file;const reader=new FileReader();reader.onload=()=>{document.getElementById("setupPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Profile photo">`};reader.readAsDataURL(file)}
 function skipProfilePhoto(){profilePhotoFile=null;document.getElementById("setupPhotoPreview").innerHTML="Photo";document.getElementById("profilePhotoInput").value="";toast("You can add a photo later")}
-function addProject(value=""){const wrap=document.getElementById("projectInputs");const row=document.createElement("div");row.className="project-row";row.innerHTML=`<input class="project-name" placeholder="Project name or link" value="${escapeHtml(value)}"><button type="button" class="remove-project" onclick="removeProject(this)">×</button>`;wrap.appendChild(row)}
-function removeProject(btn){const rows=document.querySelectorAll("#projectInputs .project-row");if(rows.length===1){rows[0].querySelector("input").value="";return}btn.parentElement.remove()}
+function addProject(value="") {
+  const wrap=document.getElementById("projectInputs");
+  if(!wrap)return;
+  const row=document.createElement("div");
+  row.className="project-row";
+  row.innerHTML=`<input class="project-name" placeholder="Project name or link" value="${escapeHtml(value)}"><button type="button" class="remove-project" data-action="remove-project">×</button>`;
+  wrap.appendChild(row);
+}
+function removeProject(btn){
+  const rows=document.querySelectorAll("#projectInputs .project-row");
+  if(rows.length===1){rows[0].querySelector("input").value="";return;}
+  btn.closest(".project-row")?.remove();
+}
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
 
 async function signInWithEmail(){if(!requireSupabase())return;const email=document.getElementById("loginEmail").value.trim();const password=document.getElementById("loginPassword").value;if(!email||!password){toast("Enter your email and password");return}const {error}=await efSupabase.auth.signInWithPassword({email,password});if(error){toast(error.message);return}closeModal("loginModal");toast("Signed in")}
-async function signInWithGoogle(){if(!requireSupabase())return;const {error}=await efSupabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:AUTH_REDIRECT_URL}});if(error)toast(error.message)}
+async function signInWithGoogle(){if(!requireSupabase())return;const {error}=await efSupabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});if(error)toast(error.message)}
 async function signOutUser(){if(!requireSupabase())return;const {error}=await efSupabase.auth.signOut();if(error){toast(error.message);return}currentUser=null;closeModal("signupModal");showPage("home");updateAuthUI();toast("Logged out")}
-function updateAuthUI(){const btn=document.querySelector(".header-join");if(btn){btn.textContent=currentUser?"My Profile":"Join / Login";btn.onclick=()=>currentUser?showPage("profile"):openLogin()}let old=document.getElementById("drawerLogout");if(old)old.remove();if(currentUser){const nav=document.querySelector(".drawer-nav:nth-of-type(2)");if(nav){const b=document.createElement("button");b.id="drawerLogout";b.textContent="Log out";b.onclick=signOutUser;nav.appendChild(b)}}}
+function updateAuthUI(){
+  const btn=document.querySelector(".header-join");
+  if(btn){
+    btn.textContent=currentUser?"My Profile":"Join / Login";
+    btn.dataset.action=currentUser?"my-profile":"openLogin";
+  }
+  const old=document.getElementById("drawerLogout");
+  if(old)old.remove();
+  if(currentUser){
+    const nav=document.querySelectorAll(".drawer-nav")[1];
+    if(nav){
+      const b=document.createElement("button");
+      b.id="drawerLogout"; b.type="button"; b.textContent="Log out"; b.dataset.action="logout";
+      nav.appendChild(b);
+    }
+  }
+}
+
 async function uploadProfilePhoto(userId,file){if(!requireSupabase()||!file)return null;const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`${userId}/${Date.now()}.${ext||"jpg"}`;const {error}=await efSupabase.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type||"image/jpeg"});if(error){toast("Photo upload failed: create the avatars bucket and storage policies in Supabase");return null}const {data}=efSupabase.storage.from("avatars").getPublicUrl(path);return data.publicUrl}
 async function saveProfileToDatabase(user,profile,projects){
   if (!requireSupabase()) return false;
@@ -293,144 +314,145 @@ async function finishProfileSetup(){
   if(!name){toast("Please enter your name");return}
   const projects=[...document.querySelectorAll("#projectInputs .project-name")].map(x=>x.value.trim()).filter(Boolean);
   const profile={name,avatar_url:null,offer:document.getElementById("signupOffer").value.trim(),looking_for:document.getElementById("signupLooking").value.trim()};
-
-  if(!editingProfile){
-    const password=document.getElementById("signupPassword").value;
-    if(!email||!password){toast("Enter your email and password");return}
-
-    const {data,error}=await efSupabase.auth.signUp({
-      email,
-      password,
-      options:{
-        emailRedirectTo:AUTH_REDIRECT_URL,
-        data:{name}
+  const button=document.querySelector('#setupProfile .btn.primary');
+  if(button){button.disabled=true;button.textContent=editingProfile?"Saving…":"Creating…"}
+  try{
+    if(!editingProfile){
+      const password=document.getElementById("signupPassword").value;
+      if(!email||!password){toast("Enter your email and password");return}
+      const {data,error}=await efSupabase.auth.signUp({email,password,options:{data:{name},emailRedirectTo:"https://elitefounders.online/"}});
+      if(error){toast(error.message);return}
+      if(!data?.user){toast("Account could not be created");return}
+      currentUser=data.session?.user||null;
+      if(!data.session){
+        localStorage.setItem("elitefounders_pending_profile",JSON.stringify({profile,projects}));
+        closeModal("signupModal");
+        toast("Account created. Check your email, then return to EliteFounders.");
+        return;
       }
-    });
-    if(error){toast(error.message);return}
-    if(!data?.user){toast("Please check your email to verify your account");return}
-
-    currentUser=data.user;
-
-    // With Confirm Email enabled Supabase intentionally returns no session.
-    // Keep the profile details on this same production origin so they are
-    // still available after the user clicks the confirmation email.
-    if(!data.session){
-      localStorage.setItem("elitefounders_pending_profile",JSON.stringify({
-        profile,
-        projects,
-        savedAt:Date.now()
-      }));
-      closeModal("signupModal");
-      toast("Check your email to confirm your account");
-      return;
     }
+    if(!currentUser){toast("Please verify your email, then sign in to finish your profile");return}
+    const ok=await saveProfileToDatabase(currentUser,profile,projects);
+    if(!ok)return;
+    localStorage.removeItem("elitefounders_pending_profile");
+    profilePhotoFile=null;
+    editingProfile=false;
+    closeModal("signupModal");
+    await loadCurrentProfile();
+    await loadPeopleFromDatabase("");
+    showPage("profile");
+    updateAuthUI();
+    toast("Profile created");
+  }finally{
+    if(button){button.disabled=false;button.textContent="Create profile"}
   }
-
-  if(!currentUser){toast("Please sign in first");return}
-
-  const ok=await saveProfileToDatabase(currentUser,profile,projects);
-  if(!ok)return;
-
-  localStorage.removeItem("elitefounders_pending_profile");
-  profilePhotoFile=null;
-  closeModal("signupModal");
-  await loadCurrentProfile();
-  await loadPeople();
-  await loadCommunityData();
-  showPage("profile");
-  updateAuthUI();
-  toast(editingProfile?"Profile updated":"Profile created");
-  editingProfile=false;
 }
 async function loadProfileIntoEditor(){if(!requireSupabase())return;if(!currentUser){toast("Please sign in first");return}const {data,error}=await efSupabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();if(error){toast(error.message);return}document.getElementById("signupName").value=data?.name||currentUser.user_metadata?.name||"";document.getElementById("signupEmail").value=currentUser.email||"";document.getElementById("signupPassword").value="";document.getElementById("signupOffer").value=data?.offer||"";document.getElementById("signupLooking").value=data?.looking_for||"";document.getElementById("setupPhotoPreview").innerHTML=data?.avatar_url?`<img src="${escapeHtml(data.avatar_url)}" alt="Profile photo">`:"Photo";profilePhotoFile=null;document.getElementById("profilePhotoInput").value="";const {data:projects}=await efSupabase.from("projects").select("title").eq("profile_id",currentUser.id).order("created_at",{ascending:true});document.getElementById("projectInputs").innerHTML="";(projects?.length?projects:[{title:""}]).forEach(p=>addProject(p.title||""));document.getElementById("setupAccount").classList.remove("active");document.getElementById("setupProfile").classList.add("active")}
-async function loadCurrentProfile(){if(!requireSupabase()||!currentUser)return;const {data,error}=await efSupabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();if(error){console.warn(error.message);return}if(!data){renderProfile({name:currentUser.user_metadata?.name||currentUser.email?.split("@")[0]||"Your Founder Profile",email:currentUser.email,offer:"",looking_for:"",avatar_url:null,projects:[]});return}const {data:projects}=await efSupabase.from("projects").select("title,description").eq("profile_id",currentUser.id).order("created_at",{ascending:true});renderProfile({...data,email:currentUser.email,projects:projects||[]})}
+async function loadCurrentProfile(){
+  if(!requireSupabase()||!currentUser)return false;
+  const {data,error}=await efSupabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
+  if(error){console.error("Current profile load failed",error);return false}
+  if(!data){renderProfile({name:currentUser.user_metadata?.name||currentUser.email?.split("@")[0]||"Your Founder Profile",email:currentUser.email,offer:"",looking_for:"",avatar_url:null,projects:[]});return false}
+  const {data:projects}=await efSupabase.from("projects").select("title,description").eq("profile_id",currentUser.id).order("created_at",{ascending:true});
+  renderProfile({...data,email:currentUser.email,projects:projects||[]});
+  return true;
+}
+
 function renderProfile(p){document.getElementById("profileName").textContent=p.name||"Your Founder Profile";document.getElementById("profileHeadline").textContent=p.email||currentUser?.email||"Founder profile";document.getElementById("profileOffer").textContent=p.offer||"Add your skills, experience or resources.";document.getElementById("profileLooking").textContent=p.looking_for||"Add the people, skills or opportunities you want.";document.getElementById("profileOffer").classList.toggle("profile-empty",!p.offer);document.getElementById("profileLooking").classList.toggle("profile-empty",!p.looking_for);document.getElementById("profilePhoto").innerHTML=p.avatar_url?`<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(p.name||"Profile photo")}">`:`<span>${(p.name||"EF").split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()}</span>`;document.getElementById("profileProjects").innerHTML=p.projects?.length?p.projects.map(x=>`<div class="project-item"><strong>${escapeHtml(x.title||x)}</strong><span>Project</span></div>`).join(""):`<div class="profile-empty">Add projects you have built or are building.</div>`}
 async function viewProfile(id){if(!requireSupabase()||!id)return;const {data,error}=await efSupabase.from("profiles").select("*").eq("id",id).maybeSingle();if(error||!data){toast("Profile could not be loaded");return}renderProfile({...data,email:"",projects:[]});showPage("profile")}
 async function handleAuthState(user){
-  currentUser=user||null;
+  currentUser=user;
   updateAuthUI();
-
-  if(!currentUser){
+  if(!user){
     renderProfile({name:"Your Founder Profile",email:"Create an account to build your profile.",offer:"",looking_for:"",avatar_url:null,projects:[]});
     return;
   }
-
-  await loadCurrentProfile();
-
+  const hasProfile=await loadCurrentProfile();
   const pending=localStorage.getItem("elitefounders_pending_profile");
-
-  try{
-    const {data:existing,error}=await efSupabase.from("profiles").select("id,name,offer,looking_for,avatar_url").eq("id",currentUser.id).maybeSingle();
-    if(error)console.warn("profile check",error.message);
-
-    // A confirmed email account may arrive here with a pending local profile.
-    // If it was already saved, simply refresh the community list.
-    if(existing){
-      if(pending)localStorage.removeItem("elitefounders_pending_profile");
-      await loadCommunityData();
-      return;
-    }
-
-    let profile={};
-    let projects=[];
-
-    if(pending){
+  if(pending && !hasProfile){
+    try{
       const parsed=JSON.parse(pending);
-      profile=parsed.profile||{};
-      projects=Array.isArray(parsed.projects)?parsed.projects:[];
-    }else{
-      // This also handles Google sign-in or a normal sign-in for an account
-      // that does not have a public EliteFounders profile yet.
-      profile={
-        name:currentUser.user_metadata?.name||currentUser.user_metadata?.full_name||currentUser.email?.split("@")[0]||"",
-        offer:"",
-        looking_for:"",
-        avatar_url:null
-      };
-    }
-
-    editingProfile=true;
-    document.getElementById("signupName").value=profile.name||"";
-    document.getElementById("signupEmail").value=currentUser.email||"";
-    document.getElementById("signupPassword").value="";
-    document.getElementById("signupOffer").value=profile.offer||"";
-    document.getElementById("signupLooking").value=profile.looking_for||"";
-    document.getElementById("projectInputs").innerHTML="";
-    (projects.length?projects:[""]).forEach(addProject);
-    profilePhotoFile=null;
-    document.getElementById("profilePhotoInput").value="";
-    document.getElementById("setupPhotoPreview").innerHTML="Photo";
-    document.getElementById("setupAccount").classList.remove("active");
-    document.getElementById("setupProfile").classList.add("active");
-    document.getElementById("signupTitle").textContent="Finish your profile";
-    document.getElementById("signupSub").textContent="Complete the details the community sees.";
-    document.getElementById("signupModal").classList.add("show");
-  }catch(e){
-    console.warn("profile setup data could not be restored",e);
-    if(pending)localStorage.removeItem("elitefounders_pending_profile");
+      editingProfile=true;
+      document.getElementById("signupName").value=parsed.profile?.name||user.user_metadata?.name||"";
+      document.getElementById("signupEmail").value=user.email||"";
+      document.getElementById("signupPassword").value="";
+      document.getElementById("signupOffer").value=parsed.profile?.offer||"";
+      document.getElementById("signupLooking").value=parsed.profile?.looking_for||"";
+      document.getElementById("projectInputs").innerHTML="";
+      (parsed.projects?.length?parsed.projects:[""]).forEach(addProject);
+      document.getElementById("setupAccount").classList.remove("active");
+      document.getElementById("setupProfile").classList.add("active");
+      document.getElementById("signupTitle").textContent="Finish your profile";
+      document.getElementById("signupSub").textContent="Complete the details the community sees.";
+      document.getElementById("signupModal").classList.add("show");
+    }catch(e){console.error(e);localStorage.removeItem("elitefounders_pending_profile")}
   }
 }
 
-async function initAuth(){
-  if(!requireSupabase())return;
-
-  // Supabase automatically detects the session returned from the email
-  // confirmation redirect. INITIAL_SESSION/SIGNED_IN then flows through the
-  // same handler below.
-  efSupabase.auth.onAuthStateChange((_event,session)=>{
-    setTimeout(()=>handleAuthState(session?.user||null),0);
-  });
-
-  const {data,error}=await efSupabase.auth.getSession();
-  if(error)console.warn("auth session",error.message);
-  await handleAuthState(data?.session?.user||null);
-}
-
+async function initAuth(){if(!requireSupabase())return;const {data}=await efSupabase.auth.getSession();await handleAuthState(data.session?.user||null);efSupabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleAuthState(session?.user||null),0)});}
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("show")}));
 function toast(msg){let t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(window.__t);window.__t=setTimeout(()=>t.classList.remove("show"),2600)}
 
-renderAll();setupFilters();
-(async()=>{await initAuth();await loadCommunityData()})();
+// One interaction layer for static and dynamically-created buttons.
+document.addEventListener("click", async (event)=>{
+  const filter=event.target.closest("[data-explore-filter]");
+  if(filter){
+    document.querySelectorAll("#exploreFilters .filter").forEach(v=>v.classList.remove("active"));
+    filter.classList.add("active");
+    category=filter.dataset.exploreFilter==="Launches"?"launch":filter.dataset.exploreFilter;
+    renderExplore();
+    return;
+  }
+  const pageBtn=event.target.closest("[data-page]");
+  if(pageBtn){event.preventDefault();showPage(pageBtn.dataset.page);return;}
+  const el=event.target.closest("[data-action]");
+  if(!el)return;
+  const action=el.dataset.action;
+  try{
+    if(action==="openMenu")openMenu();
+    else if(action==="closeMenu")closeMenu();
+    else if(action.startsWith("page-"))showPage(action.slice(5));
+    else if(action==="openLogin")openLogin();
+    else if(action==="my-profile")showPage("profile");
+    else if(action==="openSignup")openSignup();
+    else if(action==="editProfile")editProfile();
+    else if(action==="openPromo")openPromo();
+    else if(action==="close-login")closeModal("loginModal");
+    else if(action==="close-signup")closeModal("signupModal");
+    else if(action==="close-promo")closeModal("promoModal");
+    else if(action==="google")await signInWithGoogle();
+    else if(action==="email-login")await signInWithEmail();
+    else if(action==="next-profile")nextProfileStep();
+    else if(action==="back-account")backToAccountStep();
+    else if(action==="skip-photo")skipProfilePhoto();
+    else if(action==="finish-profile")await finishProfileSetup();
+    else if(action==="add-project")addProject();
+    else if(action==="remove-project")removeProject(el);
+    else if(action==="view-profile")await viewProfile(el.dataset.profileId||"");
+    else if(action==="load-people")await loadPeople();
+    else if(action==="logout")await signOutUser();
+    else if(action==="submit-promo"){toast("Request saved for the frontend demo");closeModal("promoModal");}
+  }catch(err){
+    console.error("EliteFounders UI action failed:",err);
+    toast("Something went wrong. Please try again.");
+  }
+});
+
+document.addEventListener("input",event=>{
+  if(event.target.id==="exploreSearch")renderExplore();
+  if(event.target.id==="peopleSearch")renderPeople();
+});
+document.addEventListener("change",event=>{
+  if(event.target.id==="profilePhotoInput")previewProfilePhoto(event);
+});
+
+
+renderAll();
+setupFilters();
+(async()=>{
+  try{await initAuth();}catch(err){console.error("EliteFounders auth init failed:",err);toast("Authentication could not be initialized.");}
+  try{await loadCommunityData();}catch(err){console.error("EliteFounders community load failed:",err);}
+})();
 </script>
 </body>
 </html>
