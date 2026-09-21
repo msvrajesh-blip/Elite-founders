@@ -168,33 +168,48 @@ function promoCard(x){return `<article class="card"><div class="card-label">${es
 let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[];
 async function loadPeopleFromDatabase(query=""){
   if(!requireSupabase()) return false;
-  const q=String(query||"").trim();
-  let request=efSupabase.from("profiles").select("id,name,avatar_url,offer,looking_for,created_at").order("created_at",{ascending:false});
-  if(q){
-    const safe=q.replace(/[%_]/g,"\\$&");
-    request=request.or(`name.ilike.%${safe}%,offer.ilike.%${safe}%,looking_for.ilike.%${safe}%`);
-  }
-  const {data,error}=await request;
+  const q=String(query||"").trim().toLowerCase();
+
+  // Read the complete public profile rows first, then filter in the browser.
+  // This keeps the People page independent of optional columns and PostgREST
+  // filter syntax and makes it easier to diagnose a real database/RLS error.
+  const {data,error}=await efSupabase
+    .from("profiles")
+    .select("*");
+
   if(error){
     console.error("People/profile query failed:",error);
     const grid=document.getElementById("peopleGrid");
     if(grid) grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><strong>Could not load profiles.</strong><br><small>${escapeHtml(error.message||"Supabase rejected the profiles request.")}</small></div>`;
     return false;
   }
-  dbPeople=(data||[]).map(p=>({
+
+  const rows=(data||[]).map(p=>({
     id:p.id,
     name:p.name||"Founder",
     avatar_url:p.avatar_url||null,
     offer:p.offer||"Builder",
     looking_for:p.looking_for||"Open to building",
+    created_at:p.created_at||null,
     handle:"@"+(p.name||"founder").toLowerCase().replace(/[^a-z0-9]+/g,""),
     role:p.offer||"Builder",
     skills:p.looking_for||"Community"
   }));
+
+  dbPeople=q
+    ? rows.filter(x=>`${x.name} ${x.offer} ${x.looking_for}`.toLowerCase().includes(q))
+    : rows;
+
+  // Newest profiles first when created_at is available.
+  dbPeople.sort((a,b)=>{
+    const aa=a.created_at?Date.parse(a.created_at):0;
+    const bb=b.created_at?Date.parse(b.created_at):0;
+    return bb-aa;
+  });
+
   renderPeople(false);
   return true;
 }
-
 async function loadCommunityData(){
   if(!requireSupabase()) return;
   const peoplePromise=loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"");
@@ -219,14 +234,15 @@ function renderAll(){
   document.getElementById("promoGrid").innerHTML=promos.map(promoCard).join("");
   renderPeople();renderExplore();
 }
-function renderPeople(loadRemote=true){
+function renderPeople(){
   const input=document.getElementById("peopleSearch");
   const q=(input?.value||"").trim().toLowerCase();
-  const arr=dbPeople.filter(x=>JSON.stringify(x).toLowerCase().includes(q));
+  const arr=dbPeople.filter(x=>`${x.name||""} ${x.offer||""} ${x.looking_for||""}`.toLowerCase().includes(q));
   const grid=document.getElementById("peopleGrid");
   if(!grid)return;
-  grid.innerHTML=arr.length?arr.map(personCard).join(""):`<div class="empty" style="grid-column:1/-1">No profiles found yet.</div>`;
-  if(loadRemote && efSupabase) loadPeopleFromDatabase(q);
+  grid.innerHTML=arr.length
+    ?arr.map(personCard).join("")
+    :`<div class="empty" style="grid-column:1/-1">No profiles found yet.</div>`;
 }
 let category="All";
 function renderExplore(){let q=(document.getElementById("exploreSearch")?.value||"").toLowerCase();const visibleIdeas=dbIdeas.length?dbIdeas:ideas;const visibleLaunches=dbLaunches.length?dbLaunches:launches;let all=[...signals.map(x=>({kind:"signal",...x})),...visibleIdeas.map(x=>({kind:"idea",label:"Idea",...x})),...visibleLaunches.map(x=>({kind:"launch",label:x.category||"Launch",...x}))];let filtered=all.filter(x=>JSON.stringify(x).toLowerCase().includes(q));if(category!=="All")filtered=filtered.filter(x=>(x.label||"").toLowerCase()===category.toLowerCase() || (category==="launch"&&x.kind==="launch"));document.getElementById("exploreGrid").innerHTML=filtered.map(x=>x.kind==="idea"?ideaCard(x):x.kind==="launch"?launchCard(x):signalCard(x)).join("")||`<div class="empty" style="grid-column:1/-1">No results found.</div>`}
@@ -440,7 +456,7 @@ document.addEventListener("click", async (event)=>{
 
 document.addEventListener("input",event=>{
   if(event.target.id==="exploreSearch")renderExplore();
-  if(event.target.id==="peopleSearch")renderPeople();
+  if(event.target.id==="peopleSearch"){loadPeopleFromDatabase(event.target.value||"");}
 });
 document.addEventListener("change",event=>{
   if(event.target.id==="profilePhotoInput")previewProfilePhoto(event);
