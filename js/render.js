@@ -41,3 +41,4 @@ function setupFilters(){
 function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById(id);if(page)page.classList.add("active");closeMenu();window.scrollTo({top:0,behavior:"smooth"});if(id==="people"&&efSupabase){loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"")}}
 function openMenu(){document.getElementById("drawer").classList.add("show");document.getElementById("backdrop").classList.add("show")}
 function closeMenu(){document.getElementById("drawer").classList.remove("show");document.getElementById("backdrop").classList.remove("show")}
+ 
