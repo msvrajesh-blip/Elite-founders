@@ -1,4 +1,5 @@
-// ---- Fallback/demo content (used until the database data loads) ----
+// 02 — Demo content and reusable card renderers
+
 const signals=[
  {label:"Technology",title:"A quieter way to follow what is changing",text:"A concise selection of developments, products and ideas worth exploring.",meta:"Editorial · 4 min"},
  {label:"Tools",title:"Tools builders are trying",text:"A considered collection of products that can help people create, research and work.",meta:"Curated · Tools"},
@@ -27,11 +28,6 @@ const promos=[
  {name:"MakerStack",text:"A considered toolkit for independent builders.",label:"Tools"},
  {name:"Founders Weekly",text:"A newsletter for people exploring and building startups.",label:"Media"}
 ];
-
-// ---- Escaping helper (used everywhere user/db content is injected into HTML) ----
-function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
-
-// ---- Card template functions ----
 function signalCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.title||"")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>${escapeHtml(x.meta||"")}</span><span>•</span><span>EliteFounders</span></div></article>`}
 function ideaCard(x){const skills=Array.isArray(x.skills)?x.skills:(x.category?[x.category]:[]);return `<article class="card idea-card"><div class="idea-icon">◇</div><div><div class="card-label">${escapeHtml(x.type||x.category||"Idea")}</div><h3>${escapeHtml(x.title||"Untitled idea")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="skills">${skills.map(s=>`<span class="skill">${escapeHtml(s)}</span>`).join("")}</div><div class="meta"><span>by ${escapeHtml(x.person||x.profile_name||"Community member")}</span><span>EliteFounders</span></div></div></article>`}
 function launchCard(x){return `<article class="card"><div class="launch-cover">${escapeHtml(x.title||"Launch")}</div><div class="card-label">${escapeHtml(x.category||"Launch")}</div><h3>${escapeHtml(x.title||"Untitled launch")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>Built by ${escapeHtml(x.person||x.profile_name||"Community member")}</span>${x.url?`<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">View project →</a>`:"<span>Community launch</span>"}</div></article>`}
