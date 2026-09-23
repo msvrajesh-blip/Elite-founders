@@ -12,7 +12,7 @@ document.addEventListener("click", async (event)=>{
     return;
   }
   const pageBtn=event.target.closest("[data-page]");
-  if(pageBtn){event.preventDefault();if(pageBtn.dataset.page==="profile"&&efSupabase&&currentUser)loadCurrentProfile();showPage(pageBtn.dataset.page);return;}
+  if(pageBtn){event.preventDefault();showPage(pageBtn.dataset.page);return;}
   const el=event.target.closest("[data-action]");
   if(!el)return;
   const action=el.dataset.action;
@@ -21,7 +21,7 @@ document.addEventListener("click", async (event)=>{
     else if(action==="closeMenu")closeMenu();
     else if(action.startsWith("page-"))showPage(action.slice(5));
     else if(action==="openLogin")openLogin();
-    else if(action==="my-profile"){if(efSupabase&&currentUser)loadCurrentProfile();showPage("profile");}
+    else if(action==="my-profile")showPage("profile");
     else if(action==="openSignup")openSignup();
     else if(action==="editProfile")editProfile();
     else if(action==="openPromo")openPromo();
