@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#f7f8fa">
 <title>The EliteFounders</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 <div class="drawer-backdrop" id="backdrop" data-action="closeMenu"></div>
@@ -59,79 +59,11 @@
 <div class="modal" id="launchModal"><div class="modal-box"><div class="modal-head"><div><b>Launch your project</b><div class="auth-sub">Share something you have built with the EliteFounders community.</div></div><button class="close" data-action="close-launch">×</button></div><div class="form-grid"><div class="field full"><label>Project name</label><input id="launchTitle" placeholder="Your project name"></div><div class="field"><label>Category</label><select id="launchCategory"><option>Startup</option><option>Tool</option><option>AI</option><option>SaaS</option><option>Web app</option><option>Mobile app</option><option>Experiment</option><option>Other</option></select></div><div class="field"><label>Project URL</label><input id="launchUrl" type="url" placeholder="https://"></div><div class="field full"><label>Description</label><textarea id="launchDescription" placeholder="What did you build? What problem does it solve?"></textarea></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-launch">Launch project</button></div></div><div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/01-config.js"></script>
-<script src="js/02-data.js"></script>
-<script src="js/03-community.js"></script>
-<script src="js/04-ui.js"></script>
-<script src="js/05-auth.js"></script>
-<script src="js/06-events.js"></script>
-</body>
-</html>Check the screenshot clearly that is a public  profile view see  below the the profile name that showing email in mine not the profile's person email and see ther button named edit profile and create account option those option needs to remove from that place and when it comes to lanches tab we need to add option for users to launch their projects<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#f7f8fa">
-<title>The EliteFounders</title>
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<div class="drawer-backdrop" id="backdrop" data-action="closeMenu"></div>
-<aside class="drawer" id="drawer">
-  <div class="drawer-head"><div class="brand"><a class="brand-logo-wrap" href="https://ibb.co/RGt9fN5V" target="_blank" rel="noopener"><img class="brand-logo" src="https://i.ibb.co/7xBXPQ96/Design-logo-for-website-2-K-20260919093858.jpg" alt="The EliteFounders logo"></a><div class="brand-name">The EliteFounders</div></div><button class="close" data-action="closeMenu">×</button></div>
-  <div class="drawer-section">Explore</div>
-  <nav class="drawer-nav">
-    <button data-page="home">Home</button><button data-page="explore">Explore</button><button data-page="board">Build Board</button><button data-page="launches">Launches</button><button data-page="people">People</button>
-  </nav>
-  <div class="drawer-section">Community</div>
-  <nav class="drawer-nav">
-    <button data-page="profile">My Profile</button><button data-page="promote">Promote your company</button>
-  </nav>
-</aside>
-
-<header class="topbar">
- <div class="topbar-inner">
-  <button class="menu-btn" data-action="openMenu" aria-label="Open menu"><span class="hamb"><i></i><i></i><i></i></span></button>
-  <div class="brand"><button class="brand-logo-wrap" type="button" data-action="page-home" aria-label="Go to home"><img class="brand-logo" src="https://i.ibb.co/7xBXPQ96/Design-logo-for-website-2-K-20260919093858.jpg" alt="The EliteFounders logo"></button><div class="brand-name">The EliteFounders</div></div>
-  <div class="header-spacer"></div>
-  <button class="header-link" data-action="page-promote">For companies</button>
-  <button type="button" class="header-join" data-action="openLogin">Join / Login</button>
- </div>
-</header>
-
-<main>
-<section class="page active" id="home">
- <div class="hero">
-  <div><div class="kicker">The founder community</div><h1>Ideas become<br><em>something bigger.</em></h1><p>The EliteFounders is a place to discover technology, explore new ideas, find builders and see what people are creating.</p><div class="hero-actions"><button class="btn primary" data-action="page-explore">Explore</button><button class="btn" data-action="page-board">View Build Board</button></div></div>
-  <div class="hero-note"><strong>Discover what builders are working on.</strong><p>Curated technology updates, early projects, startup ideas and people worth knowing — in one focused place.</p></div>
- </div>
- <div class="section"><div class="section-head"><div><div class="section-title">From the community</div><div class="section-sub">A few things worth your attention.</div></div><button class="text-link" data-action="page-explore">See everything →</button></div><div class="grid" id="homeSignals"></div></div>
- <div class="section"><div class="section-head"><div><div class="section-title">Build Board</div><div class="section-sub">Ideas looking for people.</div></div><button class="text-link" data-action="page-board">Open board →</button></div><div class="grid" id="homeIdeas"></div></div>
-</section>
-
-<section class="page" id="explore"><div class="page-head"><div class="kicker">Discover</div><h1>Explore</h1><p>Browse technology updates, tools, ideas and projects selected for builders.</p></div><div class="toolbar"><div class="search"><input id="exploreSearch" placeholder="Search..." data-input-action="explore-search"></div><div class="filters" id="exploreFilters"></div></div><div class="grid" id="exploreGrid"></div></section>
-
-<section class="page" id="board"><div class="page-head"><div class="kicker">Build</div><h1>Build Board</h1><p>A focused place for ideas, collaboration opportunities and people looking to build something.</p></div><div class="toolbar"><div class="filters"><button class="filter active">All</button><button class="filter">Ideas</button><button class="filter">Looking for builders</button><button class="filter">Co-founders</button></div></div><div class="grid" id="boardGrid"></div></section>
-
-<section class="page" id="launches"><div class="page-head"><div class="page-head-row"><div><div class="kicker">Showcase</div><h1>Launches</h1><p>Explore products, experiments and projects created by members.</p></div><button class="btn primary" data-action="openLaunch">Launch your project</button></div></div><div class="grid" id="launchGrid" style="margin-top:25px"></div></section>
-
-<section class="page" id="people"><div class="page-head"><div class="kicker">Network</div><h1>People</h1><p>Meet founders, developers, designers and curious builders.</p></div><div class="toolbar"><div class="search"><input id="peopleSearch" placeholder="Search people..." data-input-action="people-search"></div></div><div class="grid" id="peopleGrid"></div></section>
-
-<section class="page" id="promote"><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" data-action="openPromo">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
-
-<section class="page" id="profile"><div class="page-head"><div class="kicker">Your space</div><h1>Profile</h1><p>Your public founder identity — what you build, what you offer and who you want to build with.</p></div><div class="profile-box" id="profileBox"><div class="profile-top"><div class="profile-photo" id="profilePhoto"><span>EF</span></div><div><h2 id="profileName">Your Founder Profile</h2><p id="profileHeadline">Create an account to build your profile.</p></div></div></div><div class="profile-content"><div class="profile-detail-card"><div class="card-label">Can offer</div><h3>What I can offer</h3><p id="profileOffer" class="profile-empty">Add your skills, experience or resources.</p></div><div class="profile-detail-card"><div class="card-label">Looking for</div><h3>What I am looking for</h3><p id="profileLooking" class="profile-empty">Add the people, skills or opportunities you want.</p></div><div class="profile-detail-card" style="grid-column:1/-1"><div class="card-label">Projects</div><h3>Projects I have built</h3><div class="project-list" id="profileProjects"><div class="profile-empty">Add projects you have built or are building.</div></div></div></div></section>
-</main>
-
-<div class="modal" id="loginModal"><div class="modal-box auth-box"><div class="modal-head"><div><b>Welcome to The EliteFounders</b><div class="auth-sub">Join the community of builders and founders.</div></div><button class="close" data-action="close-login">×</button></div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or continue with email</span></div><div class="form-grid"><div class="field full"><label>Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"></div></div><button class="btn primary auth-submit" data-action="email-login">Sign in</button><div class="auth-create">Don't have an account? <button data-action="openSignup">Create a new account</button></div></div></div>
-<div class="modal" id="signupModal"><div class="modal-box auth-box"><div class="modal-head"><div><b id="signupTitle">Create your account</b><div class="auth-sub" id="signupSub">Set up your founder profile.</div></div><button class="close" data-action="close-signup">×</button></div><div class="setup-step active" id="setupAccount"><div class="step-indicator">Step 1 of 2 · Account</div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or create with email</span></div><div class="form-grid"><div class="field full"><label>Full name</label><input id="signupName" autocomplete="name" placeholder="Your name"></div><div class="field full"><label>Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="signupPassword" type="password" autocomplete="new-password" placeholder="Create a password"></div></div><div class="setup-actions"><button class="btn" data-action="close-signup">Cancel</button><button class="btn primary" data-action="next-profile">Continue</button></div><div class="auth-create">Already have an account? <button data-action="openLogin">Sign in</button></div></div><div class="setup-step" id="setupProfile"><div class="step-indicator">Step 2 of 2 · Profile</div><div class="field full"><label>Profile photo <span style="color:#9aa2ac">(optional)</span></label><div class="photo-picker"><div class="photo-preview" id="setupPhotoPreview">Photo</div><div><div style="font-size:12px;font-weight:650">Add a photo so people can recognize you</div><div style="font-size:10px;color:var(--muted);margin-top:3px">You can skip this and add one later.</div><div class="photo-actions"><label class="btn small" for="profilePhotoInput">Choose photo</label><button type="button" class="skip-link" data-action="skip-photo">Skip photo</button><input id="profilePhotoInput" type="file" accept="image/*" style="display:none" ></div></div></div></div><div class="form-grid" style="margin-top:13px"><div class="field full"><label>What can you offer?</label><textarea id="signupOffer" placeholder="Skills, experience, resources, services or knowledge you can bring"></textarea></div><div class="field full"><label>What are you looking for?</label><textarea id="signupLooking" placeholder="Co-founders, developers, designers, ideas, feedback, opportunities..."></textarea></div><div class="field full"><label>Projects you have built</label><div class="project-inputs" id="projectInputs"><div class="project-row"><input class="project-name" placeholder="Project name or link"><button type="button" class="remove-project" data-action="remove-project">×</button></div></div><button type="button" class="add-project" data-action="add-project">+ Add another project</button></div></div><div class="setup-actions"><button class="btn" data-action="back-account">Back</button><button class="btn primary" data-action="finish-profile">Create profile</button></div></div></div></div></div><div class="modal" id="promoModal"><div class="modal-box"><div class="modal-head"><div><b>Request a feature</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Send the details and the team can review them.</div></div><button class="close" data-action="close-promo">×</button></div><div class="form-grid"><div class="field"><label>Company</label><input placeholder="Company name"></div><div class="field"><label>Website</label><input placeholder="https://"></div><div class="field full"><label>Description</label><textarea placeholder="Tell us briefly about your company or product"></textarea></div><div class="field full"><label>Contact</label><input placeholder="Instagram / email"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-promo">Submit request</button></div></div>
-<div class="modal" id="launchModal"><div class="modal-box"><div class="modal-head"><div><b>Launch your project</b><div class="auth-sub">Share something you have built with the EliteFounders community.</div></div><button class="close" data-action="close-launch">×</button></div><div class="form-grid"><div class="field full"><label>Project name</label><input id="launchTitle" placeholder="Your project name"></div><div class="field"><label>Category</label><select id="launchCategory"><option>Startup</option><option>Tool</option><option>AI</option><option>SaaS</option><option>Web app</option><option>Mobile app</option><option>Experiment</option><option>Other</option></select></div><div class="field"><label>Project URL</label><input id="launchUrl" type="url" placeholder="https://"></div><div class="field full"><label>Description</label><textarea id="launchDescription" placeholder="What did you build? What problem does it solve?"></textarea></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-launch">Launch project</button></div></div><div class="toast" id="toast"></div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/01-config.js"></script>
-<script src="js/02-data.js"></script>
-<script src="js/03-community.js"></script>
-<script src="js/04-ui.js"></script>
-<script src="js/05-auth.js"></script>
-<script src="js/06-events.js"></script>
+<script src="/js/01-config.js"></script>
+<script src="/js/02-data.js"></script>
+<script src="/js/03-community.js"></script>
+<script src="/js/04-ui.js"></script>
+<script src="/js/05-auth.js"></script>
+<script src="/js/06-events.js"></script>
 </body>
 </html>
