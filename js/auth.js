@@ -177,44 +177,74 @@ async function finishProfileSetup(){
   }
 }
 async function loadProfileIntoEditor(){if(!requireSupabase())return;if(!currentUser){toast("Please sign in first");return}const {data,error}=await efSupabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();if(error){toast(error.message);return}document.getElementById("signupName").value=data?.name||currentUser.user_metadata?.name||"";document.getElementById("signupEmail").value=currentUser.email||"";document.getElementById("signupPassword").value="";document.getElementById("signupOffer").value=data?.offer||"";document.getElementById("signupLooking").value=data?.looking_for||"";document.getElementById("setupPhotoPreview").innerHTML=data?.avatar_url?`<img src="${escapeHtml(data.avatar_url)}" alt="Profile photo">`:"Photo";profilePhotoFile=null;document.getElementById("profilePhotoInput").value="";const {data:projects}=await efSupabase.from("projects").select("title").eq("profile_id",currentUser.id).order("created_at",{ascending:true});document.getElementById("projectInputs").innerHTML="";(projects?.length?projects:[{title:""}]).forEach(p=>addProject(p.title||""));document.getElementById("setupAccount").classList.remove("active");document.getElementById("setupProfile").classList.add("active")}
-async function loadCurrentProfile(){
-  if(!requireSupabase()||!currentUser)return false;
-  const {data,error}=await efSupabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
-  if(error){console.error("Current profile load failed",error);return false}
-  if(!data){renderProfile({name:currentUser.user_metadata?.name||currentUser.email?.split("@")[0]||"Your Founder Profile",email:currentUser.email,offer:"",looking_for:"",avatar_url:null,projects:[]});return false}
-  const {data:projects}=await efSupabase.from("projects").select("title,description").eq("profile_id",currentUser.id).order("created_at",{ascending:true});
-  renderProfile({...data,email:currentUser.email,projects:projects||[]});
+
+// ---- Profile rendering (isOwn: true = your own profile page, false = viewing someone else's) ----
+function renderProfile(p, isOwn = true) {
+  document.getElementById("profileName").textContent = p.name || "Your Founder Profile";
+  document.getElementById("profileHeadline").textContent = isOwn
+    ? (p.email || currentUser?.email || "Founder profile")
+    : (p.email || "Founder profile");
+  document.getElementById("profileOffer").textContent = p.offer || "Add your skills, experience or resources.";
+  document.getElementById("profileLooking").textContent = p.looking_for || "Add the people, skills or opportunities you want.";
+  document.getElementById("profileOffer").classList.toggle("profile-empty", !p.offer);
+  document.getElementById("profileLooking").classList.toggle("profile-empty", !p.looking_for);
+  document.getElementById("profilePhoto").innerHTML = p.avatar_url
+    ? `<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(p.name || "Profile photo")}">`
+    : `<span>${(p.name || "EF").split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase()}</span>`;
+  document.getElementById("profileProjects").innerHTML = p.projects?.length
+    ? p.projects.map(x => `<div class="project-item"><strong>${escapeHtml(x.title || x)}</strong><span>Project</span></div>`).join("")
+    : `<div class="profile-empty">Add projects you have built or are building.</div>`;
+  const actions = document.querySelector("#profileBox .profile-actions");
+  if (actions) actions.style.display = isOwn ? "" : "none";
+}
+
+async function viewProfile(id) {
+  if (!requireSupabase() || !id) return;
+  const { data, error } = await efSupabase.from("profiles").select("*").eq("id", id).maybeSingle();
+  if (error || !data) { toast("Profile could not be loaded"); return; }
+  renderProfile({ ...data, email: "", projects: [] }, false);
+  showPage("profile");
+}
+
+async function loadCurrentProfile() {
+  if (!requireSupabase() || !currentUser) return false;
+  const { data, error } = await efSupabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
+  if (error) { console.error("Current profile load failed", error); return false; }
+  if (!data) {
+    renderProfile({ name: currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Your Founder Profile", email: currentUser.email, offer: "", looking_for: "", avatar_url: null, projects: [] }, true);
+    return false;
+  }
+  const { data: projects } = await efSupabase.from("projects").select("title,description").eq("profile_id", currentUser.id).order("created_at", { ascending: true });
+  renderProfile({ ...data, email: currentUser.email, projects: projects || [] }, true);
   return true;
 }
 
-function renderProfile(p){document.getElementById("profileName").textContent=p.name||"Your Founder Profile";document.getElementById("profileHeadline").textContent=p.email||currentUser?.email||"Founder profile";document.getElementById("profileOffer").textContent=p.offer||"Add your skills, experience or resources.";document.getElementById("profileLooking").textContent=p.looking_for||"Add the people, skills or opportunities you want.";document.getElementById("profileOffer").classList.toggle("profile-empty",!p.offer);document.getElementById("profileLooking").classList.toggle("profile-empty",!p.looking_for);document.getElementById("profilePhoto").innerHTML=p.avatar_url?`<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(p.name||"Profile photo")}">`:`<span>${(p.name||"EF").split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()}</span>`;document.getElementById("profileProjects").innerHTML=p.projects?.length?p.projects.map(x=>`<div class="project-item"><strong>${escapeHtml(x.title||x)}</strong><span>Project</span></div>`).join(""):`<div class="profile-empty">Add projects you have built or are building.</div>`}
-async function viewProfile(id){if(!requireSupabase()||!id)return;const {data,error}=await efSupabase.from("profiles").select("*").eq("id",id).maybeSingle();if(error||!data){toast("Profile could not be loaded");return}renderProfile({...data,email:"",projects:[]});showPage("profile")}
-async function handleAuthState(user){
-  currentUser=user;
+async function handleAuthState(user) {
+  currentUser = user;
   updateAuthUI();
-  if(!user){
-    renderProfile({name:"Your Founder Profile",email:"Create an account to build your profile.",offer:"",looking_for:"",avatar_url:null,projects:[]});
+  if (!user) {
+    renderProfile({ name: "Your Founder Profile", email: "Create an account to build your profile.", offer: "", looking_for: "", avatar_url: null, projects: [] }, true);
     return;
   }
-  const hasProfile=await loadCurrentProfile();
-  const pending=localStorage.getItem("elitefounders_pending_profile");
-  if(pending && !hasProfile){
-    try{
-      const parsed=JSON.parse(pending);
-      editingProfile=true;
-      document.getElementById("signupName").value=parsed.profile?.name||user.user_metadata?.name||"";
-      document.getElementById("signupEmail").value=user.email||"";
-      document.getElementById("signupPassword").value="";
-      document.getElementById("signupOffer").value=parsed.profile?.offer||"";
-      document.getElementById("signupLooking").value=parsed.profile?.looking_for||"";
-      document.getElementById("projectInputs").innerHTML="";
-      (parsed.projects?.length?parsed.projects:[""]).forEach(addProject);
+  const hasProfile = await loadCurrentProfile();
+  const pending = localStorage.getItem("elitefounders_pending_profile");
+  if (pending && !hasProfile) {
+    try {
+      const parsed = JSON.parse(pending);
+      editingProfile = true;
+      document.getElementById("signupName").value = parsed.profile?.name || user.user_metadata?.name || "";
+      document.getElementById("signupEmail").value = user.email || "";
+      document.getElementById("signupPassword").value = "";
+      document.getElementById("signupOffer").value = parsed.profile?.offer || "";
+      document.getElementById("signupLooking").value = parsed.profile?.looking_for || "";
+      document.getElementById("projectInputs").innerHTML = "";
+      (parsed.projects?.length ? parsed.projects : [""]).forEach(addProject);
       document.getElementById("setupAccount").classList.remove("active");
       document.getElementById("setupProfile").classList.add("active");
-      document.getElementById("signupTitle").textContent="Finish your profile";
-      document.getElementById("signupSub").textContent="Complete the details the community sees.";
+      document.getElementById("signupTitle").textContent = "Finish your profile";
+      document.getElementById("signupSub").textContent = "Complete the details the community sees.";
       document.getElementById("signupModal").classList.add("show");
-    }catch(e){console.error(e);localStorage.removeItem("elitefounders_pending_profile")}
+    } catch (e) { console.error(e); localStorage.removeItem("elitefounders_pending_profile"); }
   }
 }
 
