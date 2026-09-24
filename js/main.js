@@ -1,7 +1,6 @@
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("show")}));
 function toast(msg){let t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(window.__t);window.__t=setTimeout(()=>t.classList.remove("show"),2600)}
 
-// One interaction layer for static and dynamically-created buttons.
 document.addEventListener("click", async (event)=>{
   const filter=event.target.closest("[data-explore-filter]");
   if(filter){
@@ -40,6 +39,9 @@ document.addEventListener("click", async (event)=>{
     else if(action==="load-people")await loadPeople();
     else if(action==="logout")await signOutUser();
     else if(action==="submit-promo"){toast("Request saved for the frontend demo");closeModal("promoModal");}
+    else if(action==="openLaunch"){if(!currentUser){toast("Please sign in to launch a product");openLogin();return}document.getElementById("launchModal").classList.add("show");}
+    else if(action==="close-launch")closeModal("launchModal");
+    else if(action==="submit-launch")await submitLaunch();
   }catch(err){
     console.error("EliteFounders UI action failed:",err);
     toast("Something went wrong. Please try again.");
