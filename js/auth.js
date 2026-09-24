@@ -249,7 +249,7 @@ async function initAuth(){if(!requireSupabase())return;const {data}=await efSupa
 // ---- Launch a product (create / edit / delete, with optional image) ----
 function previewLaunchPhoto(e){const file=e.target.files?.[0];if(!file)return;launchImageFile=file;const reader=new FileReader();reader.onload=()=>{document.getElementById("launchPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Product image">`};reader.readAsDataURL(file)}
 function skipLaunchPhoto(){launchImageFile=null;document.getElementById("launchPhotoPreview").innerHTML="Image";document.getElementById("launchImageInput").value=""}
-async function uploadLaunchImage(userId,file){if(!requireSupabase()||!file)return null;const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`${userId}/${Date.now()}.${ext||"jpg"}`;const {error}=await efSupabase.storage.from("launch-images").upload(path,file,{upsert:true,contentType:file.type||"image/jpeg"});if(error){toast("Image upload failed: "+error.message);return null}const {data}=efSupabase.storage.from("launch-images").getPublicUrl(path);return data.publicUrl}
+async function uploadLaunchImage(userId,file){if(!requireSupabase()||!file)return null;const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`${userId}/launches/${Date.now()}.${ext||"jpg"}`;const {error}=await efSupabase.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type||"image/jpeg"});if(error){toast("Image upload failed: "+error.message);return null}const {data}=efSupabase.storage.from("avatars").getPublicUrl(path);return data.publicUrl}
 
 function resetLaunchForm(){
   editingLaunchId=null;
