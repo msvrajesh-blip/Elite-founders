@@ -68,12 +68,12 @@ async function loadCommunityData(){
   if(ideasRes.error) console.warn("ideas",ideasRes.error.message);
   if(launchesRes.error) console.warn("launches",launchesRes.error.message);
   dbIdeas=(ideasRes.data||[]).map(i=>({id:i.id,title:i.title||"Untitled idea",text:i.description||i.text||"",person:i.profile_name||i.name||"Community member",type:i.category||"Idea",category:i.category||"Idea",skills:i.skills||[]}));
-  dbLaunches=(launchesRes.data||[]).map(l=>({id:l.id,title:l.title||"Untitled launch",text:l.discription||"",person:"Community member",category:l.category||"Launch",url:l.url||"",image_url:l.image_url||null}));
+  dbLaunches=(launchesRes.data||[]).map(l=>({id:l.id,title:l.title||"Untitled launch",text:l.discription||"",person:"Community member",category:l.category||"Launch",url:l.url||"",image_url:l.image_url||null,profile_id:l.profile_id||null}));
   renderAll();
 }
 
 // ---- Modal + signup-step state ----
-let editingProfile=false;let profilePhotoFile=null;let currentUser=null;
+let editingProfile=false;let profilePhotoFile=null;let currentUser=null;let editingLaunchId=null;
 function openLogin(){closeModal("signupModal");if(currentUser){showPage("profile");return}document.getElementById("loginModal").classList.add("show")}
 function openSignup(edit=false){if(!currentUser&&!edit){closeModal("loginModal")}editingProfile=edit;resetSignupSteps();if(edit)loadProfileIntoEditor();document.getElementById("signupModal").classList.add("show")}
 function editProfile(){if(!currentUser){openLogin();return}openSignup(true)}
@@ -246,7 +246,30 @@ async function handleAuthState(user) {
 
 async function initAuth(){if(!requireSupabase())return;const {data}=await efSupabase.auth.getSession();await handleAuthState(data.session?.user||null);efSupabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleAuthState(session?.user||null),0)});}
 
-// ---- Launch a product ----
+// ---- Launch a product (create / edit / delete) ----
+function resetLaunchForm(){
+  editingLaunchId=null;
+  document.getElementById("launchTitle").value="";
+  document.getElementById("launchCategory").value="";
+  document.getElementById("launchDescription").value="";
+  document.getElementById("launchUrl").value="";
+  document.querySelector('#launchModal .modal-head b').textContent="Launch your product";
+  document.querySelector('#launchModal [data-action="submit-launch"]').textContent="Publish launch";
+}
+
+function openEditLaunch(id){
+  const launch=dbLaunches.find(x=>String(x.id)===String(id));
+  if(!launch){toast("Launch not found");return}
+  editingLaunchId=launch.id;
+  document.getElementById("launchTitle").value=launch.title||"";
+  document.getElementById("launchCategory").value=launch.category||"";
+  document.getElementById("launchDescription").value=launch.text||"";
+  document.getElementById("launchUrl").value=launch.url||"";
+  document.querySelector('#launchModal .modal-head b').textContent="Edit your launch";
+  document.querySelector('#launchModal [data-action="submit-launch"]').textContent="Save changes";
+  document.getElementById("launchModal").classList.add("show");
+}
+
 async function submitLaunch(){
   if(!requireSupabase())return;
   if(!currentUser){toast("Please sign in to launch a product");openLogin();return}
@@ -255,20 +278,25 @@ async function submitLaunch(){
   const description=document.getElementById("launchDescription").value.trim();
   const url=document.getElementById("launchUrl").value.trim();
   if(!title){toast("Please enter a product name");return}
-  const {error}=await efSupabase.from("launches").insert({
-    profile_id:currentUser.id,
-    title,
-    discription:description,
-    category:category||"Launch",
-    url,
-    image_url:null
-  });
-  if(error){toast("Launch could not be published: "+error.message);return}
-  document.getElementById("launchTitle").value="";
-  document.getElementById("launchCategory").value="";
-  document.getElementById("launchDescription").value="";
-  document.getElementById("launchUrl").value="";
+  let error;
+  if(editingLaunchId){
+    ({error}=await efSupabase.from("launches").update({title,discription:description,category:category||"Launch",url}).eq("id",editingLaunchId).eq("profile_id",currentUser.id));
+  }else{
+    ({error}=await efSupabase.from("launches").insert({profile_id:currentUser.id,title,discription:description,category:category||"Launch",url,image_url:null}));
+  }
+  if(error){toast((editingLaunchId?"Launch could not be updated: ":"Launch could not be published: ")+error.message);return}
+  const wasEdit=!!editingLaunchId;
+  resetLaunchForm();
   closeModal("launchModal");
-  toast("Launch published");
+  toast(wasEdit?"Launch updated":"Launch published");
+  await loadCommunityData();
+}
+
+async function deleteLaunch(id){
+  if(!requireSupabase()||!currentUser)return;
+  if(!confirm("Delete this launch? This cannot be undone.")) return;
+  const {error}=await efSupabase.from("launches").delete().eq("id",id).eq("profile_id",currentUser.id);
+  if(error){toast("Launch could not be deleted: "+error.message);return}
+  toast("Launch deleted");
   await loadCommunityData();
 }
