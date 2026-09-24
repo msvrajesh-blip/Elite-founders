@@ -20,7 +20,7 @@ document.addEventListener("click", async (event)=>{
     else if(action==="closeMenu")closeMenu();
     else if(action.startsWith("page-"))showPage(action.slice(5));
     else if(action==="openLogin")openLogin();
-    else if(action==="my-profile")showPage("profile");
+    else if(action==="my-profile"){if(currentUser)await loadCurrentProfile();showPage("profile");}
     else if(action==="openSignup")openSignup();
     else if(action==="editProfile")editProfile();
     else if(action==="openPromo")openPromo();
