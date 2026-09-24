@@ -21,9 +21,6 @@ async function loadPeopleFromDatabase(query=""){
   if(!requireSupabase()) return false;
   const q=String(query||"").trim().toLowerCase();
 
-  // Read the complete public profile rows first, then filter in the browser.
-  // This keeps the People page independent of optional columns and PostgREST
-  // filter syntax and makes it easier to diagnose a real database/RLS error.
   const {data,error}=await efSupabase
     .from("profiles")
     .select("*");
@@ -51,7 +48,6 @@ async function loadPeopleFromDatabase(query=""){
     ? rows.filter(x=>`${x.name} ${x.offer} ${x.looking_for}`.toLowerCase().includes(q))
     : rows;
 
-  // Newest profiles first when created_at is available.
   dbPeople.sort((a,b)=>{
     const aa=a.created_at?Date.parse(a.created_at):0;
     const bb=b.created_at?Date.parse(b.created_at):0;
@@ -72,7 +68,7 @@ async function loadCommunityData(){
   if(ideasRes.error) console.warn("ideas",ideasRes.error.message);
   if(launchesRes.error) console.warn("launches",launchesRes.error.message);
   dbIdeas=(ideasRes.data||[]).map(i=>({id:i.id,title:i.title||"Untitled idea",text:i.description||i.text||"",person:i.profile_name||i.name||"Community member",type:i.category||"Idea",category:i.category||"Idea",skills:i.skills||[]}));
-  dbLaunches=(launchesRes.data||[]).map(l=>({id:l.id,title:l.title||"Untitled launch",text:l.description||l.text||"",person:l.profile_name||l.name||"Community member",category:l.category||"Launch",url:l.url||l.project_url||l.website_url||""}));
+  dbLaunches=(launchesRes.data||[]).map(l=>({id:l.id,title:l.title||"Untitled launch",text:l.discription||"",person:"Community member",category:l.category||"Launch",url:l.url||"",image_url:l.image_url||null}));
   renderAll();
 }
 
@@ -249,3 +245,30 @@ async function handleAuthState(user) {
 }
 
 async function initAuth(){if(!requireSupabase())return;const {data}=await efSupabase.auth.getSession();await handleAuthState(data.session?.user||null);efSupabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleAuthState(session?.user||null),0)});}
+
+// ---- Launch a product ----
+async function submitLaunch(){
+  if(!requireSupabase())return;
+  if(!currentUser){toast("Please sign in to launch a product");openLogin();return}
+  const title=document.getElementById("launchTitle").value.trim();
+  const category=document.getElementById("launchCategory").value.trim();
+  const description=document.getElementById("launchDescription").value.trim();
+  const url=document.getElementById("launchUrl").value.trim();
+  if(!title){toast("Please enter a product name");return}
+  const {error}=await efSupabase.from("launches").insert({
+    profile_id:currentUser.id,
+    title,
+    discription:description,
+    category:category||"Launch",
+    url,
+    image_url:null
+  });
+  if(error){toast("Launch could not be published: "+error.message);return}
+  document.getElementById("launchTitle").value="";
+  document.getElementById("launchCategory").value="";
+  document.getElementById("launchDescription").value="";
+  document.getElementById("launchUrl").value="";
+  closeModal("launchModal");
+  toast("Launch published");
+  await loadCommunityData();
+}
