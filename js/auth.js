@@ -286,7 +286,7 @@ async function submitLaunch(){
   const title=document.getElementById("launchTitle").value.trim();
   const category=document.getElementById("launchCategory").value.trim();
   const description=document.getElementById("launchDescription").value.trim();
-  const url=document.getElementById("launchUrl").value.trim();
+  const url=normalizeUrl(document.getElementById("launchUrl").value.trim());
   if(!title){toast("Please enter a product name");return}
   let imageUrl=null;
   if(editingLaunchId){
