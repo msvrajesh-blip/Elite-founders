@@ -39,9 +39,11 @@ document.addEventListener("click", async (event)=>{
     else if(action==="load-people")await loadPeople();
     else if(action==="logout")await signOutUser();
     else if(action==="submit-promo"){toast("Request saved for the frontend demo");closeModal("promoModal");}
-    else if(action==="openLaunch"){if(!currentUser){toast("Please sign in to launch a product");openLogin();return}document.getElementById("launchModal").classList.add("show");}
-    else if(action==="close-launch")closeModal("launchModal");
+    else if(action==="openLaunch"){if(!currentUser){toast("Please sign in to launch a product");openLogin();return}resetLaunchForm();document.getElementById("launchModal").classList.add("show");}
+    else if(action==="close-launch"){closeModal("launchModal");resetLaunchForm();}
     else if(action==="submit-launch")await submitLaunch();
+    else if(action==="edit-launch")openEditLaunch(el.dataset.launchId);
+    else if(action==="delete-launch")await deleteLaunch(el.dataset.launchId);
   }catch(err){
     console.error("EliteFounders UI action failed:",err);
     toast("Something went wrong. Please try again.");
