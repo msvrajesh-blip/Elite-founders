@@ -44,6 +44,7 @@ document.addEventListener("click", async (event)=>{
     else if(action==="submit-launch")await submitLaunch();
     else if(action==="edit-launch")openEditLaunch(el.dataset.launchId);
     else if(action==="delete-launch")await deleteLaunch(el.dataset.launchId);
+    else if(action==="skip-launch-photo")skipLaunchPhoto();
   }catch(err){
     console.error("EliteFounders UI action failed:",err);
     toast("Something went wrong. Please try again.");
@@ -56,6 +57,7 @@ document.addEventListener("input",event=>{
 });
 document.addEventListener("change",event=>{
   if(event.target.id==="profilePhotoInput")previewProfilePhoto(event);
+  if(event.target.id==="launchImageInput")previewLaunchPhoto(event);
 });
 
 // ---- Bootstrap ----
