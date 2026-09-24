@@ -73,7 +73,7 @@ async function loadCommunityData(){
 }
 
 // ---- Modal + signup-step state ----
-let editingProfile=false;let profilePhotoFile=null;let currentUser=null;let editingLaunchId=null;
+let editingProfile=false;let profilePhotoFile=null;let currentUser=null;let editingLaunchId=null;let launchImageFile=null;
 function openLogin(){closeModal("signupModal");if(currentUser){showPage("profile");return}document.getElementById("loginModal").classList.add("show")}
 function openSignup(edit=false){if(!currentUser&&!edit){closeModal("loginModal")}editingProfile=edit;resetSignupSteps();if(edit)loadProfileIntoEditor();document.getElementById("signupModal").classList.add("show")}
 function editProfile(){if(!currentUser){openLogin();return}openSignup(true)}
@@ -246,13 +246,20 @@ async function handleAuthState(user) {
 
 async function initAuth(){if(!requireSupabase())return;const {data}=await efSupabase.auth.getSession();await handleAuthState(data.session?.user||null);efSupabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleAuthState(session?.user||null),0)});}
 
-// ---- Launch a product (create / edit / delete) ----
+// ---- Launch a product (create / edit / delete, with optional image) ----
+function previewLaunchPhoto(e){const file=e.target.files?.[0];if(!file)return;launchImageFile=file;const reader=new FileReader();reader.onload=()=>{document.getElementById("launchPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Product image">`};reader.readAsDataURL(file)}
+function skipLaunchPhoto(){launchImageFile=null;document.getElementById("launchPhotoPreview").innerHTML="Image";document.getElementById("launchImageInput").value=""}
+async function uploadLaunchImage(userId,file){if(!requireSupabase()||!file)return null;const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`${userId}/${Date.now()}.${ext||"jpg"}`;const {error}=await efSupabase.storage.from("launch-images").upload(path,file,{upsert:true,contentType:file.type||"image/jpeg"});if(error){toast("Image upload failed: "+error.message);return null}const {data}=efSupabase.storage.from("launch-images").getPublicUrl(path);return data.publicUrl}
+
 function resetLaunchForm(){
   editingLaunchId=null;
+  launchImageFile=null;
   document.getElementById("launchTitle").value="";
   document.getElementById("launchCategory").value="";
   document.getElementById("launchDescription").value="";
   document.getElementById("launchUrl").value="";
+  document.getElementById("launchPhotoPreview").innerHTML="Image";
+  document.getElementById("launchImageInput").value="";
   document.querySelector('#launchModal .modal-head b').textContent="Launch your product";
   document.querySelector('#launchModal [data-action="submit-launch"]').textContent="Publish launch";
 }
@@ -261,10 +268,13 @@ function openEditLaunch(id){
   const launch=dbLaunches.find(x=>String(x.id)===String(id));
   if(!launch){toast("Launch not found");return}
   editingLaunchId=launch.id;
+  launchImageFile=null;
   document.getElementById("launchTitle").value=launch.title||"";
   document.getElementById("launchCategory").value=launch.category||"";
   document.getElementById("launchDescription").value=launch.text||"";
   document.getElementById("launchUrl").value=launch.url||"";
+  document.getElementById("launchPhotoPreview").innerHTML=launch.image_url?`<img src="${escapeHtml(launch.image_url)}" alt="Product image">`:"Image";
+  document.getElementById("launchImageInput").value="";
   document.querySelector('#launchModal .modal-head b').textContent="Edit your launch";
   document.querySelector('#launchModal [data-action="submit-launch"]').textContent="Save changes";
   document.getElementById("launchModal").classList.add("show");
@@ -278,11 +288,20 @@ async function submitLaunch(){
   const description=document.getElementById("launchDescription").value.trim();
   const url=document.getElementById("launchUrl").value.trim();
   if(!title){toast("Please enter a product name");return}
+  let imageUrl=null;
+  if(editingLaunchId){
+    const existing=dbLaunches.find(x=>String(x.id)===String(editingLaunchId));
+    imageUrl=existing?.image_url||null;
+  }
+  if(launchImageFile){
+    const uploaded=await uploadLaunchImage(currentUser.id,launchImageFile);
+    if(uploaded)imageUrl=uploaded;
+  }
   let error;
   if(editingLaunchId){
-    ({error}=await efSupabase.from("launches").update({title,discription:description,category:category||"Launch",url}).eq("id",editingLaunchId).eq("profile_id",currentUser.id));
+    ({error}=await efSupabase.from("launches").update({title,discription:description,category:category||"Launch",url,image_url:imageUrl}).eq("id",editingLaunchId).eq("profile_id",currentUser.id));
   }else{
-    ({error}=await efSupabase.from("launches").insert({profile_id:currentUser.id,title,discription:description,category:category||"Launch",url,image_url:null}));
+    ({error}=await efSupabase.from("launches").insert({profile_id:currentUser.id,title,discription:description,category:category||"Launch",url,image_url:imageUrl}));
   }
   if(error){toast((editingLaunchId?"Launch could not be updated: ":"Launch could not be published: ")+error.message);return}
   const wasEdit=!!editingLaunchId;
