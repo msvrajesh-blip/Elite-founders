@@ -28,8 +28,13 @@ const promos=[
  {name:"Founders Weekly",text:"A newsletter for people exploring and building startups.",label:"Media"}
 ];
 
-// ---- Escaping helper (used everywhere user/db content is injected into HTML) ----
+// ---- Escaping / URL helpers (used everywhere user/db content is injected into HTML) ----
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
+function normalizeUrl(u){
+  const v=String(u||"").trim();
+  if(!v)return "";
+  return /^https?:\/\//i.test(v) ? v : "https://"+v;
+}
 
 // ---- Card template functions ----
 function signalCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.title||"")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>${escapeHtml(x.meta||"")}</span><span>•</span><span>EliteFounders</span></div></article>`}
@@ -37,11 +42,12 @@ function ideaCard(x){const skills=Array.isArray(x.skills)?x.skills:(x.category?[
 function launchCard(x){
   const isOwn = typeof currentUser!=="undefined" && currentUser && x.profile_id && x.profile_id===currentUser.id;
   const ownControls = isOwn ? `<div class="meta" style="margin-top:10px;gap:10px"><button class="text-link" data-action="edit-launch" data-launch-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-launch" data-launch-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div>` : "";
+  const safeUrl=normalizeUrl(x.url);
   const cover = x.image_url
     ? `<div class="launch-cover" style="padding:0;overflow:hidden"><img src="${escapeHtml(x.image_url)}" alt="${escapeHtml(x.title||"Launch")}" style="width:100%;height:100%;object-fit:cover"></div>`
     : `<div class="launch-cover">${escapeHtml(x.title||"Launch")}</div>`;
-  const coverLinked = x.url ? `<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">${cover}</a>` : cover;
-  return `<article class="card">${coverLinked}<div class="card-label">${escapeHtml(x.category||"Launch")}</div><h3>${escapeHtml(x.title||"Untitled launch")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>Built by ${escapeHtml(x.person||x.profile_name||"Community member")}</span>${x.url?`<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">View project →</a>`:"<span>Community launch</span>"}</div>${ownControls}</article>`
+  const coverLinked = safeUrl ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">${cover}</a>` : cover;
+  return `<article class="card">${coverLinked}<div class="card-label">${escapeHtml(x.category||"Launch")}</div><h3>${escapeHtml(x.title||"Untitled launch")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>Built by ${escapeHtml(x.person||x.profile_name||"Community member")}</span>${safeUrl?`<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View project →</a>`:"<span>Community launch</span>"}</div>${ownControls}</article>`
 }
 function personCard(x){const name=x.name||"Founder";const initials=name.split(/\s+/).map(v=>v[0]).join("").slice(0,2).toUpperCase();const avatar=x.avatar_url?`<img src="${escapeHtml(x.avatar_url)}" alt="">`:escapeHtml(initials);return `<article class="card"><div class="people-card"><div class="avatar">${avatar}</div><div><h3>${escapeHtml(name)}</h3><div class="handle">${x.handle?escapeHtml(x.handle):"EliteFounders member"}</div><div class="role">${escapeHtml(x.offer||x.role||"Builder")}</div><div class="skills"><span class="skill">${escapeHtml(x.looking_for||x.skills||"Open to building")}</span></div></div></div><div class="rule"></div><button class="text-link" data-action="view-profile" data-profile-id="${escapeHtml(x.id||"")}">View profile →</button></article>`}
 function promoCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.name||"")}</h3><p>${escapeHtml(x.text||"")}</p><div class="meta"><span>Featured</span></div></article>`}
