@@ -84,18 +84,33 @@ function nextProfileStep(){const n=document.getElementById("signupName").value.t
 function backToAccountStep(){if(editingProfile){closeModal("signupModal");return}document.getElementById("setupProfile").classList.remove("active");document.getElementById("setupAccount").classList.add("active")}
 function previewProfilePhoto(e){const file=e.target.files?.[0];if(!file)return;profilePhotoFile=file;const reader=new FileReader();reader.onload=()=>{document.getElementById("setupPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Profile photo">`};reader.readAsDataURL(file)}
 function skipProfilePhoto(){profilePhotoFile=null;document.getElementById("setupPhotoPreview").innerHTML="Photo";document.getElementById("profilePhotoInput").value="";toast("You can add a photo later")}
-function addProject(value="") {
+
+// ---- Project rows (name, icon, url, tags, status) in the signup/edit form ----
+function addProject(data={}) {
   const wrap=document.getElementById("projectInputs");
   if(!wrap)return;
+  const title=typeof data==="string"?data:(data.title||"");
+  const url=data.url||"";
+  const tags=data.tags||"";
+  const status=data.status||"Building";
+  const icon=data.icon||"🚀";
   const row=document.createElement("div");
-  row.className="project-row";
-  row.innerHTML=`<input class="project-name" placeholder="Project name or link" value="${escapeHtml(value)}"><button type="button" class="remove-project" data-action="remove-project">×</button>`;
+  row.className="project-row-full";
+  row.innerHTML=`<div class="project-row"><input class="project-icon" placeholder="🚀" maxlength="4" value="${escapeHtml(icon)}"><input class="project-name" placeholder="Project name" value="${escapeHtml(title)}"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)" value="${escapeHtml(url)}"><input class="project-tags" placeholder="Tags, comma separated" value="${escapeHtml(tags)}"><select class="project-status"><option value="Building"${status==="Building"?" selected":""}>Building</option><option value="Launched"${status==="Launched"?" selected":""}>Launched</option></select></div>`;
   wrap.appendChild(row);
 }
 function removeProject(btn){
-  const rows=document.querySelectorAll("#projectInputs .project-row");
-  if(rows.length===1){rows[0].querySelector("input").value="";return;}
-  btn.closest(".project-row")?.remove();
+  const rows=document.querySelectorAll("#projectInputs .project-row-full");
+  if(rows.length===1){
+    const r=rows[0];
+    r.querySelector(".project-name").value="";
+    r.querySelector(".project-url").value="";
+    r.querySelector(".project-tags").value="";
+    r.querySelector(".project-icon").value="🚀";
+    r.querySelector(".project-status").value="Building";
+    return;
+  }
+  btn.closest(".project-row-full")?.remove();
 }
 
 // ---- Auth actions ----
@@ -126,10 +141,10 @@ async function saveProfileToDatabase(user,profile,projects){
   if (!requireSupabase()) return false;
   let avatarUrl=profile.avatar_url||null;
   if(profilePhotoFile)avatarUrl=await uploadProfilePhoto(user.id,profilePhotoFile);
-  const {error:profileError}=await efSupabase.from("profiles").upsert({id:user.id,name:profile.name,avatar_url:avatarUrl,offer:profile.offer,looking_for:profile.looking_for,updated_at:new Date().toISOString()},{onConflict:"id"});
+  const {error:profileError}=await efSupabase.from("profiles").upsert({id:user.id,name:profile.name,avatar_url:avatarUrl,tagline:profile.tagline,bio:profile.bio,offer:profile.offer,looking_for:profile.looking_for,updated_at:new Date().toISOString()},{onConflict:"id"});
   if(profileError){toast("Profile save failed: "+profileError.message);return false}
   if(editingProfile){await efSupabase.from("projects").delete().eq("profile_id",user.id)}
-  if(projects.length){const rows=projects.map(title=>({profile_id:user.id,title,description:""}));const {error}=await efSupabase.from("projects").insert(rows);if(error){toast("Projects could not be saved: "+error.message);return false}}
+  if(projects.length){const rows=projects.map(p=>({profile_id:user.id,title:p.title,description:"",url:p.url,tags:p.tags,status:p.status,icon:p.icon}));const {error}=await efSupabase.from("projects").insert(rows);if(error){toast("Projects could not be saved: "+error.message);return false}}
   return true;
 }
 async function finishProfileSetup(){
@@ -137,8 +152,14 @@ async function finishProfileSetup(){
   const name=document.getElementById("signupName").value.trim();
   const email=document.getElementById("signupEmail").value.trim();
   if(!name){toast("Please enter your name");return}
-  const projects=[...document.querySelectorAll("#projectInputs .project-name")].map(x=>x.value.trim()).filter(Boolean);
-  const profile={name,avatar_url:null,offer:document.getElementById("signupOffer").value.trim(),looking_for:document.getElementById("signupLooking").value.trim()};
+  const projects=[...document.querySelectorAll("#projectInputs .project-row-full")].map(row=>({
+    title: row.querySelector(".project-name").value.trim(),
+    url: row.querySelector(".project-url").value.trim(),
+    tags: row.querySelector(".project-tags").value.trim(),
+    status: row.querySelector(".project-status").value,
+    icon: row.querySelector(".project-icon").value.trim()||"🚀"
+  })).filter(p=>p.title);
+  const profile={name,avatar_url:null,tagline:document.getElementById("signupTagline").value.trim(),bio:document.getElementById("signupBio").value.trim(),offer:document.getElementById("signupOffer").value.trim(),looking_for:document.getElementById("signupLooking").value.trim()};
   const button=document.querySelector('#setupProfile .btn.primary');
   if(button){button.disabled=true;button.textContent=editingProfile?"Saving…":"Creating…"}
   try{
@@ -172,14 +193,43 @@ async function finishProfileSetup(){
     if(button){button.disabled=false;button.textContent="Create profile"}
   }
 }
-async function loadProfileIntoEditor(){if(!requireSupabase())return;if(!currentUser){toast("Please sign in first");return}const {data,error}=await efSupabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();if(error){toast(error.message);return}document.getElementById("signupName").value=data?.name||currentUser.user_metadata?.name||"";document.getElementById("signupEmail").value=currentUser.email||"";document.getElementById("signupPassword").value="";document.getElementById("signupOffer").value=data?.offer||"";document.getElementById("signupLooking").value=data?.looking_for||"";document.getElementById("setupPhotoPreview").innerHTML=data?.avatar_url?`<img src="${escapeHtml(data.avatar_url)}" alt="Profile photo">`:"Photo";profilePhotoFile=null;document.getElementById("profilePhotoInput").value="";const {data:projects}=await efSupabase.from("projects").select("title").eq("profile_id",currentUser.id).order("created_at",{ascending:true});document.getElementById("projectInputs").innerHTML="";(projects?.length?projects:[{title:""}]).forEach(p=>addProject(p.title||""));document.getElementById("setupAccount").classList.remove("active");document.getElementById("setupProfile").classList.add("active")}
+async function loadProfileIntoEditor(){
+  if(!requireSupabase())return;
+  if(!currentUser){toast("Please sign in first");return}
+  const {data,error}=await efSupabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
+  if(error){toast(error.message);return}
+  document.getElementById("signupName").value=data?.name||currentUser.user_metadata?.name||"";
+  document.getElementById("signupEmail").value=currentUser.email||"";
+  document.getElementById("signupPassword").value="";
+  document.getElementById("signupTagline").value=data?.tagline||"";
+  document.getElementById("signupBio").value=data?.bio||"";
+  document.getElementById("signupOffer").value=data?.offer||"";
+  document.getElementById("signupLooking").value=data?.looking_for||"";
+  document.getElementById("setupPhotoPreview").innerHTML=data?.avatar_url?`<img src="${escapeHtml(data.avatar_url)}" alt="Profile photo">`:"Photo";
+  profilePhotoFile=null;
+  document.getElementById("profilePhotoInput").value="";
+  const {data:projects}=await efSupabase.from("projects").select("title,url,tags,status,icon").eq("profile_id",currentUser.id).order("created_at",{ascending:true});
+  document.getElementById("projectInputs").innerHTML="";
+  (projects?.length?projects:[{}]).forEach(p=>addProject(p));
+  document.getElementById("setupAccount").classList.remove("active");
+  document.getElementById("setupProfile").classList.add("active");
+}
 
 // ---- Profile rendering (isOwn: true = your own profile page, false = viewing someone else's) ----
+function projectItemPro(p){
+  const tags=(p.tags||"").split(",").map(t=>t.trim()).filter(Boolean);
+  const status=p.status||"Building";
+  const statusClass=status.toLowerCase()==="launched"?"status-launched":"";
+  const safeUrl=normalizeUrl(p.url);
+  return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon||"🚀")}</div><div class="project-item-body"><h4>${escapeHtml(p.title||"Untitled project")}</h4>${tags.length?`<div class="tag-row">${tags.map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>`:""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl?`<a class="btn small" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View Project ↗</a>`:""}</div></div>`;
+}
+
 function renderProfile(p, isOwn = true) {
-  document.getElementById("profileName").textContent = p.name || "Your Founder Profile";
-  document.getElementById("profileHeadline").textContent = isOwn
-    ? (p.email || currentUser?.email || "Founder profile")
-    : (p.email || "Founder profile");
+  document.getElementById("profileName").innerHTML = escapeHtml(p.name || "Your Founder Profile") + (p.verified ? ` <span class="verified-badge">✔</span>` : "");
+  document.getElementById("profileHandle").textContent = "@"+(p.name||"founder").toLowerCase().replace(/[^a-z0-9]+/g,"");
+  document.getElementById("profileTagline").textContent = p.tagline || "";
+  document.getElementById("profileHeadline").textContent = p.bio || "Add a short bio so people know what you're building.";
+  document.getElementById("profileHeadline").classList.toggle("profile-empty", !p.bio);
   document.getElementById("profileOffer").textContent = p.offer || "Add your skills, experience or resources.";
   document.getElementById("profileLooking").textContent = p.looking_for || "Add the people, skills or opportunities you want.";
   document.getElementById("profileOffer").classList.toggle("profile-empty", !p.offer);
@@ -187,9 +237,27 @@ function renderProfile(p, isOwn = true) {
   document.getElementById("profilePhoto").innerHTML = p.avatar_url
     ? `<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(p.name || "Profile photo")}">`
     : `<span>${(p.name || "EF").split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase()}</span>`;
-  document.getElementById("profileProjects").innerHTML = p.projects?.length
-    ? p.projects.map(x => `<div class="project-item"><strong>${escapeHtml(x.title || x)}</strong><span>Project</span></div>`).join("")
+
+  const projects = p.projects || [];
+  document.getElementById("statProjects").textContent = projects.length;
+  document.getElementById("statJoined").textContent = p.created_at ? new Date(p.created_at).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—";
+
+  document.getElementById("profileProjects").innerHTML = projects.length
+    ? projects.map(projectItemPro).join("")
     : `<div class="profile-empty">Add projects you have built or are building.</div>`;
+
+  const building = [...projects].reverse().find(x => (x.status||"Building") === "Building");
+  const buildingCard = document.getElementById("buildingCard");
+  if (building) {
+    buildingCard.style.display = "";
+    document.getElementById("buildingTitle").textContent = building.title || "";
+    const tagLine = (building.tags||"").split(",").map(t=>t.trim()).filter(Boolean).join(" • ");
+    document.getElementById("buildingDesc").textContent = tagLine || "";
+    document.getElementById("buildingDesc").classList.toggle("profile-empty", !tagLine);
+  } else {
+    buildingCard.style.display = "none";
+  }
+
   const actions = document.querySelector("#profileBox .profile-actions");
   if (actions) actions.style.display = isOwn ? "" : "none";
 }
@@ -198,7 +266,8 @@ async function viewProfile(id) {
   if (!requireSupabase() || !id) return;
   const { data, error } = await efSupabase.from("profiles").select("*").eq("id", id).maybeSingle();
   if (error || !data) { toast("Profile could not be loaded"); return; }
-  renderProfile({ ...data, email: "", projects: [] }, false);
+  const { data: projects } = await efSupabase.from("projects").select("title,url,tags,status,icon").eq("profile_id", id).order("created_at",{ascending:true});
+  renderProfile({ ...data, projects: projects||[] }, false);
   showPage("profile");
 }
 
@@ -207,11 +276,11 @@ async function loadCurrentProfile() {
   const { data, error } = await efSupabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
   if (error) { console.error("Current profile load failed", error); return false; }
   if (!data) {
-    renderProfile({ name: currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Your Founder Profile", email: currentUser.email, offer: "", looking_for: "", avatar_url: null, projects: [] }, true);
+    renderProfile({ name: currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Your Founder Profile", tagline:"", bio:"", offer: "", looking_for: "", avatar_url: null, projects: [], created_at:null, verified:false }, true);
     return false;
   }
-  const { data: projects } = await efSupabase.from("projects").select("title,description").eq("profile_id", currentUser.id).order("created_at", { ascending: true });
-  renderProfile({ ...data, email: currentUser.email, projects: projects || [] }, true);
+  const { data: projects } = await efSupabase.from("projects").select("title,url,tags,status,icon").eq("profile_id", currentUser.id).order("created_at", { ascending: true });
+  renderProfile({ ...data, projects: projects || [] }, true);
   return true;
 }
 
@@ -219,7 +288,7 @@ async function handleAuthState(user) {
   currentUser = user;
   updateAuthUI();
   if (!user) {
-    renderProfile({ name: "Your Founder Profile", email: "Create an account to build your profile.", offer: "", looking_for: "", avatar_url: null, projects: [] }, true);
+    renderProfile({ name: "Your Founder Profile", tagline:"", bio: "Create an account to build your profile.", offer: "", looking_for: "", avatar_url: null, projects: [], created_at:null, verified:false }, true);
     return;
   }
   const hasProfile = await loadCurrentProfile();
@@ -231,10 +300,12 @@ async function handleAuthState(user) {
       document.getElementById("signupName").value = parsed.profile?.name || user.user_metadata?.name || "";
       document.getElementById("signupEmail").value = user.email || "";
       document.getElementById("signupPassword").value = "";
+      document.getElementById("signupTagline").value = parsed.profile?.tagline || "";
+      document.getElementById("signupBio").value = parsed.profile?.bio || "";
       document.getElementById("signupOffer").value = parsed.profile?.offer || "";
       document.getElementById("signupLooking").value = parsed.profile?.looking_for || "";
       document.getElementById("projectInputs").innerHTML = "";
-      (parsed.projects?.length ? parsed.projects : [""]).forEach(addProject);
+      (parsed.projects?.length ? parsed.projects : [{}]).forEach(addProject);
       document.getElementById("setupAccount").classList.remove("active");
       document.getElementById("setupProfile").classList.add("active");
       document.getElementById("signupTitle").textContent = "Finish your profile";
