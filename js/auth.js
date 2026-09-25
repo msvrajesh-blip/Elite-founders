@@ -119,7 +119,7 @@ async function saveProfileToDatabase(user,profile,projects){
   if (!requireSupabase()) return false;
   let avatarUrl=profile.avatar_url||null;
   if(profilePhotoFile)avatarUrl=await uploadProfilePhoto(user.id,profilePhotoFile);
-  const {error:profileError}=await efSupabase.from("profiles").upsert({id:user.id,name:profile.name,avatar_url:avatarUrl,tagline:profile.tagline,bio:profile.bio,offer:profile.offer,looking_for:profile.looking_for,updated_at:new Date().toISOString()},{onConflict:"id"});
+  const {error:profileError}=await efSupabase.from("profiles").upsert({id:user.id,name:profile.name,avatar_url:avatarUrl,tagline:profile.tagline,instagram:profile.instagram,contact_email:profile.contact_email,bio:profile.bio,offer:profile.offer,looking_for:profile.looking_for,updated_at:new Date().toISOString()},{onConflict:"id"});
   if(profileError){toast("Profile save failed: "+profileError.message);return false}
   if(editingProfile){await efSupabase.from("projects").delete().eq("profile_id",user.id)}
   if(projects.length){const rows=projects.map(p=>({profile_id:user.id,title:p.title,url:p.url,tags:p.tags,status:p.status,icon:p.icon}));const {error}=await efSupabase.from("projects").insert(rows);if(error){toast("Projects could not be saved: "+error.message);return false}}
@@ -137,7 +137,7 @@ async function finishProfileSetup(){
     status: row.querySelector(".project-status").value,
     icon: row.querySelector(".project-icon").value.trim()||"🚀"
   })).filter(p=>p.title);
-  const profile={name,avatar_url:null,tagline:document.getElementById("signupTagline").value.trim(),bio:document.getElementById("signupBio").value.trim(),offer:document.getElementById("signupOffer").value.trim(),looking_for:document.getElementById("signupLooking").value.trim()};
+  const profile={name,avatar_url:null,tagline:document.getElementById("signupTagline").value.trim(),instagram:document.getElementById("signupInstagram").value.trim(),contact_email:document.getElementById("signupContactEmail").value.trim(),bio:document.getElementById("signupBio").value.trim(),offer:document.getElementById("signupOffer").value.trim(),looking_for:document.getElementById("signupLooking").value.trim()};
   const button=document.querySelector('#setupProfile .btn.primary');
   if(button){button.disabled=true;button.textContent=editingProfile?"Saving…":"Creating…"}
   try{
@@ -180,6 +180,8 @@ async function loadProfileIntoEditor(){
   document.getElementById("signupEmail").value=currentUser.email||"";
   document.getElementById("signupPassword").value="";
   document.getElementById("signupTagline").value=data?.tagline||"";
+  document.getElementById("signupInstagram").value=data?.instagram||"";
+  document.getElementById("signupContactEmail").value=data?.contact_email||"";
   document.getElementById("signupBio").value=data?.bio||"";
   document.getElementById("signupOffer").value=data?.offer||"";
   document.getElementById("signupLooking").value=data?.looking_for||"";
@@ -194,6 +196,12 @@ async function loadProfileIntoEditor(){
 }
 
 // ---- Profile rendering ----
+function normalizeInstagram(v){
+  const s=String(v||"").trim();
+  if(!s)return "";
+  if(/^https?:\/\//i.test(s))return s;
+  return "https://instagram.com/"+s.replace(/^@/,"");
+}
 function projectItemPro(p){
   const tags=(p.tags||"").split(",").map(t=>t.trim()).filter(Boolean);
   const status=p.status||"Building";
@@ -214,6 +222,15 @@ function renderProfile(p, isOwn = true) {
   document.getElementById("profilePhoto").innerHTML = p.avatar_url
     ? `<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(p.name || "Profile photo")}">`
     : `<span>${(p.name || "EF").split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase()}</span>`;
+
+  const connectWrap=document.getElementById("profileConnect");
+  if(connectWrap){
+    const links=[];
+    if(p.contact_email)links.push(`<a class="btn small" href="mailto:${escapeHtml(p.contact_email)}">✉ Email</a>`);
+    if(p.instagram)links.push(`<a class="btn small" href="${escapeHtml(normalizeInstagram(p.instagram))}" target="_blank" rel="noopener">📷 Instagram</a>`);
+    connectWrap.innerHTML=links.length?links.join(""):"";
+  }
+
   const projects = p.projects || [];
   document.getElementById("statProjects").textContent = projects.length;
   document.getElementById("statJoined").textContent = p.created_at ? new Date(p.created_at).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—";
@@ -269,6 +286,8 @@ async function handleAuthState(user) {
       document.getElementById("signupEmail").value = user.email || "";
       document.getElementById("signupPassword").value = "";
       document.getElementById("signupTagline").value = parsed.profile?.tagline || "";
+      document.getElementById("signupInstagram").value = parsed.profile?.instagram || "";
+      document.getElementById("signupContactEmail").value = parsed.profile?.contact_email || "";
       document.getElementById("signupBio").value = parsed.profile?.bio || "";
       document.getElementById("signupOffer").value = parsed.profile?.offer || "";
       document.getElementById("signupLooking").value = parsed.profile?.looking_for || "";
