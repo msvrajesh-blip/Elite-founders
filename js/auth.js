@@ -144,7 +144,7 @@ async function saveProfileToDatabase(user,profile,projects){
   const {error:profileError}=await efSupabase.from("profiles").upsert({id:user.id,name:profile.name,avatar_url:avatarUrl,tagline:profile.tagline,bio:profile.bio,offer:profile.offer,looking_for:profile.looking_for,updated_at:new Date().toISOString()},{onConflict:"id"});
   if(profileError){toast("Profile save failed: "+profileError.message);return false}
   if(editingProfile){await efSupabase.from("projects").delete().eq("profile_id",user.id)}
-  if(projects.length){const rows=projects.map(p=>({profile_id:user.id,title:p.title,description:"",url:p.url,tags:p.tags,status:p.status,icon:p.icon}));const {error}=await efSupabase.from("projects").insert(rows);if(error){toast("Projects could not be saved: "+error.message);return false}}
+  if(projects.length){const rows=projects.map(p=>({profile_id:user.id,title:p.title,url:p.url,tags:p.tags,status:p.status,icon:p.icon}));const {error}=await efSupabase.from("projects").insert(rows);if(error){toast("Projects could not be saved: "+error.message);return false}}
   return true;
 }
 async function finishProfileSetup(){
