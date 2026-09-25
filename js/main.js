@@ -6,7 +6,7 @@ document.addEventListener("click", async (event)=>{
   if(filter){
     document.querySelectorAll("#exploreFilters .filter").forEach(v=>v.classList.remove("active"));
     filter.classList.add("active");
-    category=filter.dataset.exploreFilter==="Launches"?"launch":filter.dataset.exploreFilter;
+    category=filter.dataset.exploreFilter;
     renderExplore();
     return;
   }
@@ -45,6 +45,21 @@ document.addEventListener("click", async (event)=>{
     else if(action==="edit-launch")openEditLaunch(el.dataset.launchId);
     else if(action==="delete-launch")await deleteLaunch(el.dataset.launchId);
     else if(action==="skip-launch-photo")skipLaunchPhoto();
+    else if(action==="openIdea"){if(!currentUser){toast("Please sign in to post an idea");openLogin();return}resetIdeaForm();document.getElementById("ideaModal").classList.add("show");}
+    else if(action==="close-idea"){closeModal("ideaModal");resetIdeaForm();}
+    else if(action==="submit-idea")await submitIdea();
+    else if(action==="edit-idea")openEditIdea(el.dataset.ideaId);
+    else if(action==="delete-idea")await deleteIdea(el.dataset.ideaId);
+    else if(action==="openStartup"){if(!currentUser){toast("Please sign in to post startup news");openLogin();return}resetStartupForm();document.getElementById("startupModal").classList.add("show");}
+    else if(action==="close-startup"){closeModal("startupModal");resetStartupForm();}
+    else if(action==="submit-startup")await submitStartup();
+    else if(action==="edit-startup")openEditStartup(el.dataset.startupId);
+    else if(action==="delete-startup")await deleteStartup(el.dataset.startupId);
+    else if(action==="openTool"){if(!currentUser){toast("Please sign in to share a tool");openLogin();return}resetToolForm();document.getElementById("toolModal").classList.add("show");}
+    else if(action==="close-tool"){closeModal("toolModal");resetToolForm();}
+    else if(action==="submit-tool")await submitTool();
+    else if(action==="edit-tool")openEditTool(el.dataset.toolId);
+    else if(action==="delete-tool")await deleteTool(el.dataset.toolId);
   }catch(err){
     console.error("EliteFounders UI action failed:",err);
     toast("Something went wrong. Please try again.");
