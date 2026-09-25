@@ -3,7 +3,6 @@ const SUPABASE_URL = "https://npsavcypmxmluoivcufg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RqGwY3QOP-y36XRgx-cKGw_7zvxbf2D";
 let efSupabase = null;
 
-// Never let a blocked CDN stop the rest of the website UI from working.
 if (window.supabase && typeof window.supabase.createClient === "function") {
   efSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 } else {
@@ -16,64 +15,51 @@ function requireSupabase() {
   return false;
 }
 
-// ---- Database loaders (People / Ideas / Launches) ----
+// ---- Database loaders (People / Ideas / Launches / Startups / Tools) ----
 async function loadPeopleFromDatabase(query=""){
   if(!requireSupabase()) return false;
   const q=String(query||"").trim().toLowerCase();
-
-  const {data,error}=await efSupabase
-    .from("profiles")
-    .select("*");
-
+  const {data,error}=await efSupabase.from("profiles").select("*");
   if(error){
     console.error("People/profile query failed:",error);
     const grid=document.getElementById("peopleGrid");
     if(grid) grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><strong>Could not load profiles.</strong><br><small>${escapeHtml(error.message||"Supabase rejected the profiles request.")}</small></div>`;
     return false;
   }
-
   const rows=(data||[]).map(p=>({
-    id:p.id,
-    name:p.name||"Founder",
-    avatar_url:p.avatar_url||null,
-    offer:p.offer||"Builder",
-    looking_for:p.looking_for||"Open to building",
-    created_at:p.created_at||null,
-    handle:"@"+(p.name||"founder").toLowerCase().replace(/[^a-z0-9]+/g,""),
-    role:p.offer||"Builder",
-    skills:p.looking_for||"Community"
+    id:p.id,name:p.name||"Founder",avatar_url:p.avatar_url||null,offer:p.offer||"Builder",
+    looking_for:p.looking_for||"Open to building",created_at:p.created_at||null,
+    handle:"@"+(p.name||"founder").toLowerCase().replace(/[^a-z0-9]+/g,""),role:p.offer||"Builder",skills:p.looking_for||"Community"
   }));
-
-  dbPeople=q
-    ? rows.filter(x=>`${x.name} ${x.offer} ${x.looking_for}`.toLowerCase().includes(q))
-    : rows;
-
-  dbPeople.sort((a,b)=>{
-    const aa=a.created_at?Date.parse(a.created_at):0;
-    const bb=b.created_at?Date.parse(b.created_at):0;
-    return bb-aa;
-  });
-
+  dbPeople=q ? rows.filter(x=>`${x.name} ${x.offer} ${x.looking_for}`.toLowerCase().includes(q)) : rows;
+  dbPeople.sort((a,b)=>{const aa=a.created_at?Date.parse(a.created_at):0;const bb=b.created_at?Date.parse(b.created_at):0;return bb-aa;});
   renderPeople(false);
   return true;
 }
 async function loadCommunityData(){
   if(!requireSupabase()) return;
   const peoplePromise=loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"");
-  const [peopleOk,ideasRes,launchesRes]=await Promise.all([
+  const [peopleOk,ideasRes,launchesRes,startupsRes,toolsRes]=await Promise.all([
     peoplePromise,
-    efSupabase.from("ideas").select("*").order("created_at",{ascending:false}),
-    efSupabase.from("launches").select("*").order("created_at",{ascending:false})
+    efSupabase.from("ideas").select("*, profiles(name)").order("created_at",{ascending:false}),
+    efSupabase.from("launches").select("*").order("created_at",{ascending:false}),
+    efSupabase.from("startup_news").select("*, profiles(name)").order("created_at",{ascending:false}),
+    efSupabase.from("tools").select("*, profiles(name)").order("created_at",{ascending:false})
   ]);
   if(ideasRes.error) console.warn("ideas",ideasRes.error.message);
   if(launchesRes.error) console.warn("launches",launchesRes.error.message);
-  dbIdeas=(ideasRes.data||[]).map(i=>({id:i.id,title:i.title||"Untitled idea",text:i.description||i.text||"",person:i.profile_name||i.name||"Community member",type:i.category||"Idea",category:i.category||"Idea",skills:i.skills||[]}));
-  dbLaunches=(launchesRes.data||[]).map(l=>({id:l.id,title:l.title||"Untitled launch",text:l.discription||"",person:"Community member",category:l.category||"Launch",url:l.url||"",image_url:l.image_url||null,profile_id:l.profile_id||null}));
+  if(startupsRes.error) console.warn("startup_news",startupsRes.error.message);
+  if(toolsRes.error) console.warn("tools",toolsRes.error.message);
+  dbIdeas=(ideasRes.data||[]).map(i=>({id:i.id,title:i.title||"Untitled idea",text:i.description||"",person:i.profiles?.name||"Community member",type:i.category||"Idea",category:i.category||"Idea",skills:i.skills||"",profile_id:i.profile_id||null,created_at:i.created_at||null}));
+  dbLaunches=(launchesRes.data||[]).map(l=>({id:l.id,title:l.title||"Untitled launch",text:l.discription||"",person:"Community member",category:l.category||"Launch",url:l.url||"",image_url:l.image_url||null,profile_id:l.profile_id||null,created_at:l.created_at||null}));
+  dbStartups=(startupsRes.data||[]).map(s=>({id:s.id,title:s.title||"Untitled",text:s.description||"",person:s.profiles?.name||"Community member",profile_id:s.profile_id||null,created_at:s.created_at||null}));
+  dbTools=(toolsRes.data||[]).map(t=>({id:t.id,name:t.name||"Untitled tool",text:t.description||"",url:t.url||"",category:t.category||"Tool",person:t.profiles?.name||"Community member",profile_id:t.profile_id||null,created_at:t.created_at||null}));
   renderAll();
 }
 
 // ---- Modal + signup-step state ----
 let editingProfile=false;let profilePhotoFile=null;let currentUser=null;let editingLaunchId=null;let launchImageFile=null;
+let editingIdeaId=null;let editingStartupId=null;let editingToolId=null;
 function openLogin(){closeModal("signupModal");if(currentUser){showPage("profile");return}document.getElementById("loginModal").classList.add("show")}
 function openSignup(edit=false){if(!currentUser&&!edit){closeModal("loginModal")}editingProfile=edit;resetSignupSteps();if(edit)loadProfileIntoEditor();document.getElementById("signupModal").classList.add("show")}
 function editProfile(){if(!currentUser){openLogin();return}openSignup(true)}
@@ -85,7 +71,6 @@ function backToAccountStep(){if(editingProfile){closeModal("signupModal");return
 function previewProfilePhoto(e){const file=e.target.files?.[0];if(!file)return;profilePhotoFile=file;const reader=new FileReader();reader.onload=()=>{document.getElementById("setupPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Profile photo">`};reader.readAsDataURL(file)}
 function skipProfilePhoto(){profilePhotoFile=null;document.getElementById("setupPhotoPreview").innerHTML="Photo";document.getElementById("profilePhotoInput").value="";toast("You can add a photo later")}
 
-// ---- Project rows (name, icon, url, tags, status) in the signup/edit form ----
 function addProject(data={}) {
   const wrap=document.getElementById("projectInputs");
   if(!wrap)return;
@@ -119,19 +104,12 @@ async function signInWithGoogle(){if(!requireSupabase())return;const {error}=awa
 async function signOutUser(){if(!requireSupabase())return;const {error}=await efSupabase.auth.signOut();if(error){toast(error.message);return}currentUser=null;closeModal("signupModal");showPage("home");updateAuthUI();toast("Logged out")}
 function updateAuthUI(){
   const btn=document.querySelector(".header-join");
-  if(btn){
-    btn.textContent=currentUser?"My Profile":"Join / Login";
-    btn.dataset.action=currentUser?"my-profile":"openLogin";
-  }
+  if(btn){btn.textContent=currentUser?"My Profile":"Join / Login";btn.dataset.action=currentUser?"my-profile":"openLogin";}
   const old=document.getElementById("drawerLogout");
   if(old)old.remove();
   if(currentUser){
     const nav=document.querySelectorAll(".drawer-nav")[1];
-    if(nav){
-      const b=document.createElement("button");
-      b.id="drawerLogout"; b.type="button"; b.textContent="Log out"; b.dataset.action="logout";
-      nav.appendChild(b);
-    }
+    if(nav){const b=document.createElement("button");b.id="drawerLogout";b.type="button";b.textContent="Log out";b.dataset.action="logout";nav.appendChild(b);}
   }
 }
 
@@ -215,7 +193,7 @@ async function loadProfileIntoEditor(){
   document.getElementById("setupProfile").classList.add("active");
 }
 
-// ---- Profile rendering (isOwn: true = your own profile page, false = viewing someone else's) ----
+// ---- Profile rendering ----
 function projectItemPro(p){
   const tags=(p.tags||"").split(",").map(t=>t.trim()).filter(Boolean);
   const status=p.status||"Building";
@@ -223,7 +201,6 @@ function projectItemPro(p){
   const safeUrl=normalizeUrl(p.url);
   return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon||"🚀")}</div><div class="project-item-body"><h4>${escapeHtml(p.title||"Untitled project")}</h4>${tags.length?`<div class="tag-row">${tags.map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>`:""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl?`<a class="btn small" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View Project ↗</a>`:""}</div></div>`;
 }
-
 function renderProfile(p, isOwn = true) {
   document.getElementById("profileName").innerHTML = escapeHtml(p.name || "Your Founder Profile") + (p.verified ? ` <span class="verified-badge">✔</span>` : "");
   document.getElementById("profileHandle").textContent = "@"+(p.name||"founder").toLowerCase().replace(/[^a-z0-9]+/g,"");
@@ -237,15 +214,10 @@ function renderProfile(p, isOwn = true) {
   document.getElementById("profilePhoto").innerHTML = p.avatar_url
     ? `<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(p.name || "Profile photo")}">`
     : `<span>${(p.name || "EF").split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase()}</span>`;
-
   const projects = p.projects || [];
   document.getElementById("statProjects").textContent = projects.length;
   document.getElementById("statJoined").textContent = p.created_at ? new Date(p.created_at).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—";
-
-  document.getElementById("profileProjects").innerHTML = projects.length
-    ? projects.map(projectItemPro).join("")
-    : `<div class="profile-empty">Add projects you have built or are building.</div>`;
-
+  document.getElementById("profileProjects").innerHTML = projects.length ? projects.map(projectItemPro).join("") : `<div class="profile-empty">Add projects you have built or are building.</div>`;
   const building = [...projects].reverse().find(x => (x.status||"Building") === "Building");
   const buildingCard = document.getElementById("buildingCard");
   if (building) {
@@ -257,11 +229,9 @@ function renderProfile(p, isOwn = true) {
   } else {
     buildingCard.style.display = "none";
   }
-
   const actions = document.querySelector("#profileBox .profile-actions");
   if (actions) actions.style.display = isOwn ? "" : "none";
 }
-
 async function viewProfile(id) {
   if (!requireSupabase() || !id) return;
   const { data, error } = await efSupabase.from("profiles").select("*").eq("id", id).maybeSingle();
@@ -270,7 +240,6 @@ async function viewProfile(id) {
   renderProfile({ ...data, projects: projects||[] }, false);
   showPage("profile");
 }
-
 async function loadCurrentProfile() {
   if (!requireSupabase() || !currentUser) return false;
   const { data, error } = await efSupabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
@@ -283,7 +252,6 @@ async function loadCurrentProfile() {
   renderProfile({ ...data, projects: projects || [] }, true);
   return true;
 }
-
 async function handleAuthState(user) {
   currentUser = user;
   updateAuthUI();
@@ -314,43 +282,32 @@ async function handleAuthState(user) {
     } catch (e) { console.error(e); localStorage.removeItem("elitefounders_pending_profile"); }
   }
 }
-
 async function initAuth(){if(!requireSupabase())return;const {data}=await efSupabase.auth.getSession();await handleAuthState(data.session?.user||null);efSupabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleAuthState(session?.user||null),0)});}
 
-// ---- Launch a product (create / edit / delete, with optional image) ----
+// ---- Launch a product ----
 function previewLaunchPhoto(e){const file=e.target.files?.[0];if(!file)return;launchImageFile=file;const reader=new FileReader();reader.onload=()=>{document.getElementById("launchPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Product image">`};reader.readAsDataURL(file)}
 function skipLaunchPhoto(){launchImageFile=null;document.getElementById("launchPhotoPreview").innerHTML="Image";document.getElementById("launchImageInput").value=""}
 async function uploadLaunchImage(userId,file){if(!requireSupabase()||!file)return null;const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`${userId}/launches/${Date.now()}.${ext||"jpg"}`;const {error}=await efSupabase.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type||"image/jpeg"});if(error){toast("Image upload failed: "+error.message);return null}const {data}=efSupabase.storage.from("avatars").getPublicUrl(path);return data.publicUrl}
-
 function resetLaunchForm(){
-  editingLaunchId=null;
-  launchImageFile=null;
-  document.getElementById("launchTitle").value="";
-  document.getElementById("launchCategory").value="";
-  document.getElementById("launchDescription").value="";
-  document.getElementById("launchUrl").value="";
-  document.getElementById("launchPhotoPreview").innerHTML="Image";
-  document.getElementById("launchImageInput").value="";
+  editingLaunchId=null;launchImageFile=null;
+  document.getElementById("launchTitle").value="";document.getElementById("launchCategory").value="";
+  document.getElementById("launchDescription").value="";document.getElementById("launchUrl").value="";
+  document.getElementById("launchPhotoPreview").innerHTML="Image";document.getElementById("launchImageInput").value="";
   document.querySelector('#launchModal .modal-head b').textContent="Launch your product";
   document.querySelector('#launchModal [data-action="submit-launch"]').textContent="Publish launch";
 }
-
 function openEditLaunch(id){
   const launch=dbLaunches.find(x=>String(x.id)===String(id));
   if(!launch){toast("Launch not found");return}
-  editingLaunchId=launch.id;
-  launchImageFile=null;
-  document.getElementById("launchTitle").value=launch.title||"";
-  document.getElementById("launchCategory").value=launch.category||"";
-  document.getElementById("launchDescription").value=launch.text||"";
-  document.getElementById("launchUrl").value=launch.url||"";
+  editingLaunchId=launch.id;launchImageFile=null;
+  document.getElementById("launchTitle").value=launch.title||"";document.getElementById("launchCategory").value=launch.category||"";
+  document.getElementById("launchDescription").value=launch.text||"";document.getElementById("launchUrl").value=launch.url||"";
   document.getElementById("launchPhotoPreview").innerHTML=launch.image_url?`<img src="${escapeHtml(launch.image_url)}" alt="Product image">`:"Image";
   document.getElementById("launchImageInput").value="";
   document.querySelector('#launchModal .modal-head b').textContent="Edit your launch";
   document.querySelector('#launchModal [data-action="submit-launch"]').textContent="Save changes";
   document.getElementById("launchModal").classList.add("show");
 }
-
 async function submitLaunch(){
   if(!requireSupabase())return;
   if(!currentUser){toast("Please sign in to launch a product");openLogin();return}
@@ -360,14 +317,8 @@ async function submitLaunch(){
   const url=normalizeUrl(document.getElementById("launchUrl").value.trim());
   if(!title){toast("Please enter a product name");return}
   let imageUrl=null;
-  if(editingLaunchId){
-    const existing=dbLaunches.find(x=>String(x.id)===String(editingLaunchId));
-    imageUrl=existing?.image_url||null;
-  }
-  if(launchImageFile){
-    const uploaded=await uploadLaunchImage(currentUser.id,launchImageFile);
-    if(uploaded)imageUrl=uploaded;
-  }
+  if(editingLaunchId){const existing=dbLaunches.find(x=>String(x.id)===String(editingLaunchId));imageUrl=existing?.image_url||null;}
+  if(launchImageFile){const uploaded=await uploadLaunchImage(currentUser.id,launchImageFile);if(uploaded)imageUrl=uploaded;}
   let error;
   if(editingLaunchId){
     ({error}=await efSupabase.from("launches").update({title,discription:description,category:category||"Launch",url,image_url:imageUrl}).eq("id",editingLaunchId).eq("profile_id",currentUser.id));
@@ -376,17 +327,152 @@ async function submitLaunch(){
   }
   if(error){toast((editingLaunchId?"Launch could not be updated: ":"Launch could not be published: ")+error.message);return}
   const wasEdit=!!editingLaunchId;
-  resetLaunchForm();
-  closeModal("launchModal");
+  resetLaunchForm();closeModal("launchModal");
   toast(wasEdit?"Launch updated":"Launch published");
   await loadCommunityData();
 }
-
 async function deleteLaunch(id){
   if(!requireSupabase()||!currentUser)return;
   if(!confirm("Delete this launch? This cannot be undone.")) return;
   const {error}=await efSupabase.from("launches").delete().eq("id",id).eq("profile_id",currentUser.id);
   if(error){toast("Launch could not be deleted: "+error.message);return}
   toast("Launch deleted");
+  await loadCommunityData();
+}
+
+// ---- Ideas ----
+function resetIdeaForm(){
+  editingIdeaId=null;
+  document.getElementById("ideaTitle").value="";document.getElementById("ideaCategory").value="Idea";
+  document.getElementById("ideaDescription").value="";document.getElementById("ideaSkills").value="";
+  document.querySelector('#ideaModal .modal-head b').textContent="Post an idea";
+  document.querySelector('#ideaModal [data-action="submit-idea"]').textContent="Post idea";
+}
+function openEditIdea(id){
+  const idea=dbIdeas.find(x=>String(x.id)===String(id));
+  if(!idea){toast("Idea not found");return}
+  editingIdeaId=idea.id;
+  document.getElementById("ideaTitle").value=idea.title||"";document.getElementById("ideaCategory").value=idea.category||"Idea";
+  document.getElementById("ideaDescription").value=idea.text||"";document.getElementById("ideaSkills").value=idea.skills||"";
+  document.querySelector('#ideaModal .modal-head b').textContent="Edit your idea";
+  document.querySelector('#ideaModal [data-action="submit-idea"]').textContent="Save changes";
+  document.getElementById("ideaModal").classList.add("show");
+}
+async function submitIdea(){
+  if(!requireSupabase())return;
+  if(!currentUser){toast("Please sign in to post an idea");openLogin();return}
+  const title=document.getElementById("ideaTitle").value.trim();
+  const category=document.getElementById("ideaCategory").value;
+  const description=document.getElementById("ideaDescription").value.trim();
+  const skills=document.getElementById("ideaSkills").value.trim();
+  if(!title){toast("Please enter a title");return}
+  let error;
+  if(editingIdeaId){
+    ({error}=await efSupabase.from("ideas").update({title,description,category,skills}).eq("id",editingIdeaId).eq("profile_id",currentUser.id));
+  }else{
+    ({error}=await efSupabase.from("ideas").insert({profile_id:currentUser.id,title,description,category,skills}));
+  }
+  if(error){toast((editingIdeaId?"Idea could not be updated: ":"Idea could not be posted: ")+error.message);return}
+  const wasEdit=!!editingIdeaId;
+  resetIdeaForm();closeModal("ideaModal");
+  toast(wasEdit?"Idea updated":"Idea posted");
+  await loadCommunityData();
+}
+async function deleteIdea(id){
+  if(!requireSupabase()||!currentUser)return;
+  if(!confirm("Delete this idea? This cannot be undone.")) return;
+  const {error}=await efSupabase.from("ideas").delete().eq("id",id).eq("profile_id",currentUser.id);
+  if(error){toast("Idea could not be deleted: "+error.message);return}
+  toast("Idea deleted");
+  await loadCommunityData();
+}
+
+// ---- Startup news ----
+function resetStartupForm(){
+  editingStartupId=null;
+  document.getElementById("startupTitle").value="";document.getElementById("startupDescription").value="";
+  document.querySelector('#startupModal .modal-head b').textContent="Share startup news";
+  document.querySelector('#startupModal [data-action="submit-startup"]').textContent="Post news";
+}
+function openEditStartup(id){
+  const s=dbStartups.find(x=>String(x.id)===String(id));
+  if(!s){toast("Post not found");return}
+  editingStartupId=s.id;
+  document.getElementById("startupTitle").value=s.title||"";document.getElementById("startupDescription").value=s.text||"";
+  document.querySelector('#startupModal .modal-head b').textContent="Edit your post";
+  document.querySelector('#startupModal [data-action="submit-startup"]').textContent="Save changes";
+  document.getElementById("startupModal").classList.add("show");
+}
+async function submitStartup(){
+  if(!requireSupabase())return;
+  if(!currentUser){toast("Please sign in to post startup news");openLogin();return}
+  const title=document.getElementById("startupTitle").value.trim();
+  const description=document.getElementById("startupDescription").value.trim();
+  if(!title){toast("Please enter a title");return}
+  let error;
+  if(editingStartupId){
+    ({error}=await efSupabase.from("startup_news").update({title,description}).eq("id",editingStartupId).eq("profile_id",currentUser.id));
+  }else{
+    ({error}=await efSupabase.from("startup_news").insert({profile_id:currentUser.id,title,description}));
+  }
+  if(error){toast((editingStartupId?"Post could not be updated: ":"Post could not be published: ")+error.message);return}
+  const wasEdit=!!editingStartupId;
+  resetStartupForm();closeModal("startupModal");
+  toast(wasEdit?"Post updated":"Posted");
+  await loadCommunityData();
+}
+async function deleteStartup(id){
+  if(!requireSupabase()||!currentUser)return;
+  if(!confirm("Delete this post? This cannot be undone.")) return;
+  const {error}=await efSupabase.from("startup_news").delete().eq("id",id).eq("profile_id",currentUser.id);
+  if(error){toast("Post could not be deleted: "+error.message);return}
+  toast("Post deleted");
+  await loadCommunityData();
+}
+
+// ---- Tools ----
+function resetToolForm(){
+  editingToolId=null;
+  document.getElementById("toolName").value="";document.getElementById("toolCategory").value="Productivity";
+  document.getElementById("toolDescription").value="";document.getElementById("toolUrl").value="";
+  document.querySelector('#toolModal .modal-head b').textContent="Share a tool";
+  document.querySelector('#toolModal [data-action="submit-tool"]').textContent="Post tool";
+}
+function openEditTool(id){
+  const t=dbTools.find(x=>String(x.id)===String(id));
+  if(!t){toast("Tool not found");return}
+  editingToolId=t.id;
+  document.getElementById("toolName").value=t.name||"";document.getElementById("toolCategory").value=t.category||"Productivity";
+  document.getElementById("toolDescription").value=t.text||"";document.getElementById("toolUrl").value=t.url||"";
+  document.querySelector('#toolModal .modal-head b').textContent="Edit your tool";
+  document.querySelector('#toolModal [data-action="submit-tool"]').textContent="Save changes";
+  document.getElementById("toolModal").classList.add("show");
+}
+async function submitTool(){
+  if(!requireSupabase())return;
+  if(!currentUser){toast("Please sign in to share a tool");openLogin();return}
+  const name=document.getElementById("toolName").value.trim();
+  const category=document.getElementById("toolCategory").value;
+  const description=document.getElementById("toolDescription").value.trim();
+  const url=normalizeUrl(document.getElementById("toolUrl").value.trim());
+  if(!name){toast("Please enter a tool name");return}
+  let error;
+  if(editingToolId){
+    ({error}=await efSupabase.from("tools").update({name,category,description,url}).eq("id",editingToolId).eq("profile_id",currentUser.id));
+  }else{
+    ({error}=await efSupabase.from("tools").insert({profile_id:currentUser.id,name,category,description,url}));
+  }
+  if(error){toast((editingToolId?"Tool could not be updated: ":"Tool could not be posted: ")+error.message);return}
+  const wasEdit=!!editingToolId;
+  resetToolForm();closeModal("toolModal");
+  toast(wasEdit?"Tool updated":"Tool posted");
+  await loadCommunityData();
+}
+async function deleteTool(id){
+  if(!requireSupabase()||!currentUser)return;
+  if(!confirm("Delete this tool? This cannot be undone.")) return;
+  const {error}=await efSupabase.from("tools").delete().eq("id",id).eq("profile_id",currentUser.id);
+  if(error){toast("Tool could not be deleted: "+error.message);return}
+  toast("Tool deleted");
   await loadCommunityData();
 }
