@@ -1,5 +1,5 @@
 // ---- Live data pulled from the database (populated by auth.js) ----
-let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[];
+let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[],dbStartups=[],dbTools=[];
 
 function renderAll(){
   const visibleIdeas=dbIdeas.length?dbIdeas:ideas;
@@ -22,17 +22,34 @@ function renderPeople(){
     :`<div class="empty" style="grid-column:1/-1">No profiles found yet.</div>`;
 }
 let category="All";
-function renderExplore(){let q=(document.getElementById("exploreSearch")?.value||"").toLowerCase();const visibleIdeas=dbIdeas.length?dbIdeas:ideas;const visibleLaunches=dbLaunches.length?dbLaunches:launches;let all=[...signals.map(x=>({kind:"signal",...x})),...visibleIdeas.map(x=>({kind:"idea",label:"Idea",...x})),...visibleLaunches.map(x=>({kind:"launch",label:x.category||"Launch",...x}))];let filtered=all.filter(x=>JSON.stringify(x).toLowerCase().includes(q));if(category!=="All")filtered=filtered.filter(x=>(x.label||"").toLowerCase()===category.toLowerCase() || (category==="launch"&&x.kind==="launch"));document.getElementById("exploreGrid").innerHTML=filtered.map(x=>x.kind==="idea"?ideaCard(x):x.kind==="launch"?launchCard(x):signalCard(x)).join("")||`<div class="empty" style="grid-column:1/-1">No results found.</div>`}
+function renderExplore(){
+  const q=(document.getElementById("exploreSearch")?.value||"").toLowerCase();
+  let all=[
+    ...dbIdeas.map(x=>({kind:"idea",...x})),
+    ...dbStartups.map(x=>({kind:"startup",...x})),
+    ...dbTools.map(x=>({kind:"tool",...x})),
+    ...dbLaunches.map(x=>({kind:"launch",...x}))
+  ];
+  all.sort((a,b)=>(Date.parse(b.created_at||0)||0)-(Date.parse(a.created_at||0)||0));
+  let filtered=all.filter(x=>JSON.stringify(x).toLowerCase().includes(q));
+  if(category!=="All")filtered=filtered.filter(x=>x.kind===category);
+  document.getElementById("exploreGrid").innerHTML=filtered.map(x=>{
+    if(x.kind==="idea")return ideaCard(x);
+    if(x.kind==="startup")return startupCard(x);
+    if(x.kind==="tool")return toolCard(x);
+    return launchCard(x);
+  }).join("")||`<div class="empty" style="grid-column:1/-1">No results found.</div>`;
+}
 function setupFilters(){
   const wrap=document.getElementById("exploreFilters");
   if(!wrap)return;
   wrap.innerHTML="";
-  ["All","Technology","Tools","Startups","Idea","Launches"].forEach((x,i)=>{
+  [["All","All"],["idea","Ideas"],["startup","Startups"],["tool","Tools"],["launch","Launches"]].forEach(([val,label],i)=>{
     const b=document.createElement("button");
     b.type="button";
     b.className="filter"+(i===0?" active":"");
-    b.textContent=x;
-    b.dataset.exploreFilter=x;
+    b.textContent=label;
+    b.dataset.exploreFilter=val;
     wrap.appendChild(b);
   });
 }
