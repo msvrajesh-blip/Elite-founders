@@ -105,3 +105,10 @@ main{max-width:var(--max);margin:auto;padding:0 24px 70px}
   .founder-card-inner{flex-direction:row;justify-content:space-between;text-align:left}
   .founder-photo{width:110px;height:110px}
 }
+.comments-toggle-row{margin-top:10px}
+.comments-section{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
+.comment-item{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px}
+.comment-item strong{display:block;font-size:11px;margin-bottom:2px}
+.comment-item p{color:var(--ink);font-size:12px;line-height:1.5}
+.comment-input-row{display:flex;gap:6px}
+.comment-input{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;min-width:0}
