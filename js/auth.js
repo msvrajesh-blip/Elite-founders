@@ -1,4 +1,3 @@
-// ---- Supabase client ----
 const SUPABASE_URL = "https://npsavcypmxmluoivcufg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RqGwY3QOP-y36XRgx-cKGw_7zvxbf2D";
 let efSupabase = null;
@@ -15,7 +14,6 @@ function requireSupabase() {
   return false;
 }
 
-// ---- Database loaders (People / Ideas / Launches / Startups / Tools) ----
 async function loadPeopleFromDatabase(query=""){
   if(!requireSupabase()) return false;
   const q=String(query||"").trim().toLowerCase();
@@ -39,25 +37,50 @@ async function loadPeopleFromDatabase(query=""){
 async function loadCommunityData(){
   if(!requireSupabase()) return;
   const peoplePromise=loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"");
-  const [peopleOk,ideasRes,launchesRes,startupsRes,toolsRes]=await Promise.all([
+  const [peopleOk,ideasRes,launchesRes,startupsRes,toolsRes,likesRes]=await Promise.all([
     peoplePromise,
     efSupabase.from("ideas").select("*, profiles(name)").order("created_at",{ascending:false}),
     efSupabase.from("launches").select("*").order("created_at",{ascending:false}),
     efSupabase.from("startup_news").select("*, profiles(name)").order("created_at",{ascending:false}),
-    efSupabase.from("tools").select("*, profiles(name)").order("created_at",{ascending:false})
+    efSupabase.from("tools").select("*, profiles(name)").order("created_at",{ascending:false}),
+    efSupabase.from("likes").select("post_type,post_id,profile_id")
   ]);
   if(ideasRes.error) console.warn("ideas",ideasRes.error.message);
   if(launchesRes.error) console.warn("launches",launchesRes.error.message);
   if(startupsRes.error) console.warn("startup_news",startupsRes.error.message);
   if(toolsRes.error) console.warn("tools",toolsRes.error.message);
+  if(likesRes.error) console.warn("likes",likesRes.error.message);
   dbIdeas=(ideasRes.data||[]).map(i=>({id:i.id,title:i.title||"Untitled idea",text:i.description||"",person:i.profiles?.name||"Community member",type:i.category||"Idea",category:i.category||"Idea",skills:i.skills||"",profile_id:i.profile_id||null,created_at:i.created_at||null}));
   dbLaunches=(launchesRes.data||[]).map(l=>({id:l.id,title:l.title||"Untitled launch",text:l.discription||"",person:"Community member",category:l.category||"Launch",url:l.url||"",image_url:l.image_url||null,profile_id:l.profile_id||null,created_at:l.created_at||null}));
   dbStartups=(startupsRes.data||[]).map(s=>({id:s.id,title:s.title||"Untitled",text:s.description||"",person:s.profiles?.name||"Community member",profile_id:s.profile_id||null,created_at:s.created_at||null}));
   dbTools=(toolsRes.data||[]).map(t=>({id:t.id,name:t.name||"Untitled tool",text:t.description||"",url:t.url||"",category:t.category||"Tool",person:t.profiles?.name||"Community member",profile_id:t.profile_id||null,created_at:t.created_at||null}));
+
+  const likeCounts={};const likedByMeSet=new Set();
+  (likesRes.data||[]).forEach(l=>{
+    const key=`${l.post_type}:${l.post_id}`;
+    likeCounts[key]=(likeCounts[key]||0)+1;
+    if(currentUser && l.profile_id===currentUser.id) likedByMeSet.add(key);
+  });
+  function attachLikes(arr,type){
+    arr.forEach(x=>{
+      const key=`${type}:${x.id}`;
+      x.like_count=likeCounts[key]||0;
+      x.liked_by_me=likedByMeSet.has(key);
+    });
+  }
+  attachLikes(dbIdeas,"idea");
+  attachLikes(dbStartups,"startup");
+  attachLikes(dbTools,"tool");
+  attachLikes(dbLaunches,"launch");
+
   renderAll();
 }
+function findPostOwner(type,id){
+  const arr = type==="idea"?dbIdeas:type==="startup"?dbStartups:type==="tool"?dbTools:type==="launch"?dbLaunches:[];
+  const item=arr.find(x=>String(x.id)===String(id));
+  return item?item.profile_id:null;
+}
 
-// ---- Modal + signup-step state ----
 let editingProfile=false;let profilePhotoFile=null;let currentUser=null;let editingLaunchId=null;let launchImageFile=null;
 let editingIdeaId=null;let editingStartupId=null;let editingToolId=null;
 function openLogin(){closeModal("signupModal");if(currentUser){showPage("profile");return}document.getElementById("loginModal").classList.add("show")}
@@ -98,7 +121,6 @@ function removeProject(btn){
   btn.closest(".project-row-full")?.remove();
 }
 
-// ---- Auth actions ----
 async function signInWithEmail(){if(!requireSupabase())return;const email=document.getElementById("loginEmail").value.trim();const password=document.getElementById("loginPassword").value;if(!email||!password){toast("Enter your email and password");return}const {error}=await efSupabase.auth.signInWithPassword({email,password});if(error){toast(error.message);return}closeModal("loginModal");toast("Signed in")}
 async function signInWithGoogle(){if(!requireSupabase())return;const {error}=await efSupabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});if(error)toast(error.message)}
 async function signOutUser(){if(!requireSupabase())return;const {error}=await efSupabase.auth.signOut();if(error){toast(error.message);return}currentUser=null;closeModal("signupModal");showPage("home");updateAuthUI();toast("Logged out")}
@@ -113,7 +135,6 @@ function updateAuthUI(){
   }
 }
 
-// ---- Profile + project persistence ----
 async function uploadProfilePhoto(userId,file){if(!requireSupabase()||!file)return null;const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`${userId}/${Date.now()}.${ext||"jpg"}`;const {error}=await efSupabase.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type||"image/jpeg"});if(error){toast("Photo upload failed: create the avatars bucket and storage policies in Supabase");return null}const {data}=efSupabase.storage.from("avatars").getPublicUrl(path);return data.publicUrl}
 async function saveProfileToDatabase(user,profile,projects){
   if (!requireSupabase()) return false;
@@ -195,12 +216,22 @@ async function loadProfileIntoEditor(){
   document.getElementById("setupProfile").classList.add("active");
 }
 
-// ---- Profile rendering ----
 function normalizeInstagram(v){
   const s=String(v||"").trim();
   if(!s)return "";
   if(/^https?:\/\//i.test(s))return s;
   return "https://instagram.com/"+s.replace(/^@/,"");
+}
+async function computeAutoVerified(profileId){
+  if(!requireSupabase()||!profileId)return false;
+  try{
+    const [l,p,i]=await Promise.all([
+      efSupabase.from("launches").select("id",{count:"exact",head:true}).eq("profile_id",profileId),
+      efSupabase.from("projects").select("id",{count:"exact",head:true}).eq("profile_id",profileId),
+      efSupabase.from("ideas").select("id",{count:"exact",head:true}).eq("profile_id",profileId)
+    ]);
+    return (l.count||0)>=20 && (p.count||0)>=20 && (i.count||0)>=10;
+  }catch(e){console.error("Badge eligibility check failed",e);return false}
 }
 function projectItemPro(p){
   const tags=(p.tags||"").split(",").map(t=>t.trim()).filter(Boolean);
@@ -231,6 +262,13 @@ function renderProfile(p, isOwn = true) {
     connectWrap.innerHTML=links.length?links.join(""):"";
   }
 
+  const badge=document.getElementById("notifBadge");
+  if(badge){
+    const n=p.unread_notifications||0;
+    badge.textContent=n>0?n:"";
+    badge.style.display=n>0?"":"none";
+  }
+
   const projects = p.projects || [];
   document.getElementById("statProjects").textContent = projects.length;
   document.getElementById("statJoined").textContent = p.created_at ? new Date(p.created_at).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—";
@@ -254,26 +292,29 @@ async function viewProfile(id) {
   const { data, error } = await efSupabase.from("profiles").select("*").eq("id", id).maybeSingle();
   if (error || !data) { toast("Profile could not be loaded"); return; }
   const { data: projects } = await efSupabase.from("projects").select("title,url,tags,status,icon").eq("profile_id", id).order("created_at",{ascending:true});
-  renderProfile({ ...data, projects: projects||[] }, false);
+  const autoVerified = await computeAutoVerified(id);
+  renderProfile({ ...data, verified: data.verified||autoVerified, projects: projects||[] }, false);
   showPage("profile");
 }
 async function loadCurrentProfile() {
   if (!requireSupabase() || !currentUser) return false;
   const { data, error } = await efSupabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
   if (error) { console.error("Current profile load failed", error); return false; }
+  const {count:unreadCount}=await efSupabase.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",currentUser.id).eq("read",false);
   if (!data) {
-    renderProfile({ name: currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Your Founder Profile", tagline:"", bio:"", offer: "", looking_for: "", avatar_url: null, projects: [], created_at:null, verified:false }, true);
+    renderProfile({ name: currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Your Founder Profile", tagline:"", bio:"", offer: "", looking_for: "", avatar_url: null, projects: [], created_at:null, verified:false, unread_notifications:unreadCount||0 }, true);
     return false;
   }
   const { data: projects } = await efSupabase.from("projects").select("title,url,tags,status,icon").eq("profile_id", currentUser.id).order("created_at", { ascending: true });
-  renderProfile({ ...data, projects: projects || [] }, true);
+  const autoVerified = await computeAutoVerified(currentUser.id);
+  renderProfile({ ...data, verified: data.verified||autoVerified, unread_notifications:unreadCount||0, projects: projects || [] }, true);
   return true;
 }
 async function handleAuthState(user) {
   currentUser = user;
   updateAuthUI();
   if (!user) {
-    renderProfile({ name: "Your Founder Profile", tagline:"", bio: "Create an account to build your profile.", offer: "", looking_for: "", avatar_url: null, projects: [], created_at:null, verified:false }, true);
+    renderProfile({ name: "Your Founder Profile", tagline:"", bio: "Create an account to build your profile.", offer: "", looking_for: "", avatar_url: null, projects: [], created_at:null, verified:false, unread_notifications:0 }, true);
     return;
   }
   const hasProfile = await loadCurrentProfile();
@@ -303,7 +344,6 @@ async function handleAuthState(user) {
 }
 async function initAuth(){if(!requireSupabase())return;const {data}=await efSupabase.auth.getSession();await handleAuthState(data.session?.user||null);efSupabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleAuthState(session?.user||null),0)});}
 
-// ---- Launch a product ----
 function previewLaunchPhoto(e){const file=e.target.files?.[0];if(!file)return;launchImageFile=file;const reader=new FileReader();reader.onload=()=>{document.getElementById("launchPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Product image">`};reader.readAsDataURL(file)}
 function skipLaunchPhoto(){launchImageFile=null;document.getElementById("launchPhotoPreview").innerHTML="Image";document.getElementById("launchImageInput").value=""}
 async function uploadLaunchImage(userId,file){if(!requireSupabase()||!file)return null;const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`${userId}/launches/${Date.now()}.${ext||"jpg"}`;const {error}=await efSupabase.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type||"image/jpeg"});if(error){toast("Image upload failed: "+error.message);return null}const {data}=efSupabase.storage.from("avatars").getPublicUrl(path);return data.publicUrl}
@@ -359,7 +399,6 @@ async function deleteLaunch(id){
   await loadCommunityData();
 }
 
-// ---- Ideas ----
 function resetIdeaForm(){
   editingIdeaId=null;
   document.getElementById("ideaTitle").value="";document.getElementById("ideaCategory").value="Idea";
@@ -406,7 +445,6 @@ async function deleteIdea(id){
   await loadCommunityData();
 }
 
-// ---- Startup news ----
 function resetStartupForm(){
   editingStartupId=null;
   document.getElementById("startupTitle").value="";document.getElementById("startupDescription").value="";
@@ -449,7 +487,6 @@ async function deleteStartup(id){
   await loadCommunityData();
 }
 
-// ---- Tools ----
 function resetToolForm(){
   editingToolId=null;
   document.getElementById("toolName").value="";document.getElementById("toolCategory").value="Productivity";
@@ -494,4 +531,99 @@ async function deleteTool(id){
   if(error){toast("Tool could not be deleted: "+error.message);return}
   toast("Tool deleted");
   await loadCommunityData();
+}
+
+// ---- Likes ----
+async function toggleLike(type,id){
+  if(!requireSupabase())return;
+  if(!currentUser){toast("Please sign in to like posts");openLogin();return}
+  const {data:existing}=await efSupabase.from("likes").select("id").eq("post_type",type).eq("post_id",id).eq("profile_id",currentUser.id).maybeSingle();
+  if(existing){
+    await efSupabase.from("likes").delete().eq("id",existing.id);
+  }else{
+    const {error}=await efSupabase.from("likes").insert({post_type:type,post_id:id,profile_id:currentUser.id});
+    if(!error){
+      const owner=findPostOwner(type,id);
+      if(owner && owner!==currentUser.id){
+        await efSupabase.from("notifications").insert({recipient_id:owner,actor_id:currentUser.id,type:"like",post_type:type,post_id:id,preview:null});
+      }
+    }
+  }
+  await loadCommunityData();
+}
+
+// ---- Comments ----
+async function toggleComments(type, id, btn){
+  const wrap=document.getElementById(`comments-${type}-${id}`);
+  if(!wrap)return;
+  if(wrap.style.display==="none"){
+    wrap.style.display="";
+    await loadComments(type,id,wrap);
+  }else{
+    wrap.style.display="none";
+  }
+}
+async function loadComments(type,id,wrap){
+  if(!requireSupabase())return;
+  wrap.innerHTML=`<div class="profile-empty">Loading comments…</div>`;
+  const {data,error}=await efSupabase.from("comments").select("*, profiles(name)").eq("post_type",type).eq("post_id",id).order("created_at",{ascending:true});
+  if(error){wrap.innerHTML=`<div class="profile-empty">Could not load comments.</div>`;return}
+  const list=(data||[]).map(c=>{
+    const isOwn=currentUser && c.profile_id===currentUser.id;
+    return `<div class="comment-item"><strong>${escapeHtml(c.profiles?.name||"Community member")}</strong><p>${escapeHtml(c.text||"")}</p>${isOwn?`<button class="text-link" data-action="delete-comment" data-comment-id="${escapeHtml(c.id)}" data-post-type="${type}" data-post-id="${id}" style="color:#b3413c;font-size:10px">Delete</button>`:""}</div>`;
+  }).join("")||`<div class="profile-empty">No comments yet.</div>`;
+  const inputRow=currentUser
+    ? `<div class="comment-input-row"><input class="comment-input" placeholder="Write a comment..."><button class="btn small" data-action="submit-comment" data-post-type="${type}" data-post-id="${id}">Post</button></div>`
+    : `<div class="profile-empty">Sign in to comment.</div>`;
+  wrap.innerHTML=list+inputRow;
+}
+async function submitComment(type,id,wrap){
+  if(!requireSupabase())return;
+  if(!currentUser){toast("Please sign in to comment");openLogin();return}
+  const input=wrap.querySelector(".comment-input");
+  const text=input.value.trim();
+  if(!text)return;
+  const {error}=await efSupabase.from("comments").insert({post_type:type,post_id:id,profile_id:currentUser.id,text});
+  if(error){toast("Comment could not be posted: "+error.message);return}
+  const owner=findPostOwner(type,id);
+  if(owner && owner!==currentUser.id){
+    await efSupabase.from("notifications").insert({recipient_id:owner,actor_id:currentUser.id,type:"comment",post_type:type,post_id:id,preview:text.slice(0,80)});
+  }
+  await loadComments(type,id,wrap);
+}
+async function deleteComment(commentId,type,id,wrap){
+  if(!requireSupabase()||!currentUser)return;
+  const {error}=await efSupabase.from("comments").delete().eq("id",commentId).eq("profile_id",currentUser.id);
+  if(error){toast("Comment could not be deleted: "+error.message);return}
+  await loadComments(type,id,wrap);
+}
+
+// ---- Notifications ----
+async function openNotifications(){
+  if(!requireSupabase())return;
+  if(!currentUser){toast("Please sign in to view notifications");openLogin();return}
+  const {data,error}=await efSupabase.from("notifications").select("*").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
+  if(error){toast("Could not load notifications");return}
+  const rows=data||[];
+  const actorIds=[...new Set(rows.map(r=>r.actor_id).filter(Boolean))];
+  let namesById={};
+  if(actorIds.length){
+    const {data:actors}=await efSupabase.from("profiles").select("id,name").in("id",actorIds);
+    (actors||[]).forEach(a=>namesById[a.id]=a.name);
+  }
+  const list=document.getElementById("notificationsList");
+  list.innerHTML=rows.length?rows.map(r=>{
+    const name=namesById[r.actor_id]||"Someone";
+    const verb=r.type==="like"?"liked":"commented on";
+    const postLabel=r.post_type?` your ${escapeHtml(r.post_type)}`:"";
+    const preview=r.preview?`: "${escapeHtml(r.preview)}"`:"";
+    return `<div class="notification-item ${r.read?"":"unread"}"><strong>${escapeHtml(name)}</strong> ${verb}${postLabel}${preview}<div class="notif-time">${new Date(r.created_at).toLocaleDateString()}</div></div>`;
+  }).join(""):`<div class="profile-empty">No notifications yet.</div>`;
+  document.getElementById("notificationsModal").classList.add("show");
+  const unreadIds=rows.filter(r=>!r.read).map(r=>r.id);
+  if(unreadIds.length){
+    await efSupabase.from("notifications").update({read:true}).in("id",unreadIds);
+    const badge=document.getElementById("notifBadge");
+    if(badge)badge.style.display="none";
+  }
 }
