@@ -187,7 +187,7 @@
    <div class="profile-tagline" id="profileTagline"></div>
    <div class="connect-row" id="profileConnect"></div>
   </div>
-  <div class="profile-actions"><button class="btn edit-profile-btn" data-action="editProfile">Edit profile</button><button class="btn primary" data-action="openSignup">Create account</button></div>
+ <button class="btn notif-btn" data-action="open-notifications" id="notifBtn">❤<span class="notif-badge" id="notifBadge" style="display:none"></span></button> <div class="profile-actions"><button class="btn edit-profile-btn" data-action="editProfile">Edit profile</button><button class="btn primary" data-action="openSignup">Create account</button></div>
  </div>
  <div class="profile-stats-row">
   <div class="stat-pro"><span class="stat-num" id="statProjects">0</span><span class="stat-label">Projects</span></div>
@@ -214,7 +214,7 @@
 <div class="modal" id="startupModal"><div class="modal-box"><div class="modal-head"><div><b>Share startup news</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Funding, launches, milestones — share it with the community.</div></div><button class="close" data-action="close-startup">×</button></div><div class="form-grid"><div class="field full"><label>Title</label><input id="startupTitle" placeholder="e.g. Acme raised $10k seed round"></div><div class="field full"><label>Details</label><textarea id="startupDescription" placeholder="Tell the story — what happened, who's involved"></textarea></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-startup">Post news</button></div></div>
 
 <div class="modal" id="toolModal"><div class="modal-box"><div class="modal-head"><div><b>Share a tool</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Add a tool you use or recommend — yours or anyone else's.</div></div><button class="close" data-action="close-tool">×</button></div><div class="form-grid"><div class="field full"><label>Tool name</label><input id="toolName" placeholder="Tool name"></div><div class="field full"><label>Category</label><select id="toolCategory"><option value="Productivity">Productivity</option><option value="AI">AI</option><option value="Design">Design</option><option value="Marketing">Marketing</option><option value="Developer Tools">Developer Tools</option><option value="Other">Other</option></select></div><div class="field full"><label>Description</label><textarea id="toolDescription" placeholder="What does it do, why is it useful"></textarea></div><div class="field full"><label>Link</label><input id="toolUrl" placeholder="https://"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-tool">Post tool</button></div></div>
-
+<div class="modal" id="notificationsModal"><div class="modal-box"><div class="modal-head"><div><b>Notifications</b></div><button class="close" data-action="close-notifications">×</button></div><div id="notificationsList" style="display:grid;gap:10px"></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
