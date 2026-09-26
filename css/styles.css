@@ -112,3 +112,16 @@ main{max-width:var(--max);margin:auto;padding:0 24px 70px}
 .comment-item p{color:var(--ink);font-size:12px;line-height:1.5}
 .comment-input-row{display:flex;gap:6px}
 .comment-input{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;min-width:0}
+.engagement-row{display:flex;gap:14px;margin-top:10px}
+.like-btn{display:flex;align-items:center;gap:4px}
+.comments-section{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
+.comment-item{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px}
+.comment-item strong{display:block;font-size:11px;margin-bottom:2px}
+.comment-item p{color:var(--ink);font-size:12px;line-height:1.5}
+.comment-input-row{display:flex;gap:6px}
+.comment-input{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;min-width:0}
+.notif-btn{position:relative}
+.notif-badge{position:absolute;top:-4px;right:-4px;background:#b3413c;color:#fff;font-size:9px;font-weight:800;min-width:15px;height:15px;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:0 3px}
+.notification-item{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px}
+.notification-item.unread{background:var(--accent-soft);border-color:#cbd9e6}
+.notif-time{font-size:10px;color:var(--muted);margin-top:4px}
