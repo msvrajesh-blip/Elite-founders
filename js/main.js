@@ -11,7 +11,7 @@ document.addEventListener("click", async (event)=>{
     return;
   }
   const pageBtn=event.target.closest("[data-page]");
-  if(pageBtn){event.preventDefault();showPage(pageBtn.dataset.page);return;}
+  if(pageBtn && pageBtn.dataset.action!=="open-notifications"){event.preventDefault();showPage(pageBtn.dataset.page);return;}
   const el=event.target.closest("[data-action]");
   if(!el)return;
   const action=el.dataset.action;
@@ -60,6 +60,18 @@ document.addEventListener("click", async (event)=>{
     else if(action==="submit-tool")await submitTool();
     else if(action==="edit-tool")openEditTool(el.dataset.toolId);
     else if(action==="delete-tool")await deleteTool(el.dataset.toolId);
+    else if(action==="toggle-comments")await toggleComments(el.dataset.postType, el.dataset.postId, el);
+    else if(action==="submit-comment"){
+      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      await submitComment(el.dataset.postType, el.dataset.postId, wrap);
+    }
+    else if(action==="delete-comment"){
+      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      await deleteComment(el.dataset.commentId, el.dataset.postType, el.dataset.postId, wrap);
+    }
+    else if(action==="toggle-like")await toggleLike(el.dataset.postType, el.dataset.postId);
+    else if(action==="open-notifications")await openNotifications();
+    else if(action==="close-notifications")closeModal("notificationsModal");
   }catch(err){
     console.error("EliteFounders UI action failed:",err);
     toast("Something went wrong. Please try again.");
@@ -75,7 +87,6 @@ document.addEventListener("change",event=>{
   if(event.target.id==="launchImageInput")previewLaunchPhoto(event);
 });
 
-// ---- Bootstrap ----
 renderAll();
 setupFilters();
 (async()=>{
