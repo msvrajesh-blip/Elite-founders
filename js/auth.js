@@ -88,8 +88,8 @@ function openSignup(edit=false){if(!currentUser&&!edit){closeModal("loginModal")
 function editProfile(){if(!currentUser){openLogin();return}openSignup(true)}
 function openPromo(){document.getElementById("promoModal").classList.add("show")}
 function closeModal(id){document.getElementById(id).classList.remove("show")}
-function resetSignupSteps(){document.getElementById("setupAccount").classList.toggle("active",!editingProfile);document.getElementById("setupProfile").classList.toggle("active",editingProfile);document.getElementById("signupTitle").textContent=editingProfile?"Edit your profile":"Create your account";document.getElementById("signupSub").textContent=editingProfile?"Update the details the community sees.":"Set up your founder profile."}
-function nextProfileStep(){const n=document.getElementById("signupName").value.trim();const e=document.getElementById("signupEmail").value.trim();const pw=document.getElementById("signupPassword").value;if(!n||!e||(!editingProfile&&!pw)){toast("Please fill in the required account details");return}document.getElementById("setupAccount").classList.remove("active");document.getElementById("setupProfile").classList.add("active")}
+function resetSignupSteps(){document.getElementById("setupAccount").classList.toggle("active",!editingProfile);document.getElementById("setupProfile").classList.toggle("active",editingProfile);document.getElementById("signupTitle").textContent=editingProfile?"Edit your profile":"Create your account";document.getElementById("signupSub").textContent=editingProfile?"Update the details the community sees.":"Set up your founder profile.";const accField=document.getElementById("accountEmailField");if(accField)accField.style.display=editingProfile?"":"none"}
+function nextProfileStep(){const e=document.getElementById("signupEmail").value.trim();const pw=document.getElementById("signupPassword").value;if(!e||!pw){toast("Please fill in the required account details");return}document.getElementById("setupAccount").classList.remove("active");document.getElementById("setupProfile").classList.add("active")}
 function backToAccountStep(){if(editingProfile){closeModal("signupModal");return}document.getElementById("setupProfile").classList.remove("active");document.getElementById("setupAccount").classList.add("active")}
 function previewProfilePhoto(e){const file=e.target.files?.[0];if(!file)return;profilePhotoFile=file;const reader=new FileReader();reader.onload=()=>{document.getElementById("setupPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Profile photo">`};reader.readAsDataURL(file)}
 function skipProfilePhoto(){profilePhotoFile=null;document.getElementById("setupPhotoPreview").innerHTML="Photo";document.getElementById("profilePhotoInput").value="";toast("You can add a photo later")}
@@ -177,8 +177,18 @@ async function finishProfileSetup(){
       }
     }
     if(!currentUser){toast("Please verify your email, then sign in to finish your profile");return}
+    const wasEditing=editingProfile;
     const ok=await saveProfileToDatabase(currentUser,profile,projects);
     if(!ok)return;
+    let emailChanged=false;
+    if(wasEditing){
+      const newEmail=document.getElementById("signupAccountEmail").value.trim();
+      if(newEmail && currentUser?.email && newEmail!==currentUser.email){
+        const {error:emailError}=await efSupabase.auth.updateUser({email:newEmail});
+        if(emailError){toast("Profile saved, but email could not be updated: "+emailError.message);}
+        else{emailChanged=true;}
+      }
+    }
     localStorage.removeItem("elitefounders_pending_profile");
     profilePhotoFile=null;
     editingProfile=false;
@@ -187,7 +197,7 @@ async function finishProfileSetup(){
     await loadPeopleFromDatabase("");
     showPage("profile");
     updateAuthUI();
-    toast("Profile created");
+    toast(emailChanged?"Profile saved. Check your new email to confirm the change.":(wasEditing?"Profile updated":"Profile created"));
   }finally{
     if(button){button.disabled=false;button.textContent="Create profile"}
   }
@@ -199,6 +209,7 @@ async function loadProfileIntoEditor(){
   if(error){toast(error.message);return}
   document.getElementById("signupName").value=data?.name||currentUser.user_metadata?.name||"";
   document.getElementById("signupEmail").value=currentUser.email||"";
+  document.getElementById("signupAccountEmail").value=currentUser.email||"";
   document.getElementById("signupPassword").value="";
   document.getElementById("signupTagline").value=data?.tagline||"";
   document.getElementById("signupInstagram").value=data?.instagram||"";
@@ -336,6 +347,7 @@ async function handleAuthState(user) {
       (parsed.projects?.length ? parsed.projects : [{}]).forEach(addProject);
       document.getElementById("setupAccount").classList.remove("active");
       document.getElementById("setupProfile").classList.add("active");
+      document.getElementById("accountEmailField").style.display="none";
       document.getElementById("signupTitle").textContent = "Finish your profile";
       document.getElementById("signupSub").textContent = "Complete the details the community sees.";
       document.getElementById("signupModal").classList.add("show");
