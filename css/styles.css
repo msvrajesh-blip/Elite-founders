@@ -134,3 +134,146 @@ main{max-width:var(--max);margin:auto;padding:0 24px 70px}
 .profile-actions-col{display:flex;flex-direction:column;gap:8px;align-items:center}
 .icon-btn{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}
 .connect-row .btn{display:inline-flex;align-items:center;gap:8px}
+/* =========================================================
+   MOBILE MENU — SCROLLABLE DRAWER
+   ========================================================= */
+
+.drawer{
+  position:fixed;
+  z-index:90;
+  left:0;
+  top:0;
+  bottom:0;
+
+  width:min(330px,88vw);
+
+  background:#fff;
+  border-right:1px solid var(--line);
+
+  transform:translateX(-105%);
+  transition:transform .25s ease;
+
+  box-shadow:20px 0 50px rgba(20,30,40,.1);
+
+  /* Keep drawer inside the screen */
+  height:100dvh;
+
+  /* Allow menu contents to scroll */
+  overflow-y:auto;
+  overflow-x:hidden;
+
+  /* Better mobile scrolling */
+  -webkit-overflow-scrolling:touch;
+
+  /* Prevent horizontal overflow */
+  overscroll-behavior:contain;
+
+  padding:22px;
+}
+
+/* Open state */
+.drawer.show{
+  transform:translateX(0);
+}
+
+/* Keep the drawer header visible while scrolling */
+.drawer-head{
+  position:sticky;
+  top:-22px;
+  z-index:5;
+
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+
+  padding:22px 0;
+  margin-top:-22px;
+
+  background:#fff;
+  border-bottom:1px solid var(--line);
+}
+
+/* Navigation area */
+.drawer-nav{
+  padding-top:16px;
+  padding-bottom:30px;
+
+  display:grid;
+  gap:4px;
+}
+
+/* Menu buttons */
+.drawer-nav button{
+  border:0;
+  background:none;
+  text-align:left;
+
+  width:100%;
+
+  padding:13px 12px;
+
+  border-radius:9px;
+
+  color:#596473;
+  font-size:13px;
+
+  min-height:44px;
+}
+
+/* Hover / active */
+.drawer-nav button:hover,
+.drawer-nav button.active{
+  background:#f0f3f6;
+  color:var(--accent);
+  font-weight:700;
+}
+
+/* Section headings */
+.drawer-section{
+  font-size:9px;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+
+  color:#9aa2ac;
+
+  margin:22px 12px 7px;
+}
+
+/* Smaller phones */
+@media(max-width:560px){
+
+  .drawer{
+    width:min(310px,88vw);
+    padding:18px;
+
+    /* Full mobile viewport */
+    height:100dvh;
+
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  .drawer-head{
+    top:-18px;
+
+    padding:18px 0;
+    margin-top:-18px;
+  }
+
+  .drawer-nav{
+    padding-top:14px;
+    padding-bottom:35px;
+    gap:3px;
+  }
+
+  .drawer-nav button{
+    padding:13px 11px;
+    min-height:45px;
+    font-size:13px;
+  }
+
+  .drawer-section{
+    margin:20px 11px 6px;
+  }
+
+}
