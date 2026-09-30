@@ -88,7 +88,7 @@ function openSignup(edit=false){if(!currentUser&&!edit){closeModal("loginModal")
 function editProfile(){if(!currentUser){openLogin();return}openSignup(true)}
 function openPromo(){document.getElementById("promoModal").classList.add("show")}
 function closeModal(id){document.getElementById(id).classList.remove("show")}
-function resetSignupSteps(){document.getElementById("setupAccount").classList.toggle("active",!editingProfile);document.getElementById("setupProfile").classList.toggle("active",editingProfile);document.getElementById("signupTitle").textContent=editingProfile?"Edit your profile":"Create your account";document.getElementById("signupSub").textContent=editingProfile?"Update the details the community sees.":"Set up your founder profile.";const accField=document.getElementById("accountEmailField");if(accField)accField.style.display=editingProfile?"":"none"}
+function resetSignupSteps(){document.getElementById("setupAccount").classList.toggle("active",!editingProfile);document.getElementById("setupProfile").classList.toggle("active",editingProfile);document.getElementById("signupTitle").textContent=editingProfile?"Edit your profile":"Create your account";document.getElementById("signupSub").textContent=editingProfile?"Update the details the community sees.":"Set up your founder profile.";const accField=document.getElementById("accountEmailField");if(accField)accField.style.display=editingProfile?"":"none";const submitBtn=document.querySelector('#setupProfile .btn.primary');if(submitBtn)submitBtn.textContent=editingProfile?"Save changes":"Create profile"}
 function nextProfileStep(){const e=document.getElementById("signupEmail").value.trim();const pw=document.getElementById("signupPassword").value;if(!e||!pw){toast("Please fill in the required account details");return}document.getElementById("setupAccount").classList.remove("active");document.getElementById("setupProfile").classList.add("active")}
 function backToAccountStep(){if(editingProfile){closeModal("signupModal");return}document.getElementById("setupProfile").classList.remove("active");document.getElementById("setupAccount").classList.add("active")}
 function previewProfilePhoto(e){const file=e.target.files?.[0];if(!file)return;profilePhotoFile=file;const reader=new FileReader();reader.onload=()=>{document.getElementById("setupPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Profile photo">`};reader.readAsDataURL(file)}
@@ -158,7 +158,8 @@ async function finishProfileSetup(){
     status: row.querySelector(".project-status").value,
     icon: row.querySelector(".project-icon").value.trim()||"🚀"
   })).filter(p=>p.title);
-  const profile={name,avatar_url:null,tagline:document.getElementById("signupTagline").value.trim(),instagram:document.getElementById("signupInstagram").value.trim(),contact_email:document.getElementById("signupContactEmail").value.trim(),bio:document.getElementById("signupBio").value.trim(),offer:document.getElementById("signupOffer").value.trim(),looking_for:document.getElementById("signupLooking").value.trim()};
+  const existingAvatarImg=document.querySelector('#setupPhotoPreview img');
+  const profile={name,avatar_url:existingAvatarImg?existingAvatarImg.src:null,tagline:document.getElementById("signupTagline").value.trim(),instagram:document.getElementById("signupInstagram").value.trim(),contact_email:document.getElementById("signupContactEmail").value.trim(),bio:document.getElementById("signupBio").value.trim(),offer:document.getElementById("signupOffer").value.trim(),looking_for:document.getElementById("signupLooking").value.trim()};
   const button=document.querySelector('#setupProfile .btn.primary');
   if(button){button.disabled=true;button.textContent=editingProfile?"Saving…":"Creating…"}
   try{
@@ -199,7 +200,7 @@ async function finishProfileSetup(){
     updateAuthUI();
     toast(emailChanged?"Profile saved. Check your new email to confirm the change.":(wasEditing?"Profile updated":"Profile created"));
   }finally{
-    if(button){button.disabled=false;button.textContent="Create profile"}
+    if(button){button.disabled=false;button.textContent=editingProfile?"Save changes":"Create profile"}
   }
 }
 async function loadProfileIntoEditor(){
@@ -268,8 +269,8 @@ function renderProfile(p, isOwn = true) {
   const connectWrap=document.getElementById("profileConnect");
   if(connectWrap){
     const links=[];
-    if(p.contact_email)links.push(`<a class="btn small" href="mailto:${escapeHtml(p.contact_email)}">✉ Email</a>`);
-    if(p.instagram)links.push(`<a class="btn small" href="${escapeHtml(normalizeInstagram(p.instagram))}" target="_blank" rel="noopener">📷 Instagram</a>`);
+    if(p.contact_email)links.push(`<a class="btn small" href="mailto:${escapeHtml(p.contact_email)}"><span class="brand-ico ico-email"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Email</a>`);
+    if(p.instagram)links.push(`<a class="btn small" href="${escapeHtml(normalizeInstagram(p.instagram))}" target="_blank" rel="noopener"><span class="brand-ico ico-instagram"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg></span>Instagram</a>`);
     connectWrap.innerHTML=links.length?links.join(""):"";
   }
 
