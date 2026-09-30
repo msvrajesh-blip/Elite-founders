@@ -131,9 +131,17 @@ main{max-width:var(--max);margin:auto;padding:0 24px 70px}
 .ico-linkedin{background:#0a66c2}
 
 /* ---- Profile page: icon edit button, stacked with notif button ---- */
+.profile-box-pro{position:relative}
+.profile-top-pro{padding-right:54px}
+.profile-actions{position:absolute;top:26px;right:26px;margin-left:0}
 .profile-actions-col{display:flex;flex-direction:column;gap:8px;align-items:center}
 .icon-btn{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}
 .connect-row .btn{display:inline-flex;align-items:center;gap:8px}
+@media(max-width:560px){
+  .profile-box-pro{padding:20px 16px}
+  .profile-top-pro{padding-right:48px}
+  .profile-actions{top:20px;right:16px}
+}
 /* =========================================================
    MOBILE MENU — SCROLLABLE DRAWER
    ========================================================= */
