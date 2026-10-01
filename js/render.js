@@ -1,5 +1,5 @@
 // ---- Live data pulled from the database (populated by auth.js) ----
-let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[],dbStartups=[],dbTools=[];
+let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[],dbStartups=[],dbTools=[],dbPosts=[];
 
 function renderAll(){
   const visibleIdeas=dbIdeas.length?dbIdeas:ideas;
@@ -11,6 +11,7 @@ function renderAll(){
   document.getElementById("promoGrid").innerHTML=promos.map(promoCard).join("");
   renderPeople();renderExplore();
 }
+
 function renderPeople(){
   const input=document.getElementById("peopleSearch");
   const q=(input?.value||"").trim().toLowerCase();
@@ -21,30 +22,41 @@ function renderPeople(){
     ?arr.map(personCard).join("")
     :`<div class="empty" style="grid-column:1/-1">No profiles found yet.</div>`;
 }
+
 let category="All";
+
 function renderExplore(){
   const q=(document.getElementById("exploreSearch")?.value||"").toLowerCase();
+
   let all=[
+    ...dbPosts.map(x=>({kind:"post",...x})),
     ...dbIdeas.map(x=>({kind:"idea",...x})),
     ...dbStartups.map(x=>({kind:"startup",...x})),
     ...dbTools.map(x=>({kind:"tool",...x})),
     ...dbLaunches.map(x=>({kind:"launch",...x}))
   ];
+
   all.sort((a,b)=>(Date.parse(b.created_at||0)||0)-(Date.parse(a.created_at||0)||0));
+
   let filtered=all.filter(x=>JSON.stringify(x).toLowerCase().includes(q));
+
   if(category!=="All")filtered=filtered.filter(x=>x.kind===category);
+
   document.getElementById("exploreGrid").innerHTML=filtered.map(x=>{
+    if(x.kind==="post")return postCard(x);
     if(x.kind==="idea")return ideaCard(x);
     if(x.kind==="startup")return startupCard(x);
     if(x.kind==="tool")return toolCard(x);
     return launchCard(x);
   }).join("")||`<div class="empty" style="grid-column:1/-1">No results found.</div>`;
 }
+
 function setupFilters(){
   const wrap=document.getElementById("exploreFilters");
   if(!wrap)return;
   wrap.innerHTML="";
-  [["All","All"],["idea","Ideas"],["startup","Startups"],["tool","Tools"],["launch","Launches"]].forEach(([val,label],i)=>{
+
+  [["All","All"],["post","Posts"],["idea","Ideas"],["startup","Startups"],["tool","Tools"],["launch","Launches"]].forEach(([val,label],i)=>{
     const b=document.createElement("button");
     b.type="button";
     b.className="filter"+(i===0?" active":"");
@@ -55,6 +67,23 @@ function setupFilters(){
 }
 
 // ---- Page navigation + drawer ----
-function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById(id);if(page)page.classList.add("active");closeMenu();window.scrollTo({top:0,behavior:"smooth"});if(id==="people"&&efSupabase){loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"")}}
-function openMenu(){document.getElementById("drawer").classList.add("show");document.getElementById("backdrop").classList.add("show")}
-function closeMenu(){document.getElementById("drawer").classList.remove("show");document.getElementById("backdrop").classList.remove("show")}
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  const page=document.getElementById(id);
+  if(page)page.classList.add("active");
+  closeMenu();
+  window.scrollTo({top:0,behavior:"smooth"});
+  if(id==="people"&&efSupabase){
+    loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"")
+  }
+}
+
+function openMenu(){
+  document.getElementById("drawer").classList.add("show");
+  document.getElementById("backdrop").classList.add("show")
+}
+
+function closeMenu(){
+  document.getElementById("drawer").classList.remove("show");
+  document.getElementById("backdrop").classList.remove("show")
+}
