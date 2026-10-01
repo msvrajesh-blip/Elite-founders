@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://npsavcypmxmluoivcufg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RqGwY3QOP-y36XRgx-cKGw_7zvxbf2D";
 let efSupabase = null;
@@ -14,195 +15,211 @@ function requireSupabase() {
   return false;
 }
 
-async function loadPeopleFromDatabase(query=""){
-  if(!requireSupabase()) return false;
-  const q=String(query||"").trim().toLowerCase();
-  const {data,error}=await efSupabase.from("profiles").select("*");
-  if(error){
-    console.error("People/profile query failed:",error);
-    const grid=document.getElementById("peopleGrid");
-    if(grid) grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><strong>Could not load profiles.</strong><br><small>${escapeHtml(error.message||"Supabase rejected the profiles request.")}</small></div>`;
+async function loadPeopleFromDatabase(query = "") {
+  if (!requireSupabase()) return false;
+  const q = String(query || "").trim().toLowerCase();
+  const { data, error } = await efSupabase.from("profiles").select("*");
+
+  if (error) {
+    console.error("People/profile query failed:", error);
+    const grid = document.getElementById("peopleGrid");
+    if (grid) grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><strong>Could not load profiles.</strong><br><small>${escapeHtml(error.message || "Supabase rejected the profiles request.")}</small></div>`;
     return false;
   }
-  const rows=(data||[]).map(p=>({
-    id:p.id,name:p.name||"Founder",avatar_url:p.avatar_url||null,offer:p.offer||"Builder",
-    looking_for:p.looking_for||"Open to building",created_at:p.created_at||null,
-    handle:"@"+(p.name||"founder").toLowerCase().replace(/[^a-z0-9]+/g,""),role:p.offer||"Builder",skills:p.looking_for||"Community"
+
+  const rows = (data || []).map(p => ({
+    id: p.id,
+    name: p.name || "Founder",
+    avatar_url: p.avatar_url || null,
+    offer: p.offer || "Builder",
+    looking_for: p.looking_for || "Open to building",
+    created_at: p.created_at || null,
+    handle: "@" + (p.name || "founder").toLowerCase().replace(/[^a-z0-9]+/g, ""),
+    role: p.offer || "Builder",
+    skills: p.looking_for || "Community"
   }));
-  dbPeople=q ? rows.filter(x=>`${x.name} ${x.offer} ${x.looking_for}`.toLowerCase().includes(q)) : rows;
-  dbPeople.sort((a,b)=>{const aa=a.created_at?Date.parse(a.created_at):0;const bb=b.created_at?Date.parse(b.created_at):0;return bb-aa;});
+
+  dbPeople = q ? rows.filter(x => `${x.name} ${x.offer} ${x.looking_for}`.toLowerCase().includes(q)) : rows;
+  dbPeople.sort((a, b) => {
+    const aa = a.created_at ? Date.parse(a.created_at) : 0;
+    const bb = b.created_at ? Date.parse(b.created_at) : 0;
+    return bb - aa;
+  });
   renderPeople(false);
   return true;
 }
 
-async function loadCommunityData(){
-  if(!requireSupabase()) return;
+async function loadCommunityData() {
+  if (!requireSupabase()) return;
 
-  const peoplePromise=loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"");
+  const peoplePromise = loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value || "");
 
-  const [peopleOk,ideasRes,launchesRes,startupsRes,toolsRes,likesRes,postsRes]=await Promise.all([
+  const [peopleOk, ideasRes, launchesRes, startupsRes, toolsRes, likesRes, postsRes] = await Promise.all([
     peoplePromise,
-    efSupabase.from("ideas").select("*, profiles(name)").order("created_at",{ascending:false}),
-    efSupabase.from("launches").select("*").order("created_at",{ascending:false}),
-    efSupabase.from("startup_news").select("*, profiles(name)").order("created_at",{ascending:false}),
-    efSupabase.from("tools").select("*, profiles(name)").order("created_at",{ascending:false}),
+    efSupabase.from("ideas").select("*, profiles(name)").order("created_at", { ascending: false }),
+    efSupabase.from("launches").select("*").order("created_at", { ascending: false }),
+    efSupabase.from("startup_news").select("*, profiles(name)").order("created_at", { ascending: false }),
+    efSupabase.from("tools").select("*, profiles(name)").order("created_at", { ascending: false }),
     efSupabase.from("likes").select("post_type,post_id,profile_id"),
-    efSupabase.from("posts").select("*, profiles(name,avatar_url)").order("created_at",{ascending:false})
+    efSupabase.from("posts").select("*, profiles(name,avatar_url)").order("created_at", { ascending: false })
   ]);
 
-  if(ideasRes.error) console.warn("ideas",ideasRes.error.message);
-  if(launchesRes.error) console.warn("launches",launchesRes.error.message);
-  if(startupsRes.error) console.warn("startup_news",startupsRes.error.message);
-  if(toolsRes.error) console.warn("tools",toolsRes.error.message);
-  if(likesRes.error) console.warn("likes",likesRes.error.message);
-  if(postsRes.error) console.warn("posts",postsRes.error.message);
+  if (ideasRes.error) console.warn("ideas", ideasRes.error.message);
+  if (launchesRes.error) console.warn("launches", launchesRes.error.message);
+  if (startupsRes.error) console.warn("startup_news", startupsRes.error.message);
+  if (toolsRes.error) console.warn("tools", toolsRes.error.message);
+  if (likesRes.error) console.warn("likes", likesRes.error.message);
+  if (postsRes.error) console.warn("posts", postsRes.error.message);
 
-  dbIdeas=(ideasRes.data||[]).map(i=>({
-    id:i.id,
-    title:i.title||"Untitled idea",
-    text:i.description||"",
-    person:i.profiles?.name||"Community member",
-    type:i.category||"Idea",
-    category:i.category||"Idea",
-    skills:i.skills||"",
-    profile_id:i.profile_id||null,
-    created_at:i.created_at||null
+  dbIdeas = (ideasRes.data || []).map(i => ({
+    id: i.id,
+    title: i.title || "Untitled idea",
+    text: i.description || "",
+    person: i.profiles?.name || "Community member",
+    type: i.category || "Idea",
+    category: i.category || "Idea",
+    skills: i.skills || "",
+    profile_id: i.profile_id || null,
+    created_at: i.created_at || null
   }));
 
-  dbLaunches=(launchesRes.data||[]).map(l=>({
-    id:l.id,
-    title:l.title||"Untitled launch",
-    text:l.discription||"",
-    person:"Community member",
-    category:l.category||"Launch",
-    url:l.url||"",
-    image_url:l.image_url||null,
-    profile_id:l.profile_id||null,
-    created_at:l.created_at||null
+  dbLaunches = (launchesRes.data || []).map(l => ({
+    id: l.id,
+    title: l.title || "Untitled launch",
+    text: l.discription || "",
+    person: "Community member",
+    category: l.category || "Launch",
+    url: l.url || "",
+    image_url: l.image_url || null,
+    profile_id: l.profile_id || null,
+    created_at: l.created_at || null
   }));
 
-  dbStartups=(startupsRes.data||[]).map(s=>({
-    id:s.id,
-    title:s.title||"Untitled",
-    text:s.description||"",
-    person:s.profiles?.name||"Community member",
-    profile_id:s.profile_id||null,
-    created_at:s.created_at||null
+  dbStartups = (startupsRes.data || []).map(s => ({
+    id: s.id,
+    title: s.title || "Untitled",
+    text: s.description || "",
+    person: s.profiles?.name || "Community member",
+    profile_id: s.profile_id || null,
+    created_at: s.created_at || null
   }));
 
-  dbTools=(toolsRes.data||[]).map(t=>({
-    id:t.id,
-    name:t.name||"Untitled tool",
-    text:t.description||"",
-    url:t.url||"",
-    category:t.category||"Tool",
-    person:t.profiles?.name||"Community member",
-    profile_id:t.profile_id||null,
-    created_at:t.created_at||null
+  dbTools = (toolsRes.data || []).map(t => ({
+    id: t.id,
+    name: t.name || "Untitled tool",
+    text: t.description || "",
+    url: t.url || "",
+    category: t.category || "Tool",
+    person: t.profiles?.name || "Community member",
+    profile_id: t.profile_id || null,
+    created_at: t.created_at || null
   }));
 
-  dbPosts=(postsRes.data||[]).map(p=>({
-    id:p.id,
-    image_url:p.image_url,
-    caption:p.caption||"",
-    person:p.profiles?.name||"Community member",
-    avatar_url:p.profiles?.avatar_url||null,
-    profile_id:p.profile_id||null,
-    created_at:p.created_at||null
+  dbPosts = (postsRes.data || []).map(p => ({
+    id: p.id,
+    image_url: p.image_url,
+    caption: p.caption || "",
+    person: p.profiles?.name || "Community member",
+    avatar_url: p.profiles?.avatar_url || null,
+    profile_id: p.profile_id || null,
+    created_at: p.created_at || null
   }));
 
-  const likeCounts={};
-  const likedByMeSet=new Set();
+  const likeCounts = {};
+  const likedByMeSet = new Set();
 
-  (likesRes.data||[]).forEach(l=>{
-    const key=`${l.post_type}:${l.post_id}`;
-    likeCounts[key]=(likeCounts[key]||0)+1;
-    if(currentUser && l.profile_id===currentUser.id) likedByMeSet.add(key);
+  (likesRes.data || []).forEach(l => {
+    const key = `${l.post_type}:${l.post_id}`;
+    likeCounts[key] = (likeCounts[key] || 0) + 1;
+    if (currentUser && l.profile_id === currentUser.id) likedByMeSet.add(key);
   });
 
-  function attachLikes(arr,type){
-    arr.forEach(x=>{
-      const key=`${type}:${x.id}`;
-      x.like_count=likeCounts[key]||0;
-      x.liked_by_me=likedByMeSet.has(key);
+  function attachLikes(arr, type) {
+    arr.forEach(x => {
+      const key = `${type}:${x.id}`;
+      x.like_count = likeCounts[key] || 0;
+      x.liked_by_me = likedByMeSet.has(key);
     });
   }
 
-  attachLikes(dbIdeas,"idea");
-  attachLikes(dbStartups,"startup");
-  attachLikes(dbTools,"tool");
-  attachLikes(dbLaunches,"launch");
-  attachLikes(dbPosts,"post");
+  attachLikes(dbIdeas, "idea");
+  attachLikes(dbStartups, "startup");
+  attachLikes(dbTools, "tool");
+  attachLikes(dbLaunches, "launch");
+  attachLikes(dbPosts, "post");
 
   renderAll();
 }
 
-function findPostOwner(type,id){
-  const arr = type==="post"?dbPosts:type==="idea"?dbIdeas:type==="startup"?dbStartups:type==="tool"?dbTools:type==="launch"?dbLaunches:[];
-  const item=arr.find(x=>String(x.id)===String(id));
-  return item?item.profile_id:null;
+function findPostOwner(type, id) {
+  const arr = type === "post" ? dbPosts :
+    type === "idea" ? dbIdeas :
+    type === "startup" ? dbStartups :
+    type === "tool" ? dbTools :
+    type === "launch" ? dbLaunches : [];
+  const item = arr.find(x => String(x.id) === String(id));
+  return item ? item.profile_id : null;
 }
 
-let editingProfile=false;
-let profilePhotoFile=null;
-let currentUser=null;
-let editingLaunchId=null;
-let launchImageFile=null;
-let editingIdeaId=null;
-let editingStartupId=null;
-let editingToolId=null;
+let editingProfile = false;
+let profilePhotoFile = null;
+let currentUser = null;
+let editingLaunchId = null;
+let launchImageFile = null;
+let editingIdeaId = null;
+let editingStartupId = null;
+let editingToolId = null;
+let editingPostId = null;
+let postImageFile = null;
 
-let editingPostId=null;
-let postImageFile=null;
-
-function openLogin(){
+function openLogin() {
   closeModal("signupModal");
-  if(currentUser){
+  if (currentUser) {
     showPage("profile");
     return;
   }
   document.getElementById("loginModal").classList.add("show");
 }
 
-function openSignup(edit=false){
-  if(!currentUser&&!edit)closeModal("loginModal");
-  editingProfile=edit;
+function openSignup(edit = false) {
+  if (!currentUser && !edit) closeModal("loginModal");
+  editingProfile = edit;
   resetSignupSteps();
-  if(edit)loadProfileIntoEditor();
+  if (edit) loadProfileIntoEditor();
   document.getElementById("signupModal").classList.add("show");
 }
 
-function editProfile(){
-  if(!currentUser){
+function editProfile() {
+  if (!currentUser) {
     openLogin();
     return;
   }
   openSignup(true);
 }
 
-function openPromo(){
+function openPromo() {
   document.getElementById("promoModal").classList.add("show");
 }
 
-function closeModal(id){
+function closeModal(id) {
   document.getElementById(id).classList.remove("show");
 }
 
-function resetSignupSteps(){
-  document.getElementById("setupAccount").classList.toggle("active",!editingProfile);
-  document.getElementById("setupProfile").classList.toggle("active",editingProfile);
-  document.getElementById("signupTitle").textContent=editingProfile?"Edit your profile":"Create your account";
-  document.getElementById("signupSub").textContent=editingProfile?"Update the details the community sees.":"Set up your founder profile.";
-  const accField=document.getElementById("accountEmailField");
-  if(accField)accField.style.display=editingProfile?"":"none";
-  const submitBtn=document.querySelector('#setupProfile .btn.primary');
-  if(submitBtn)submitBtn.textContent=editingProfile?"Save changes":"Create profile";
+function resetSignupSteps() {
+  document.getElementById("setupAccount").classList.toggle("active", !editingProfile);
+  document.getElementById("setupProfile").classList.toggle("active", editingProfile);
+  document.getElementById("signupTitle").textContent = editingProfile ? "Edit your profile" : "Create your account";
+  document.getElementById("signupSub").textContent = editingProfile ? "Update the details the community sees." : "Set up your founder profile.";
+  const accField = document.getElementById("accountEmailField");
+  if (accField) accField.style.display = editingProfile ? "" : "none";
+  const submitBtn = document.querySelector("#setupProfile .btn.primary");
+  if (submitBtn) submitBtn.textContent = editingProfile ? "Save changes" : "Create profile";
 }
 
-function nextProfileStep(){
-  const e=document.getElementById("signupEmail").value.trim();
-  const pw=document.getElementById("signupPassword").value;
-  if(!e||!pw){
+function nextProfileStep() {
+  const e = document.getElementById("signupEmail").value.trim();
+  const pw = document.getElementById("signupPassword").value;
+  if (!e || !pw) {
     toast("Please fill in the required account details");
     return;
   }
@@ -210,8 +227,8 @@ function nextProfileStep(){
   document.getElementById("setupProfile").classList.add("active");
 }
 
-function backToAccountStep(){
-  if(editingProfile){
+function backToAccountStep() {
+  if (editingProfile) {
     closeModal("signupModal");
     return;
   }
@@ -219,311 +236,282 @@ function backToAccountStep(){
   document.getElementById("setupAccount").classList.add("active");
 }
 
-function previewProfilePhoto(e){
-  const file=e.target.files?.[0];
-  if(!file)return;
-  profilePhotoFile=file;
-  const reader=new FileReader();
-  reader.onload=()=>{
-    document.getElementById("setupPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Profile photo">`;
+function previewProfilePhoto(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  profilePhotoFile = file;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById("setupPhotoPreview").innerHTML = `<img src="${reader.result}" alt="Profile photo">`;
   };
   reader.readAsDataURL(file);
 }
 
-function skipProfilePhoto(){
-  profilePhotoFile=null;
-  document.getElementById("setupPhotoPreview").innerHTML="Photo";
-  document.getElementById("profilePhotoInput").value="";
+function skipProfilePhoto() {
+  profilePhotoFile = null;
+  document.getElementById("setupPhotoPreview").innerHTML = "Photo";
+  document.getElementById("profilePhotoInput").value = "";
   toast("You can add a photo later");
 }
 
-function addProject(data={}) {
-  const wrap=document.getElementById("projectInputs");
-  if(!wrap)return;
+function addProject(data = {}) {
+  const wrap = document.getElementById("projectInputs");
+  if (!wrap) return;
 
-  const title=typeof data==="string"?data:(data.title||"");
-  const url=data.url||"";
-  const tags=data.tags||"";
-  const status=data.status||"Building";
-  const icon=data.icon||"🚀";
+  const title = typeof data === "string" ? data : (data.title || "");
+  const url = data.url || "";
+  const tags = data.tags || "";
+  const status = data.status || "Building";
+  const icon = data.icon || "🚀";
 
-  const row=document.createElement("div");
-  row.className="project-row-full";
-
-  row.innerHTML=`<div class="project-row"><input class="project-icon" placeholder="🚀" maxlength="4" value="${escapeHtml(icon)}"><input class="project-name" placeholder="Project name" value="${escapeHtml(title)}"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)" value="${escapeHtml(url)}"><input class="project-tags" placeholder="Tags, comma separated" value="${escapeHtml(tags)}"><select class="project-status"><option value="Building"${status==="Building"?" selected":""}>Building</option><option value="Launched"${status==="Launched"?" selected":""}>Launched</option></select></div>`;
-
+  const row = document.createElement("div");
+  row.className = "project-row-full";
+  row.innerHTML = `<div class="project-row"><input class="project-icon" placeholder="🚀" maxlength="4" value="${escapeHtml(icon)}"><input class="project-name" placeholder="Project name" value="${escapeHtml(title)}"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)" value="${escapeHtml(url)}"><input class="project-tags" placeholder="Tags, comma separated" value="${escapeHtml(tags)}"><select class="project-status"><option value="Building"${status === "Building" ? " selected" : ""}>Building</option><option value="Launched"${status === "Launched" ? " selected" : ""}>Launched</option></select></div>`;
   wrap.appendChild(row);
 }
 
-function removeProject(btn){
-  const rows=document.querySelectorAll("#projectInputs .project-row-full");
-
-  if(rows.length===1){
-    const r=rows[0];
-    r.querySelector(".project-name").value="";
-    r.querySelector(".project-url").value="";
-    r.querySelector(".project-tags").value="";
-    r.querySelector(".project-icon").value="🚀";
-    r.querySelector(".project-status").value="Building";
+function removeProject(btn) {
+  const rows = document.querySelectorAll("#projectInputs .project-row-full");
+  if (rows.length === 1) {
+    const r = rows[0];
+    r.querySelector(".project-name").value = "";
+    r.querySelector(".project-url").value = "";
+    r.querySelector(".project-tags").value = "";
+    r.querySelector(".project-icon").value = "🚀";
+    r.querySelector(".project-status").value = "Building";
     return;
   }
-
   btn.closest(".project-row-full")?.remove();
 }
 
-async function signInWithEmail(){
-  if(!requireSupabase())return;
-
-  const email=document.getElementById("loginEmail").value.trim();
-  const password=document.getElementById("loginPassword").value;
-
-  if(!email||!password){
+async function signInWithEmail() {
+  if (!requireSupabase()) return;
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  if (!email || !password) {
     toast("Enter your email and password");
     return;
   }
 
-  const {error}=await efSupabase.auth.signInWithPassword({email,password});
-
-  if(error){
+  const { error } = await efSupabase.auth.signInWithPassword({ email, password });
+  if (error) {
     toast(error.message);
     return;
   }
-
   closeModal("loginModal");
   toast("Signed in");
 }
 
-async function signInWithGoogle(){
-  if(!requireSupabase())return;
-
-  const {error}=await efSupabase.auth.signInWithOAuth({
-    provider:"google",
-    options:{redirectTo:window.location.origin+window.location.pathname}
+async function signInWithGoogle() {
+  if (!requireSupabase()) return;
+  const { error } = await efSupabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + window.location.pathname }
   });
-
-  if(error)toast(error.message);
+  if (error) toast(error.message);
 }
 
-async function signOutUser(){
-  if(!requireSupabase())return;
-
-  const {error}=await efSupabase.auth.signOut();
-
-  if(error){
+async function signOutUser() {
+  if (!requireSupabase()) return;
+  const { error } = await efSupabase.auth.signOut();
+  if (error) {
     toast(error.message);
     return;
   }
-
-  currentUser=null;
+  currentUser = null;
   closeModal("signupModal");
   showPage("home");
   updateAuthUI();
   toast("Logged out");
 }
 
-function updateAuthUI(){
-  const btn=document.querySelector(".header-join");
-
-  if(btn){
-    btn.textContent=currentUser?"My Profile":"Join / Login";
-    btn.dataset.action=currentUser?"my-profile":"openLogin";
+function updateAuthUI() {
+  const btn = document.querySelector(".header-join");
+  if (btn) {
+    btn.textContent = currentUser ? "My Profile" : "Join / Login";
+    btn.dataset.action = currentUser ? "my-profile" : "openLogin";
   }
 
-  const old=document.getElementById("drawerLogout");
-  if(old)old.remove();
+  const old = document.getElementById("drawerLogout");
+  if (old) old.remove();
 
-  if(currentUser){
-    const nav=document.querySelectorAll(".drawer-nav")[1];
-
-    if(nav){
-      const b=document.createElement("button");
-      b.id="drawerLogout";
-      b.type="button";
-      b.textContent="Log out";
-      b.dataset.action="logout";
+  if (currentUser) {
+    const nav = document.querySelectorAll(".drawer-nav")[1];
+    if (nav) {
+      const b = document.createElement("button");
+      b.id = "drawerLogout";
+      b.type = "button";
+      b.textContent = "Log out";
+      b.dataset.action = "logout";
       nav.appendChild(b);
     }
   }
 }
 
-async function uploadProfilePhoto(userId,file){
-  if(!requireSupabase()||!file)return null;
+async function uploadProfilePhoto(userId, file) {
+  if (!requireSupabase() || !file) return null;
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${userId}/${Date.now()}.${ext || "jpg"}`;
 
-  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
-  const path=`${userId}/${Date.now()}.${ext||"jpg"}`;
-
-  const {error}=await efSupabase.storage.from("avatars").upload(path,file,{
-    upsert:true,
-    contentType:file.type||"image/jpeg"
+  const { error } = await efSupabase.storage.from("avatars").upload(path, file, {
+    upsert: true,
+    contentType: file.type || "image/jpeg"
   });
 
-  if(error){
+  if (error) {
     toast("Photo upload failed: create the avatars bucket and storage policies in Supabase");
     return null;
   }
 
-  const {data}=efSupabase.storage.from("avatars").getPublicUrl(path);
+  const { data } = efSupabase.storage.from("avatars").getPublicUrl(path);
   return data.publicUrl;
 }
 
-async function saveProfileToDatabase(user,profile,projects){
+async function saveProfileToDatabase(user, profile, projects) {
   if (!requireSupabase()) return false;
+  let avatarUrl = profile.avatar_url || null;
 
-  let avatarUrl=profile.avatar_url||null;
+  if (profilePhotoFile) avatarUrl = await uploadProfilePhoto(user.id, profilePhotoFile);
 
-  if(profilePhotoFile)
-    avatarUrl=await uploadProfilePhoto(user.id,profilePhotoFile);
+  const { error: profileError } = await efSupabase.from("profiles").upsert({
+    id: user.id,
+    name: profile.name,
+    avatar_url: avatarUrl,
+    tagline: profile.tagline,
+    instagram: profile.instagram,
+    contact_email: profile.contact_email,
+    bio: profile.bio,
+    offer: profile.offer,
+    looking_for: profile.looking_for,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "id" });
 
-  const {error:profileError}=await efSupabase.from("profiles").upsert({
-    id:user.id,
-    name:profile.name,
-    avatar_url:avatarUrl,
-    tagline:profile.tagline,
-    instagram:profile.instagram,
-    contact_email:profile.contact_email,
-    bio:profile.bio,
-    offer:profile.offer,
-    looking_for:profile.looking_for,
-    updated_at:new Date().toISOString()
-  },{onConflict:"id"});
-
-  if(profileError){
-    toast("Profile save failed: "+profileError.message);
+  if (profileError) {
+    toast("Profile save failed: " + profileError.message);
     return false;
   }
 
-  if(editingProfile)
-    await efSupabase.from("projects").delete().eq("profile_id",user.id);
+  if (editingProfile) await efSupabase.from("projects").delete().eq("profile_id", user.id);
 
-  if(projects.length){
-    const rows=projects.map(p=>({
-      profile_id:user.id,
-      title:p.title,
-      url:p.url,
-      tags:p.tags,
-      status:p.status,
-      icon:p.icon
+  if (projects.length) {
+    const rows = projects.map(p => ({
+      profile_id: user.id,
+      title: p.title,
+      url: p.url,
+      tags: p.tags,
+      status: p.status,
+      icon: p.icon
     }));
 
-    const {error}=await efSupabase.from("projects").insert(rows);
-
-    if(error){
-      toast("Projects could not be saved: "+error.message);
+    const { error } = await efSupabase.from("projects").insert(rows);
+    if (error) {
+      toast("Projects could not be saved: " + error.message);
       return false;
     }
   }
-
   return true;
 }
 
-async function finishProfileSetup(){
-  if(!requireSupabase())return;
+async function finishProfileSetup() {
+  if (!requireSupabase()) return;
 
-  const name=document.getElementById("signupName").value.trim();
-  const email=document.getElementById("signupEmail").value.trim();
+  const name = document.getElementById("signupName").value.trim();
+  const email = document.getElementById("signupEmail").value.trim();
 
-  if(!name){
+  if (!name) {
     toast("Please enter your name");
     return;
   }
 
-  const projects=[...document.querySelectorAll("#projectInputs .project-row-full")]
-    .map(row=>({
-      title:row.querySelector(".project-name").value.trim(),
-      url:row.querySelector(".project-url").value.trim(),
-      tags:row.querySelector(".project-tags").value.trim(),
-      status:row.querySelector(".project-status").value,
-      icon:row.querySelector(".project-icon").value.trim()||"🚀"
+  const projects = [...document.querySelectorAll("#projectInputs .project-row-full")]
+    .map(row => ({
+      title: row.querySelector(".project-name").value.trim(),
+      url: row.querySelector(".project-url").value.trim(),
+      tags: row.querySelector(".project-tags").value.trim(),
+      status: row.querySelector(".project-status").value,
+      icon: row.querySelector(".project-icon").value.trim() || "🚀"
     }))
-    .filter(p=>p.title);
+    .filter(p => p.title);
 
-  const existingAvatarImg=document.querySelector('#setupPhotoPreview img');
-
-  const profile={
+  const existingAvatarImg = document.querySelector("#setupPhotoPreview img");
+  const profile = {
     name,
-    avatar_url:existingAvatarImg?existingAvatarImg.src:null,
-    tagline:document.getElementById("signupTagline").value.trim(),
-    instagram:document.getElementById("signupInstagram").value.trim(),
-    contact_email:document.getElementById("signupContactEmail").value.trim(),
-    bio:document.getElementById("signupBio").value.trim(),
-    offer:document.getElementById("signupOffer").value.trim(),
-    looking_for:document.getElementById("signupLooking").value.trim()
+    avatar_url: existingAvatarImg ? existingAvatarImg.src : null,
+    tagline: document.getElementById("signupTagline").value.trim(),
+    instagram: document.getElementById("signupInstagram").value.trim(),
+    contact_email: document.getElementById("signupContactEmail").value.trim(),
+    bio: document.getElementById("signupBio").value.trim(),
+    offer: document.getElementById("signupOffer").value.trim(),
+    looking_for: document.getElementById("signupLooking").value.trim()
   };
 
-  const button=document.querySelector('#setupProfile .btn.primary');
-
-  if(button){
-    button.disabled=true;
-    button.textContent=editingProfile?"Saving…":"Creating…";
+  const button = document.querySelector("#setupProfile .btn.primary");
+  if (button) {
+    button.disabled = true;
+    button.textContent = editingProfile ? "Saving…" : "Creating…";
   }
 
-  try{
-    if(!editingProfile){
-      const password=document.getElementById("signupPassword").value;
-
-      if(!email||!password){
+  try {
+    if (!editingProfile) {
+      const password = document.getElementById("signupPassword").value;
+      if (!email || !password) {
         toast("Enter your email and password");
         return;
       }
 
-      const {data,error}=await efSupabase.auth.signUp({
+      const { data, error } = await efSupabase.auth.signUp({
         email,
         password,
-        options:{
-          data:{name},
-          emailRedirectTo:"https://elitefounders.online/"
+        options: {
+          data: { name },
+          emailRedirectTo: "https://elitefounders.online/"
         }
       });
 
-      if(error){
+      if (error) {
         toast(error.message);
         return;
       }
 
-      if(!data?.user){
+      if (!data?.user) {
         toast("Account could not be created");
         return;
       }
 
-      currentUser=data.session?.user||null;
-
-      if(!data.session){
-        localStorage.setItem("elitefounders_pending_profile",JSON.stringify({profile,projects}));
+      currentUser = data.session?.user || null;
+      if (!data.session) {
+        localStorage.setItem("elitefounders_pending_profile", JSON.stringify({ profile, projects }));
         closeModal("signupModal");
         toast("Account created. Check your email, then return to EliteFounders.");
         return;
       }
     }
 
-    if(!currentUser){
+    if (!currentUser) {
       toast("Please verify your email, then sign in to finish your profile");
       return;
     }
 
-    const wasEditing=editingProfile;
-    const ok=await saveProfileToDatabase(currentUser,profile,projects);
+    const wasEditing = editingProfile;
+    const ok = await saveProfileToDatabase(currentUser, profile, projects);
+    if (!ok) return;
 
-    if(!ok)return;
-
-    let emailChanged=false;
-
-    if(wasEditing){
-      const newEmail=document.getElementById("signupAccountEmail").value.trim();
-
-      if(newEmail && currentUser?.email && newEmail!==currentUser.email){
-        const {error:emailError}=await efSupabase.auth.updateUser({email:newEmail});
-
-        if(emailError){
-          toast("Profile saved, but email could not be updated: "+emailError.message);
-        }else{
-          emailChanged=true;
+    let emailChanged = false;
+    if (wasEditing) {
+      const newEmail = document.getElementById("signupAccountEmail").value.trim();
+      if (newEmail && currentUser?.email && newEmail !== currentUser.email) {
+        const { error: emailError } = await efSupabase.auth.updateUser({ email: newEmail });
+        if (emailError) {
+          toast("Profile saved, but email could not be updated: " + emailError.message);
+        } else {
+          emailChanged = true;
         }
       }
     }
 
     localStorage.removeItem("elitefounders_pending_profile");
-    profilePhotoFile=null;
-    editingProfile=false;
+    profilePhotoFile = null;
+    editingProfile = false;
     closeModal("signupModal");
 
     await loadCurrentProfile();
@@ -531,479 +519,453 @@ async function finishProfileSetup(){
     showPage("profile");
     updateAuthUI();
 
-    toast(emailChanged?"Profile saved. Check your new email to confirm the change.":(wasEditing?"Profile updated":"Profile created"));
-  }finally{
-    if(button){
-      button.disabled=false;
-      button.textContent=editingProfile?"Save changes":"Create profile";
+    toast(emailChanged ? "Profile saved. Check your new email to confirm the change." : (wasEditing ? "Profile updated" : "Profile created"));
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = editingProfile ? "Save changes" : "Create profile";
     }
   }
 }
 
-async function loadProfileIntoEditor(){
-  if(!requireSupabase())return;
-
-  if(!currentUser){
+async function loadProfileIntoEditor() {
+  if (!requireSupabase()) return;
+  if (!currentUser) {
     toast("Please sign in first");
     return;
   }
 
-  const {data,error}=await efSupabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
-
-  if(error){
+  const { data, error } = await efSupabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
+  if (error) {
     toast(error.message);
     return;
   }
 
-  document.getElementById("signupName").value=data?.name||currentUser.user_metadata?.name||"";
-  document.getElementById("signupEmail").value=currentUser.email||"";
-  document.getElementById("signupAccountEmail").value=currentUser.email||"";
-  document.getElementById("signupPassword").value="";
-  document.getElementById("signupTagline").value=data?.tagline||"";
-  document.getElementById("signupInstagram").value=data?.instagram||"";
-  document.getElementById("signupContactEmail").value=data?.contact_email||"";
-  document.getElementById("signupBio").value=data?.bio||"";
-  document.getElementById("signupOffer").value=data?.offer||"";
-  document.getElementById("signupLooking").value=data?.looking_for||"";
+  document.getElementById("signupName").value = data?.name || currentUser.user_metadata?.name || "";
+  document.getElementById("signupEmail").value = currentUser.email || "";
+  document.getElementById("signupAccountEmail").value = currentUser.email || "";
+  document.getElementById("signupPassword").value = "";
+  document.getElementById("signupTagline").value = data?.tagline || "";
+  document.getElementById("signupInstagram").value = data?.instagram || "";
+  document.getElementById("signupContactEmail").value = data?.contact_email || "";
+  document.getElementById("signupBio").value = data?.bio || "";
+  document.getElementById("signupOffer").value = data?.offer || "";
+  document.getElementById("signupLooking").value = data?.looking_for || "";
 
-  document.getElementById("setupPhotoPreview").innerHTML=data?.avatar_url
-    ?`<img src="${escapeHtml(data.avatar_url)}" alt="Profile photo">`
-    :"Photo";
+  document.getElementById("setupPhotoPreview").innerHTML = data?.avatar_url
+    ? `<img src="${escapeHtml(data.avatar_url)}" alt="Profile photo">`
+    : "Photo";
 
-  profilePhotoFile=null;
-  document.getElementById("profilePhotoInput").value="";
+  profilePhotoFile = null;
+  document.getElementById("profilePhotoInput").value = "";
 
-  const {data:projects}=await efSupabase.from("projects")
+  const { data: projects } = await efSupabase.from("projects")
     .select("title,url,tags,status,icon")
-    .eq("profile_id",currentUser.id)
-    .order("created_at",{ascending:true});
+    .eq("profile_id", currentUser.id)
+    .order("created_at", { ascending: true });
 
-  document.getElementById("projectInputs").innerHTML="";
-  (projects?.length?projects:[{}]).forEach(p=>addProject(p));
+  document.getElementById("projectInputs").innerHTML = "";
+  (projects?.length ? projects : [{}]).forEach(p => addProject(p));
 
   document.getElementById("setupAccount").classList.remove("active");
   document.getElementById("setupProfile").classList.add("active");
 }
 
-function normalizeInstagram(v){
-  const s=String(v||"").trim();
-  if(!s)return "";
-  if(/^https?:\/\//i.test(s))return s;
-  return "https://instagram.com/"+s.replace(/^@/,"");
+function normalizeInstagram(v) {
+  const s = String(v || "").trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  return "https://instagram.com/" + s.replace(/^@/, "");
 }
 
-async function computeAutoVerified(profileId){
-  if(!requireSupabase()||!profileId)return false;
+async function computeAutoVerified(profileId) {
+  if (!requireSupabase() || !profileId) return false;
 
-  try{
-    const [l,p,i]=await Promise.all([
-      efSupabase.from("launches").select("id",{count:"exact",head:true}).eq("profile_id",profileId),
-      efSupabase.from("projects").select("id",{count:"exact",head:true}).eq("profile_id",profileId),
-      efSupabase.from("ideas").select("id",{count:"exact",head:true}).eq("profile_id",profileId)
+  try {
+    const [l, p, i] = await Promise.all([
+      efSupabase.from("launches").select("id", { count: "exact", head: true }).eq("profile_id", profileId),
+      efSupabase.from("projects").select("id", { count: "exact", head: true }).eq("profile_id", profileId),
+      efSupabase.from("ideas").select("id", { count: "exact", head: true }).eq("profile_id", profileId)
     ]);
-
-    return (l.count||0)>=20 && (p.count||0)>=20 && (i.count||0)>=10;
-  }catch(e){
-    console.error("Badge eligibility check failed",e);
+    return (l.count || 0) >= 20 && (p.count || 0) >= 20 && (i.count || 0) >= 10;
+  } catch (e) {
+    console.error("Badge eligibility check failed", e);
     return false;
   }
 }
 
-function projectItemPro(p){
-  const tags=(p.tags||"").split(",").map(t=>t.trim()).filter(Boolean);
-  const status=p.status||"Building";
-  const statusClass=status.toLowerCase()==="launched"?"status-launched":"";
-  const safeUrl=normalizeUrl(p.url);
+function projectItemPro(p) {
+  const tags = (p.tags || "").split(",").map(t => t.trim()).filter(Boolean);
+  const status = p.status || "Building";
+  const statusClass = status.toLowerCase() === "launched" ? "status-launched" : "";
+  const safeUrl = normalizeUrl(p.url);
 
-  return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon||"🚀")}</div><div class="project-item-body"><h4>${escapeHtml(p.title||"Untitled project")}</h4>${tags.length?`<div class="tag-row">${tags.map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>`:""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl?`<a class="btn small" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View Project ↗</a>`:""}</div></div>`;
+  return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon || "🚀")}</div><div class="project-item-body"><h4>${escapeHtml(p.title || "Untitled project")}</h4>${tags.length ? tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("") : ""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View Project ↗</a>` : ""}</div></div>`;
 }
 
-function renderProfile(p,isOwn=true){
-  document.getElementById("profileName").innerHTML=escapeHtml(p.name||"Your Founder Profile")+(p.verified?` <span class="verified-badge">✔</span>`:"");
-  document.getElementById("profileHandle").textContent="@"+(p.name||"founder").toLowerCase().replace(/[^a-z0-9]+/g,"");
-  document.getElementById("profileTagline").textContent=p.tagline||"";
-  document.getElementById("profileHeadline").textContent=p.bio||"Add a short bio so people know what you're building.";
-  document.getElementById("profileHeadline").classList.toggle("profile-empty",!p.bio);
-  document.getElementById("profileOffer").textContent=p.offer||"Add your skills, experience or resources.";
-  document.getElementById("profileLooking").textContent=p.looking_for||"Add the people, skills or opportunities you want.";
-  document.getElementById("profileOffer").classList.toggle("profile-empty",!p.offer);
-  document.getElementById("profileLooking").classList.toggle("profile-empty",!p.looking_for);
+function renderProfile(p, isOwn = true) {
+  document.getElementById("profileName").innerHTML = escapeHtml(p.name || "Your Founder Profile") + (p.verified ? ` <span class="verified-badge">✔</span>` : "");
+  document.getElementById("profileHandle").textContent = "@" + (p.name || "founder").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  document.getElementById("profileTagline").textContent = p.tagline || "";
+  document.getElementById("profileHeadline").textContent = p.bio || "Add a short bio so people know what you're building.";
+  document.getElementById("profileHeadline").classList.toggle("profile-empty", !p.bio);
+  document.getElementById("profileOffer").textContent = p.offer || "Add your skills, experience or resources.";
+  document.getElementById("profileLooking").textContent = p.looking_for || "Add the people, skills or opportunities you want.";
+  document.getElementById("profileOffer").classList.toggle("profile-empty", !p.offer);
+  document.getElementById("profileLooking").classList.toggle("profile-empty", !p.looking_for);
 
-  document.getElementById("profilePhoto").innerHTML=p.avatar_url
-    ?`<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(p.name||"Profile photo")}">`
-    :`<span>${(p.name||"EF").split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()}</span>`;
+  document.getElementById("profilePhoto").innerHTML = p.avatar_url
+    ? `<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(p.name || "Profile photo")}">`
+    : `<span>${(p.name || "EF").split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase()}</span>`;
 
-  const connectWrap=document.getElementById("profileConnect");
-
-  if(connectWrap){
-    const links=[];
-
-    if(p.contact_email)
+  const connectWrap = document.getElementById("profileConnect");
+  if (connectWrap) {
+    const links = [];
+    if (p.contact_email) {
       links.push(`<a class="btn small" href="mailto:${escapeHtml(p.contact_email)}"><span class="brand-ico ico-email"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Email</a>`);
-
-    if(p.instagram)
+    }
+    if (p.instagram) {
       links.push(`<a class="btn small" href="${escapeHtml(normalizeInstagram(p.instagram))}" target="_blank" rel="noopener"><span class="brand-ico ico-instagram"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg></span>Instagram</a>`);
-
-    connectWrap.innerHTML=links.length?links.join(""):"";
+    }
+    connectWrap.innerHTML = links.length ? links.join("") : "";
   }
 
-  const badge=document.getElementById("notifBadge");
-
-  if(badge){
-    const n=p.unread_notifications||0;
-    badge.textContent=n>0?n:"";
-    badge.style.display=n>0?"":"none";
+  const badge = document.getElementById("notifBadge");
+  if (badge) {
+    const n = p.unread_notifications || 0;
+    badge.textContent = n > 0 ? n : "";
+    badge.style.display = n > 0 ? "" : "none";
   }
 
-  const projects=p.projects||[];
+  const projects = p.projects || [];
+  document.getElementById("statProjects").textContent = projects.length;
+  document.getElementById("statJoined").textContent = p.created_at
+    ? new Date(p.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })
+    : "—";
 
-  document.getElementById("statProjects").textContent=projects.length;
-  document.getElementById("statJoined").textContent=p.created_at
-    ?new Date(p.created_at).toLocaleDateString(undefined,{month:"short",year:"numeric"})
-    :"—";
+  document.getElementById("profileProjects").innerHTML = projects.length
+    ? projects.map(projectItemPro).join("")
+    : `<div class="profile-empty">Add projects you have built or are building.</div>`;
 
-  document.getElementById("profileProjects").innerHTML=projects.length
-    ?projects.map(projectItemPro).join("")
-    :`<div class="profile-empty">Add projects you have built or are building.</div>`;
-
-  const building=[...projects].reverse().find(x=>(x.status||"Building")==="Building");
-  const buildingCard=document.getElementById("buildingCard");
-
-  if(building){
-    buildingCard.style.display="";
-    document.getElementById("buildingTitle").textContent=building.title||"";
-    const tagLine=(building.tags||"").split(",").map(t=>t.trim()).filter(Boolean).join(" • ");
-    document.getElementById("buildingDesc").textContent=tagLine||"";
-    document.getElementById("buildingDesc").classList.toggle("profile-empty",!tagLine);
-  }else{
-    buildingCard.style.display="none";
+  const building = [...projects].reverse().find(x => (x.status || "Building") === "Building");
+  const buildingCard = document.getElementById("buildingCard");
+  if (building) {
+    buildingCard.style.display = "";
+    document.getElementById("buildingTitle").textContent = building.title || "";
+    const tagLine = (building.tags || "").split(",").map(t => t.trim()).filter(Boolean).join(" • ");
+    document.getElementById("buildingDesc").textContent = tagLine || "";
+    document.getElementById("buildingDesc").classList.toggle("profile-empty", !tagLine);
+  } else {
+    buildingCard.style.display = "none";
   }
 
-  const actions=document.querySelector("#profileBox .profile-actions");
-  if(actions)actions.style.display=isOwn?"":"none";
+  const actions = document.querySelector("#profileBox .profile-actions");
+  if (actions) actions.style.display = isOwn ? "" : "none";
 }
 
-async function viewProfile(id){
-  if(!requireSupabase()||!id)return;
-
-  const {data,error}=await efSupabase.from("profiles").select("*").eq("id",id).maybeSingle();
-
-  if(error||!data){
+async function viewProfile(id) {
+  if (!requireSupabase() || !id) return;
+  const { data, error } = await efSupabase.from("profiles").select("*").eq("id", id).maybeSingle();
+  if (error || !data) {
     toast("Profile could not be loaded");
     return;
   }
 
-  const {data:projects}=await efSupabase.from("projects")
+  const { data: projects } = await efSupabase.from("projects")
     .select("title,url,tags,status,icon")
-    .eq("profile_id",id)
-    .order("created_at",{ascending:true});
+    .eq("profile_id", id)
+    .order("created_at", { ascending: true });
 
-  const autoVerified=await computeAutoVerified(id);
-
-  renderProfile({...data,verified:data.verified||autoVerified,projects:projects||[]},false);
+  const autoVerified = await computeAutoVerified(id);
+  renderProfile({ ...data, verified: data.verified || autoVerified, projects: projects || [] }, false);
   showPage("profile");
 }
 
-async function loadCurrentProfile(){
-  if(!requireSupabase()||!currentUser)return false;
+async function loadCurrentProfile() {
+  if (!requireSupabase() || !currentUser) return false;
+  const { data, error } = await efSupabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
 
-  const {data,error}=await efSupabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
-
-  if(error){
-    console.error("Current profile load failed",error);
+  if (error) {
+    console.error("Current profile load failed", error);
     return false;
   }
 
-  const {count:unreadCount}=await efSupabase.from("notifications")
-    .select("id",{count:"exact",head:true})
-    .eq("recipient_id",currentUser.id)
-    .eq("read",false);
+  const { count: unreadCount } = await efSupabase.from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("recipient_id", currentUser.id)
+    .eq("read", false);
 
-  if(!data){
+  if (!data) {
     renderProfile({
-      name:currentUser.user_metadata?.name||currentUser.email?.split("@")[0]||"Your Founder Profile",
-      tagline:"",
-      bio:"",
-      offer:"",
-      looking_for:"",
-      avatar_url:null,
-      projects:[],
-      created_at:null,
-      verified:false,
-      unread_notifications:unreadCount||0
-    },true);
-
+      name: currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Your Founder Profile",
+      tagline: "",
+      bio: "",
+      offer: "",
+      looking_for: "",
+      avatar_url: null,
+      projects: [],
+      created_at: null,
+      verified: false,
+      unread_notifications: unreadCount || 0
+    }, true);
     return false;
   }
 
-  const {data:projects}=await efSupabase.from("projects")
+  const { data: projects } = await efSupabase.from("projects")
     .select("title,url,tags,status,icon")
-    .eq("profile_id",currentUser.id)
-    .order("created_at",{ascending:true});
+    .eq("profile_id", currentUser.id)
+    .order("created_at", { ascending: true });
 
-  const autoVerified=await computeAutoVerified(currentUser.id);
-
+  const autoVerified = await computeAutoVerified(currentUser.id);
   renderProfile({
     ...data,
-    verified:data.verified||autoVerified,
-    unread_notifications:unreadCount||0,
-    projects:projects||[]
-  },true);
-
+    verified: data.verified || autoVerified,
+    unread_notifications: unreadCount || 0,
+    projects: projects || []
+  }, true);
   return true;
 }
 
-async function handleAuthState(user){
-  currentUser=user;
+async function handleAuthState(user) {
+  currentUser = user;
   updateAuthUI();
 
-  if(!user){
+  if (!user) {
     renderProfile({
-      name:"Your Founder Profile",
-      tagline:"",
-      bio:"Create an account to build your profile.",
-      offer:"",
-      looking_for:"",
-      avatar_url:null,
-      projects:[],
-      created_at:null,
-      verified:false,
-      unread_notifications:0
-    },true);
-
+      name: "Your Founder Profile",
+      tagline: "",
+      bio: "Create an account to build your profile.",
+      offer: "",
+      looking_for: "",
+      avatar_url: null,
+      projects: [],
+      created_at: null,
+      verified: false,
+      unread_notifications: 0
+    }, true);
     return;
   }
 
-  const hasProfile=await loadCurrentProfile();
-  const pending=localStorage.getItem("elitefounders_pending_profile");
+  const hasProfile = await loadCurrentProfile();
+  const pending = localStorage.getItem("elitefounders_pending_profile");
 
-  if(pending&&!hasProfile){
-    try{
-      const parsed=JSON.parse(pending);
+  if (pending && !hasProfile) {
+    try {
+      const parsed = JSON.parse(pending);
+      editingProfile = true;
+      document.getElementById("signupName").value = parsed.profile?.name || user.user_metadata?.name || "";
+      document.getElementById("signupEmail").value = user.email || "";
+      document.getElementById("signupPassword").value = "";
+      document.getElementById("signupTagline").value = parsed.profile?.tagline || "";
+      document.getElementById("signupInstagram").value = parsed.profile?.instagram || "";
+      document.getElementById("signupContactEmail").value = parsed.profile?.contact_email || "";
+      document.getElementById("signupBio").value = parsed.profile?.bio || "";
+      document.getElementById("signupOffer").value = parsed.profile?.offer || "";
+      document.getElementById("signupLooking").value = parsed.profile?.looking_for || "";
 
-      editingProfile=true;
-
-      document.getElementById("signupName").value=parsed.profile?.name||user.user_metadata?.name||"";
-      document.getElementById("signupEmail").value=user.email||"";
-      document.getElementById("signupPassword").value="";
-      document.getElementById("signupTagline").value=parsed.profile?.tagline||"";
-      document.getElementById("signupInstagram").value=parsed.profile?.instagram||"";
-      document.getElementById("signupContactEmail").value=parsed.profile?.contact_email||"";
-      document.getElementById("signupBio").value=parsed.profile?.bio||"";
-      document.getElementById("signupOffer").value=parsed.profile?.offer||"";
-      document.getElementById("signupLooking").value=parsed.profile?.looking_for||"";
-
-      document.getElementById("projectInputs").innerHTML="";
-      (parsed.projects?.length?parsed.projects:[{}]).forEach(addProject);
+      document.getElementById("projectInputs").innerHTML = "";
+      (parsed.projects?.length ? parsed.projects : [{}]).forEach(addProject);
 
       document.getElementById("setupAccount").classList.remove("active");
       document.getElementById("setupProfile").classList.add("active");
-      document.getElementById("accountEmailField").style.display="none";
-      document.getElementById("signupTitle").textContent="Finish your profile";
-      document.getElementById("signupSub").textContent="Complete the details the community sees.";
+      document.getElementById("accountEmailField").style.display = "none";
+      document.getElementById("signupTitle").textContent = "Finish your profile";
+      document.getElementById("signupSub").textContent = "Complete the details the community sees.";
       document.getElementById("signupModal").classList.add("show");
-    }catch(e){
+    } catch (e) {
       console.error(e);
       localStorage.removeItem("elitefounders_pending_profile");
     }
   }
 }
 
-async function initAuth(){
-  if(!requireSupabase())return;
-
-  const {data}=await efSupabase.auth.getSession();
-
-  await handleAuthState(data.session?.user||null);
-
-  efSupabase.auth.onAuthStateChange((_event,session)=>{
-    setTimeout(()=>handleAuthState(session?.user||null),0);
+async function initAuth() {
+  if (!requireSupabase()) return;
+  const { data } = await efSupabase.auth.getSession();
+  await handleAuthState(data.session?.user || null);
+  efSupabase.auth.onAuthStateChange((_event, session) => {
+    setTimeout(() => handleAuthState(session?.user || null), 0);
   });
 }
 
-function previewLaunchPhoto(e){
-  const file=e.target.files?.[0];
-  if(!file)return;
-
-  launchImageFile=file;
-
-  const reader=new FileReader();
-  reader.onload=()=>{
-    document.getElementById("launchPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Product image">`;
+function previewLaunchPhoto(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  launchImageFile = file;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById("launchPhotoPreview").innerHTML = `<img src="${reader.result}" alt="Product image">`;
   };
   reader.readAsDataURL(file);
 }
 
-function skipLaunchPhoto(){
-  launchImageFile=null;
-  document.getElementById("launchPhotoPreview").innerHTML="Image";
-  document.getElementById("launchImageInput").value="";
+function skipLaunchPhoto() {
+  launchImageFile = null;
+  document.getElementById("launchPhotoPreview").innerHTML = "Image";
+  document.getElementById("launchImageInput").value = "";
 }
 
-async function uploadLaunchImage(userId,file){
-  if(!requireSupabase()||!file)return null;
+async function uploadLaunchImage(userId, file) {
+  if (!requireSupabase() || !file) return null;
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${userId}/launches/${Date.now()}.${ext || "jpg"}`;
 
-  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
-  const path=`${userId}/launches/${Date.now()}.${ext||"jpg"}`;
-
-  const {error}=await efSupabase.storage.from("avatars").upload(path,file,{
-    upsert:true,
-    contentType:file.type||"image/jpeg"
+  const { error } = await efSupabase.storage.from("avatars").upload(path, file, {
+    upsert: true,
+    contentType: file.type || "image/jpeg"
   });
 
-  if(error){
-    toast("Image upload failed: "+error.message);
+  if (error) {
+    toast("Image upload failed: " + error.message);
     return null;
   }
-
-  const {data}=efSupabase.storage.from("avatars").getPublicUrl(path);
+  const { data } = efSupabase.storage.from("avatars").getPublicUrl(path);
   return data.publicUrl;
 }
 
 // ---- Posts ----
 
-function previewPostPhoto(e){
-  const file=e.target.files?.[0];
-  if(!file)return;
-
-  postImageFile=file;
-
-  const reader=new FileReader();
-  reader.onload=()=>{
-    document.getElementById("postPhotoPreview").innerHTML=`<img src="${reader.result}" alt="Post photo">`;
+function previewPostPhoto(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  postImageFile = file;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById("postPhotoPreview").innerHTML = `<img src="${reader.result}" alt="Post photo">`;
   };
   reader.readAsDataURL(file);
 }
 
-async function uploadPostImage(userId,file){
-  if(!requireSupabase()||!file)return null;
+async function uploadPostImage(userId, file) {
+  if (!requireSupabase() || !file) return null;
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${userId}/posts/${Date.now()}.${ext || "jpg"}`;
 
-  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
-  const path=`${userId}/posts/${Date.now()}.${ext||"jpg"}`;
-
-  const {error}=await efSupabase.storage.from("avatars").upload(path,file,{
-    upsert:true,
-    contentType:file.type||"image/jpeg"
+  const { error } = await efSupabase.storage.from("avatars").upload(path, file, {
+    upsert: true,
+    contentType: file.type || "image/jpeg"
   });
 
-  if(error){
-    toast("Image upload failed: "+error.message);
+  if (error) {
+    toast("Image upload failed: " + error.message);
     return null;
   }
-
-  const {data}=efSupabase.storage.from("avatars").getPublicUrl(path);
+  const { data } = efSupabase.storage.from("avatars").getPublicUrl(path);
   return data.publicUrl;
 }
 
-function resetPostForm(){
-  editingPostId=null;
-  postImageFile=null;
-
-  document.getElementById("postCaption").value="";
-  document.getElementById("postPhotoPreview").innerHTML="Image";
-  document.getElementById("postImageInput").value="";
-
-  document.querySelector('#postModal .modal-head b').textContent="Create a post";
-  document.querySelector('#postModal [data-action="submit-post"]').textContent="Post";
+function resetPostForm() {
+  editingPostId = null;
+  postImageFile = null;
+  document.getElementById("postCaption").value = "";
+  document.getElementById("postPhotoPreview").innerHTML = "Image";
+  document.getElementById("postImageInput").value = "";
+  document.querySelector("#postModal .modal-head b").textContent = "Create a post";
+  document.querySelector('#postModal [data-action="submit-post"]').textContent = "Post";
 }
 
-function openEditPost(id){
-  const post=dbPosts.find(x=>String(x.id)===String(id));
-
-  if(!post){
+function openEditPost(id) {
+  const post = dbPosts.find(x => String(x.id) === String(id));
+  if (!post) {
     toast("Post not found");
     return;
   }
 
-  editingPostId=post.id;
-  postImageFile=null;
-
-  document.getElementById("postCaption").value=post.caption||"";
-  document.getElementById("postPhotoPreview").innerHTML=post.image_url
-    ?`<img src="${escapeHtml(post.image_url)}" alt="Post photo">`
-    :"Image";
-
-  document.getElementById("postImageInput").value="";
-
-  document.querySelector('#postModal .modal-head b').textContent="Edit your post";
-  document.querySelector('#postModal [data-action="submit-post"]').textContent="Save changes";
-
+  editingPostId = post.id;
+  postImageFile = null;
+  document.getElementById("postCaption").value = post.caption || "";
+  document.getElementById("postPhotoPreview").innerHTML = post.image_url
+    ? `<img src="${escapeHtml(post.image_url)}" alt="Post photo">`
+    : "Image";
+  document.getElementById("postImageInput").value = "";
+  document.querySelector("#postModal .modal-head b").textContent = "Edit your post";
+  document.querySelector('#postModal [data-action="submit-post"]').textContent = "Save changes";
   document.getElementById("postModal").classList.add("show");
 }
 
-async function submitPost(){
-  if(!requireSupabase())return;
+async function submitPost() {
+  if (!requireSupabase()) return;
 
-  if(!currentUser){
+  if (!currentUser) {
     toast("Please sign in to create a post");
     openLogin();
     return;
   }
 
-  const caption=document.getElementById("postCaption").value.trim();
+  const caption = document.getElementById("postCaption").value.trim();
+  let imageUrl = null;
 
-  let imageUrl=null;
-
-  if(editingPostId){
-    const existing=dbPosts.find(x=>String(x.id)===String(editingPostId));
-    imageUrl=existing?.image_url||null;
+  if (editingPostId) {
+    const existing = dbPosts.find(x => String(x.id) === String(editingPostId));
+    imageUrl = existing?.image_url || null;
   }
 
-  if(postImageFile){
-    const uploaded=await uploadPostImage(currentUser.id,postImageFile);
-    if(uploaded)imageUrl=uploaded;
-  }
+  const submitBtn = document.querySelector('#postModal [data-action="submit-post"]');
 
-  if(!imageUrl){
-    toast("Please choose a photo");
-    return;
-  }
+  try {
+    if (postImageFile) {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Uploading...";
+      }
 
-  let error;
+      const uploaded = await uploadPostImage(currentUser.id, postImageFile);
+      if (uploaded) imageUrl = uploaded;
+    }
 
-  if(editingPostId){
-    ({error}=await efSupabase.from("posts")
-      .update({
+    if (!imageUrl) {
+      toast("Please choose a photo");
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Posting...";
+    }
+
+    let error;
+    if (editingPostId) {
+      ({ error } = await efSupabase.from("posts")
+        .update({ caption, image_url: imageUrl })
+        .eq("id", editingPostId)
+        .eq("profile_id", currentUser.id));
+    } else {
+      ({ error } = await efSupabase.from("posts").insert({
+        profile_id: currentUser.id,
         caption,
-        image_url:imageUrl
-      })
-      .eq("id",editingPostId)
-      .eq("profile_id",currentUser.id));
-  }else{
-    ({error}=await efSupabase.from("posts").insert({
-      profile_id:currentUser.id,
-      caption,
-      image_url:imageUrl
-    }));
+        image_url: imageUrl
+      }));
+    }
+
+    if (error) {
+      toast((editingPostId ? "Post could not be updated: " : "Post could not be published: ") + error.message);
+      return;
+    }
+
+    const wasEdit = !!editingPostId;
+    resetPostForm();
+    closeModal("postModal");
+    toast(wasEdit ? "Post updated" : "Posted");
+    await loadCommunityData();
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = editingPostId ? "Save changes" : "Post";
+    }
   }
-
-  if(error){
-    toast((editingPostId?"Post could not be updated: ":"Post could not be published: ")+error.message);
-    return;
-  }
-
-  const wasEdit=!!editingPostId;
-
-  resetPostForm();
-  closeModal("postModal");
-
-  toast(wasEdit?"Post updated":"Posted");
-
-  await loadCommunityData();
 }
 
-async function deletePost(id){
-  if(!requireSupabase()||!currentUser)return;
+async function deletePost(id) {
+  if (!requireSupabase() || !currentUser) return;
+  if (!confirm("Delete this post? This cannot be undone.")) return;
 
-  if(!confirm("Delete this post? This cannot be undone."))return;
-
-  const {error}=await efSupabase.from("posts")
+  const { error } = await efSupabase.from("posts")
     .delete()
-    .eq("id",id)
-    .eq("profile_id",currentUser.id);
+    .eq("id", id)
+    .eq("profile_id", currentUser.id);
 
-  if(error){
-    toast("Post could not be deleted: "+error.message);
+  if (error) {
+    toast("Post could not be deleted: " + error.message);
     return;
   }
 
@@ -1011,126 +973,113 @@ async function deletePost(id){
   await loadCommunityData();
 }
 
-function resetLaunchForm(){
-  editingLaunchId=null;
-  launchImageFile=null;
-
-  document.getElementById("launchTitle").value="";
-  document.getElementById("launchCategory").value="";
-  document.getElementById("launchDescription").value="";
-  document.getElementById("launchUrl").value="";
-  document.getElementById("launchPhotoPreview").innerHTML="Image";
-  document.getElementById("launchImageInput").value="";
-
-  document.querySelector('#launchModal .modal-head b').textContent="Launch your product";
-  document.querySelector('#launchModal [data-action="submit-launch"]').textContent="Publish launch";
+function resetLaunchForm() {
+  editingLaunchId = null;
+  launchImageFile = null;
+  document.getElementById("launchTitle").value = "";
+  document.getElementById("launchCategory").value = "";
+  document.getElementById("launchDescription").value = "";
+  document.getElementById("launchUrl").value = "";
+  document.getElementById("launchPhotoPreview").innerHTML = "Image";
+  document.getElementById("launchImageInput").value = "";
+  document.querySelector("#launchModal .modal-head b").textContent = "Launch your product";
+  document.querySelector('#launchModal [data-action="submit-launch"]').textContent = "Publish launch";
 }
 
-function openEditLaunch(id){
-  const launch=dbLaunches.find(x=>String(x.id)===String(id));
-
-  if(!launch){
+function openEditLaunch(id) {
+  const launch = dbLaunches.find(x => String(x.id) === String(id));
+  if (!launch) {
     toast("Launch not found");
     return;
   }
 
-  editingLaunchId=launch.id;
-  launchImageFile=null;
-
-  document.getElementById("launchTitle").value=launch.title||"";
-  document.getElementById("launchCategory").value=launch.category||"";
-  document.getElementById("launchDescription").value=launch.text||"";
-  document.getElementById("launchUrl").value=launch.url||"";
-  document.getElementById("launchPhotoPreview").innerHTML=launch.image_url
-    ?`<img src="${escapeHtml(launch.image_url)}" alt="Product image">`
-    :"Image";
-
-  document.getElementById("launchImageInput").value="";
-
-  document.querySelector('#launchModal .modal-head b').textContent="Edit your launch";
-  document.querySelector('#launchModal [data-action="submit-launch"]').textContent="Save changes";
+  editingLaunchId = launch.id;
+  launchImageFile = null;
+  document.getElementById("launchTitle").value = launch.title || "";
+  document.getElementById("launchCategory").value = launch.category || "";
+  document.getElementById("launchDescription").value = launch.text || "";
+  document.getElementById("launchUrl").value = launch.url || "";
+  document.getElementById("launchPhotoPreview").innerHTML = launch.image_url
+    ? `<img src="${escapeHtml(launch.image_url)}" alt="Product image">`
+    : "Image";
+  document.getElementById("launchImageInput").value = "";
+  document.querySelector("#launchModal .modal-head b").textContent = "Edit your launch";
+  document.querySelector('#launchModal [data-action="submit-launch"]').textContent = "Save changes";
   document.getElementById("launchModal").classList.add("show");
 }
 
-async function submitLaunch(){
-  if(!requireSupabase())return;
-
-  if(!currentUser){
+async function submitLaunch() {
+  if (!requireSupabase()) return;
+  if (!currentUser) {
     toast("Please sign in to launch a product");
     openLogin();
     return;
   }
 
-  const title=document.getElementById("launchTitle").value.trim();
-  const category=document.getElementById("launchCategory").value.trim();
-  const description=document.getElementById("launchDescription").value.trim();
-  const url=normalizeUrl(document.getElementById("launchUrl").value.trim());
+  const title = document.getElementById("launchTitle").value.trim();
+  const category = document.getElementById("launchCategory").value.trim();
+  const description = document.getElementById("launchDescription").value.trim();
+  const url = normalizeUrl(document.getElementById("launchUrl").value.trim());
 
-  if(!title){
+  if (!title) {
     toast("Please enter a product name");
     return;
   }
 
-  let imageUrl=null;
-
-  if(editingLaunchId){
-    const existing=dbLaunches.find(x=>String(x.id)===String(editingLaunchId));
-    imageUrl=existing?.image_url||null;
+  let imageUrl = null;
+  if (editingLaunchId) {
+    const existing = dbLaunches.find(x => String(x.id) === String(editingLaunchId));
+    imageUrl = existing?.image_url || null;
   }
 
-  if(launchImageFile){
-    const uploaded=await uploadLaunchImage(currentUser.id,launchImageFile);
-    if(uploaded)imageUrl=uploaded;
+  if (launchImageFile) {
+    const uploaded = await uploadLaunchImage(currentUser.id, launchImageFile);
+    if (uploaded) imageUrl = uploaded;
   }
 
   let error;
-
-  if(editingLaunchId){
-    ({error}=await efSupabase.from("launches").update({
+  if (editingLaunchId) {
+    ({ error } = await efSupabase.from("launches").update({
       title,
-      discription:description,
-      category:category||"Launch",
+      discription: description,
+      category: category || "Launch",
       url,
-      image_url:imageUrl
-    }).eq("id",editingLaunchId).eq("profile_id",currentUser.id));
-  }else{
-    ({error}=await efSupabase.from("launches").insert({
-      profile_id:currentUser.id,
+      image_url: imageUrl
+    }).eq("id", editingLaunchId).eq("profile_id", currentUser.id));
+  } else {
+    ({ error } = await efSupabase.from("launches").insert({
+      profile_id: currentUser.id,
       title,
-      discription:description,
-      category:category||"Launch",
+      discription: description,
+      category: category || "Launch",
       url,
-      image_url:imageUrl
+      image_url: imageUrl
     }));
   }
 
-  if(error){
-    toast((editingLaunchId?"Launch could not be updated: ":"Launch could not be published: ")+error.message);
+  if (error) {
+    toast((editingLaunchId ? "Launch could not be updated: " : "Launch could not be published: ") + error.message);
     return;
   }
 
-  const wasEdit=!!editingLaunchId;
-
+  const wasEdit = !!editingLaunchId;
   resetLaunchForm();
   closeModal("launchModal");
-
-  toast(wasEdit?"Launch updated":"Launch published");
-
+  toast(wasEdit ? "Launch updated" : "Launch published");
   await loadCommunityData();
 }
 
-async function deleteLaunch(id){
-  if(!requireSupabase()||!currentUser)return;
+async function deleteLaunch(id) {
+  if (!requireSupabase() || !currentUser) return;
+  if (!confirm("Delete this launch? This cannot be undone.")) return;
 
-  if(!confirm("Delete this launch? This cannot be undone."))return;
-
-  const {error}=await efSupabase.from("launches")
+  const { error } = await efSupabase.from("launches")
     .delete()
-    .eq("id",id)
-    .eq("profile_id",currentUser.id);
+    .eq("id", id)
+    .eq("profile_id", currentUser.id);
 
-  if(error){
-    toast("Launch could not be deleted: "+error.message);
+  if (error) {
+    toast("Launch could not be deleted: " + error.message);
     return;
   }
 
@@ -1138,514 +1087,440 @@ async function deleteLaunch(id){
   await loadCommunityData();
 }
 
-function resetIdeaForm(){
-  editingIdeaId=null;
-
-  document.getElementById("ideaTitle").value="";
-  document.getElementById("ideaCategory").value="Idea";
-  document.getElementById("ideaDescription").value="";
-  document.getElementById("ideaSkills").value="";
-
-  document.querySelector('#ideaModal .modal-head b').textContent="Post an idea";
-  document.querySelector('#ideaModal [data-action="submit-idea"]').textContent="Post idea";
+function resetIdeaForm() {
+  editingIdeaId = null;
+  document.getElementById("ideaTitle").value = "";
+  document.getElementById("ideaCategory").value = "Idea";
+  document.getElementById("ideaDescription").value = "";
+  document.getElementById("ideaSkills").value = "";
+  document.querySelector("#ideaModal .modal-head b").textContent = "Post an idea";
+  document.querySelector('#ideaModal [data-action="submit-idea"]').textContent = "Post idea";
 }
 
-function openEditIdea(id){
-  const idea=dbIdeas.find(x=>String(x.id)===String(id));
-
-  if(!idea){
+function openEditIdea(id) {
+  const idea = dbIdeas.find(x => String(x.id) === String(id));
+  if (!idea) {
     toast("Idea not found");
     return;
   }
 
-  editingIdeaId=idea.id;
-
-  document.getElementById("ideaTitle").value=idea.title||"";
-  document.getElementById("ideaCategory").value=idea.category||"Idea";
-  document.getElementById("ideaDescription").value=idea.text||"";
-  document.getElementById("ideaSkills").value=idea.skills||"";
-
-  document.querySelector('#ideaModal .modal-head b').textContent="Edit your idea";
-  document.querySelector('#ideaModal [data-action="submit-idea"]').textContent="Save changes";
+  editingIdeaId = idea.id;
+  document.getElementById("ideaTitle").value = idea.title || "";
+  document.getElementById("ideaCategory").value = idea.category || "Idea";
+  document.getElementById("ideaDescription").value = idea.text || "";
+  document.getElementById("ideaSkills").value = idea.skills || "";
+  document.querySelector("#ideaModal .modal-head b").textContent = "Edit your idea";
+  document.querySelector('#ideaModal [data-action="submit-idea"]').textContent = "Save changes";
   document.getElementById("ideaModal").classList.add("show");
 }
 
-async function submitIdea(){
-  if(!requireSupabase())return;
-
-  if(!currentUser){
+async function submitIdea() {
+  if (!requireSupabase()) return;
+  if (!currentUser) {
     toast("Please sign in to post an idea");
     openLogin();
     return;
   }
 
-  const title=document.getElementById("ideaTitle").value.trim();
-  const category=document.getElementById("ideaCategory").value;
-  const description=document.getElementById("ideaDescription").value.trim();
-  const skills=document.getElementById("ideaSkills").value.trim();
+  const title = document.getElementById("ideaTitle").value.trim();
+  const category = document.getElementById("ideaCategory").value;
+  const description = document.getElementById("ideaDescription").value.trim();
+  const skills = document.getElementById("ideaSkills").value.trim();
 
-  if(!title){
+  if (!title) {
     toast("Please enter a title");
     return;
   }
 
   let error;
-
-  if(editingIdeaId){
-    ({error}=await efSupabase.from("ideas").update({
-      title,
-      description,
-      category,
-      skills
-    }).eq("id",editingIdeaId).eq("profile_id",currentUser.id));
-  }else{
-    ({error}=await efSupabase.from("ideas").insert({
-      profile_id:currentUser.id,
-      title,
-      description,
-      category,
-      skills
+  if (editingIdeaId) {
+    ({ error } = await efSupabase.from("ideas").update({
+      title, description, category, skills
+    }).eq("id", editingIdeaId).eq("profile_id", currentUser.id));
+  } else {
+    ({ error } = await efSupabase.from("ideas").insert({
+      profile_id: currentUser.id, title, description, category, skills
     }));
   }
 
-  if(error){
-    toast((editingIdeaId?"Idea could not be updated: ":"Idea could not be posted: ")+error.message);
+  if (error) {
+    toast((editingIdeaId ? "Idea could not be updated: " : "Idea could not be posted: ") + error.message);
     return;
   }
 
-  const wasEdit=!!editingIdeaId;
-
+  const wasEdit = !!editingIdeaId;
   resetIdeaForm();
   closeModal("ideaModal");
-
-  toast(wasEdit?"Idea updated":"Idea posted");
-
+  toast(wasEdit ? "Idea updated" : "Idea posted");
   await loadCommunityData();
 }
 
-async function deleteIdea(id){
-  if(!requireSupabase()||!currentUser)return;
+async function deleteIdea(id) {
+  if (!requireSupabase() || !currentUser) return;
+  if (!confirm("Delete this idea? This cannot be undone.")) return;
 
-  if(!confirm("Delete this idea? This cannot be undone."))return;
-
-  const {error}=await efSupabase.from("ideas")
+  const { error } = await efSupabase.from("ideas")
     .delete()
-    .eq("id",id)
-    .eq("profile_id",currentUser.id);
+    .eq("id", id)
+    .eq("profile_id", currentUser.id);
 
-  if(error){
-    toast("Idea could not be deleted: "+error.message);
+  if (error) {
+    toast("Idea could not be deleted: " + error.message);
     return;
   }
-
   toast("Idea deleted");
   await loadCommunityData();
 }
 
-function resetStartupForm(){
-  editingStartupId=null;
-
-  document.getElementById("startupTitle").value="";
-  document.getElementById("startupDescription").value="";
-
-  document.querySelector('#startupModal .modal-head b').textContent="Share startup news";
-  document.querySelector('#startupModal [data-action="submit-startup"]').textContent="Post news";
+function resetStartupForm() {
+  editingStartupId = null;
+  document.getElementById("startupTitle").value = "";
+  document.getElementById("startupDescription").value = "";
+  document.querySelector("#startupModal .modal-head b").textContent = "Share startup news";
+  document.querySelector('#startupModal [data-action="submit-startup"]').textContent = "Post news";
 }
 
-function openEditStartup(id){
-  const s=dbStartups.find(x=>String(x.id)===String(id));
-
-  if(!s){
+function openEditStartup(id) {
+  const s = dbStartups.find(x => String(x.id) === String(id));
+  if (!s) {
     toast("Post not found");
     return;
   }
 
-  editingStartupId=s.id;
-
-  document.getElementById("startupTitle").value=s.title||"";
-  document.getElementById("startupDescription").value=s.text||"";
-
-  document.querySelector('#startupModal .modal-head b').textContent="Edit your post";
-  document.querySelector('#startupModal [data-action="submit-startup"]').textContent="Save changes";
+  editingStartupId = s.id;
+  document.getElementById("startupTitle").value = s.title || "";
+  document.getElementById("startupDescription").value = s.text || "";
+  document.querySelector("#startupModal .modal-head b").textContent = "Edit your post";
+  document.querySelector('#startupModal [data-action="submit-startup"]').textContent = "Save changes";
   document.getElementById("startupModal").classList.add("show");
 }
 
-async function submitStartup(){
-  if(!requireSupabase())return;
-
-  if(!currentUser){
+async function submitStartup() {
+  if (!requireSupabase()) return;
+  if (!currentUser) {
     toast("Please sign in to post startup news");
     openLogin();
     return;
   }
 
-  const title=document.getElementById("startupTitle").value.trim();
-  const description=document.getElementById("startupDescription").value.trim();
-
-  if(!title){
+  const title = document.getElementById("startupTitle").value.trim();
+  const description = document.getElementById("startupDescription").value.trim();
+  if (!title) {
     toast("Please enter a title");
     return;
   }
 
   let error;
-
-  if(editingStartupId){
-    ({error}=await efSupabase.from("startup_news").update({
-      title,
-      description
-    }).eq("id",editingStartupId).eq("profile_id",currentUser.id));
-  }else{
-    ({error}=await efSupabase.from("startup_news").insert({
-      profile_id:currentUser.id,
-      title,
-      description
+  if (editingStartupId) {
+    ({ error } = await efSupabase.from("startup_news").update({
+      title, description
+    }).eq("id", editingStartupId).eq("profile_id", currentUser.id));
+  } else {
+    ({ error } = await efSupabase.from("startup_news").insert({
+      profile_id: currentUser.id, title, description
     }));
   }
 
-  if(error){
-    toast((editingStartupId?"Post could not be updated: ":"Post could not be published: ")+error.message);
+  if (error) {
+    toast((editingStartupId ? "Post could not be updated: " : "Post could not be published: ") + error.message);
     return;
   }
 
-  const wasEdit=!!editingStartupId;
-
+  const wasEdit = !!editingStartupId;
   resetStartupForm();
   closeModal("startupModal");
-
-  toast(wasEdit?"Post updated":"Posted");
-
+  toast(wasEdit ? "Post updated" : "Posted");
   await loadCommunityData();
 }
 
-async function deleteStartup(id){
-  if(!requireSupabase()||!currentUser)return;
+async function deleteStartup(id) {
+  if (!requireSupabase() || !currentUser) return;
+  if (!confirm("Delete this post? This cannot be undone.")) return;
 
-  if(!confirm("Delete this post? This cannot be undone."))return;
-
-  const {error}=await efSupabase.from("startup_news")
+  const { error } = await efSupabase.from("startup_news")
     .delete()
-    .eq("id",id)
-    .eq("profile_id",currentUser.id);
+    .eq("id", id)
+    .eq("profile_id", currentUser.id);
 
-  if(error){
-    toast("Post could not be deleted: "+error.message);
+  if (error) {
+    toast("Post could not be deleted: " + error.message);
     return;
   }
-
   toast("Post deleted");
   await loadCommunityData();
 }
 
-function resetToolForm(){
-  editingToolId=null;
-
-  document.getElementById("toolName").value="";
-  document.getElementById("toolCategory").value="Productivity";
-  document.getElementById("toolDescription").value="";
-  document.getElementById("toolUrl").value="";
-
-  document.querySelector('#toolModal .modal-head b').textContent="Share a tool";
-  document.querySelector('#toolModal [data-action="submit-tool"]').textContent="Post tool";
+function resetToolForm() {
+  editingToolId = null;
+  document.getElementById("toolName").value = "";
+  document.getElementById("toolCategory").value = "Productivity";
+  document.getElementById("toolDescription").value = "";
+  document.getElementById("toolUrl").value = "";
+  document.querySelector("#toolModal .modal-head b").textContent = "Share a tool";
+  document.querySelector('#toolModal [data-action="submit-tool"]').textContent = "Post tool";
 }
 
-function openEditTool(id){
-  const t=dbTools.find(x=>String(x.id)===String(id));
-
-  if(!t){
+function openEditTool(id) {
+  const t = dbTools.find(x => String(x.id) === String(id));
+  if (!t) {
     toast("Tool not found");
     return;
   }
 
-  editingToolId=t.id;
-
-  document.getElementById("toolName").value=t.name||"";
-  document.getElementById("toolCategory").value=t.category||"Productivity";
-  document.getElementById("toolDescription").value=t.text||"";
-  document.getElementById("toolUrl").value=t.url||"";
-
-  document.querySelector('#toolModal .modal-head b').textContent="Edit your tool";
-  document.querySelector('#toolModal [data-action="submit-tool"]').textContent="Save changes";
+  editingToolId = t.id;
+  document.getElementById("toolName").value = t.name || "";
+  document.getElementById("toolCategory").value = t.category || "Productivity";
+  document.getElementById("toolDescription").value = t.text || "";
+  document.getElementById("toolUrl").value = t.url || "";
+  document.querySelector("#toolModal .modal-head b").textContent = "Edit your tool";
+  document.querySelector('#toolModal [data-action="submit-tool"]').textContent = "Save changes";
   document.getElementById("toolModal").classList.add("show");
 }
 
-async function submitTool(){
-  if(!requireSupabase())return;
-
-  if(!currentUser){
+async function submitTool() {
+  if (!requireSupabase()) return;
+  if (!currentUser) {
     toast("Please sign in to share a tool");
     openLogin();
     return;
   }
 
-  const name=document.getElementById("toolName").value.trim();
-  const category=document.getElementById("toolCategory").value;
-  const description=document.getElementById("toolDescription").value.trim();
-  const url=normalizeUrl(document.getElementById("toolUrl").value.trim());
+  const name = document.getElementById("toolName").value.trim();
+  const category = document.getElementById("toolCategory").value;
+  const description = document.getElementById("toolDescription").value.trim();
+  const url = normalizeUrl(document.getElementById("toolUrl").value.trim());
 
-  if(!name){
+  if (!name) {
     toast("Please enter a tool name");
     return;
   }
 
   let error;
-
-  if(editingToolId){
-    ({error}=await efSupabase.from("tools").update({
-      name,
-      category,
-      description,
-      url
-    }).eq("id",editingToolId).eq("profile_id",currentUser.id));
-  }else{
-    ({error}=await efSupabase.from("tools").insert({
-      profile_id:currentUser.id,
-      name,
-      category,
-      description,
-      url
+  if (editingToolId) {
+    ({ error } = await efSupabase.from("tools").update({
+      name, category, description, url
+    }).eq("id", editingToolId).eq("profile_id", currentUser.id));
+  } else {
+    ({ error } = await efSupabase.from("tools").insert({
+      profile_id: currentUser.id, name, category, description, url
     }));
   }
 
-  if(error){
-    toast((editingToolId?"Tool could not be updated: ":"Tool could not be posted: ")+error.message);
+  if (error) {
+    toast((editingToolId ? "Tool could not be updated: " : "Tool could not be posted: ") + error.message);
     return;
   }
 
-  const wasEdit=!!editingToolId;
-
+  const wasEdit = !!editingToolId;
   resetToolForm();
   closeModal("toolModal");
-
-  toast(wasEdit?"Tool updated":"Tool posted");
-
+  toast(wasEdit ? "Tool updated" : "Tool posted");
   await loadCommunityData();
 }
 
-async function deleteTool(id){
-  if(!requireSupabase()||!currentUser)return;
+async function deleteTool(id) {
+  if (!requireSupabase() || !currentUser) return;
+  if (!confirm("Delete this tool? This cannot be undone.")) return;
 
-  if(!confirm("Delete this tool? This cannot be undone."))return;
-
-  const {error}=await efSupabase.from("tools")
+  const { error } = await efSupabase.from("tools")
     .delete()
-    .eq("id",id)
-    .eq("profile_id",currentUser.id);
+    .eq("id", id)
+    .eq("profile_id", currentUser.id);
 
-  if(error){
-    toast("Tool could not be deleted: "+error.message);
+  if (error) {
+    toast("Tool could not be deleted: " + error.message);
     return;
   }
-
   toast("Tool deleted");
   await loadCommunityData();
 }
 
 // ---- Likes ----
 
-async function toggleLike(type,id){
-  if(!requireSupabase())return;
-
-  if(!currentUser){
+async function toggleLike(type, id) {
+  if (!requireSupabase()) return;
+  if (!currentUser) {
     toast("Please sign in to like posts");
     openLogin();
     return;
   }
 
-  const {data:existing}=await efSupabase.from("likes")
+  const { data: existing } = await efSupabase.from("likes")
     .select("id")
-    .eq("post_type",type)
-    .eq("post_id",id)
-    .eq("profile_id",currentUser.id)
+    .eq("post_type", type)
+    .eq("post_id", id)
+    .eq("profile_id", currentUser.id)
     .maybeSingle();
 
-  if(existing){
-    await efSupabase.from("likes").delete().eq("id",existing.id);
-  }else{
-    const {error}=await efSupabase.from("likes").insert({
-      post_type:type,
-      post_id:id,
-      profile_id:currentUser.id
+  if (existing) {
+    await efSupabase.from("likes").delete().eq("id", existing.id);
+  } else {
+    const { error } = await efSupabase.from("likes").insert({
+      post_type: type,
+      post_id: id,
+      profile_id: currentUser.id
     });
 
-    if(!error){
-      const owner=findPostOwner(type,id);
-
-      if(owner&&owner!==currentUser.id){
+    if (!error) {
+      const owner = findPostOwner(type, id);
+      if (owner && owner !== currentUser.id) {
         await efSupabase.from("notifications").insert({
-          recipient_id:owner,
-          actor_id:currentUser.id,
-          type:"like",
-          post_type:type,
-          post_id:id,
-          preview:null
+          recipient_id: owner,
+          actor_id: currentUser.id,
+          type: "like",
+          post_type: type,
+          post_id: id,
+          preview: null
         });
       }
     }
   }
-
   await loadCommunityData();
 }
 
 // ---- Comments ----
 
-async function toggleComments(type,id,btn){
-  const wrap=document.getElementById(`comments-${type}-${id}`);
+async function toggleComments(type, id, btn) {
+  const wrap = document.getElementById(`comments-${type}-${id}`);
+  if (!wrap) return;
 
-  if(!wrap)return;
-
-  if(wrap.style.display==="none"){
-    wrap.style.display="";
-    await loadComments(type,id,wrap);
-  }else{
-    wrap.style.display="none";
+  if (wrap.style.display === "none") {
+    wrap.style.display = "";
+    await loadComments(type, id, wrap);
+  } else {
+    wrap.style.display = "none";
   }
 }
 
-async function loadComments(type,id,wrap){
-  if(!requireSupabase())return;
+async function loadComments(type, id, wrap) {
+  if (!requireSupabase()) return;
+  wrap.innerHTML = `<div class="profile-empty">Loading comments…</div>`;
 
-  wrap.innerHTML=`<div class="profile-empty">Loading comments…</div>`;
-
-  const {data,error}=await efSupabase.from("comments")
+  const { data, error } = await efSupabase.from("comments")
     .select("*, profiles(name)")
-    .eq("post_type",type)
-    .eq("post_id",id)
-    .order("created_at",{ascending:true});
+    .eq("post_type", type)
+    .eq("post_id", id)
+    .order("created_at", { ascending: true });
 
-  if(error){
-    wrap.innerHTML=`<div class="profile-empty">Could not load comments.</div>`;
+  if (error) {
+    wrap.innerHTML = `<div class="profile-empty">Could not load comments.</div>`;
     return;
   }
 
-  const list=(data||[]).map(c=>{
-    const isOwn=currentUser&&c.profile_id===currentUser.id;
+  const list = (data || []).map(c => {
+    const isOwn = currentUser && c.profile_id === currentUser.id;
+    return `<div class="comment-item"><strong>${escapeHtml(c.profiles?.name || "Community member")}</strong><p>${escapeHtml(c.text || "")}</p>${isOwn ? `<button class="text-link" data-action="delete-comment" data-comment-id="${escapeHtml(c.id)}" data-post-type="${type}" data-post-id="${id}" style="color:#b3413c;font-size:10px">Delete</button>` : ""}</div>`;
+  }).join("") || `<div class="profile-empty">No comments yet.</div>`;
 
-    return `<div class="comment-item"><strong>${escapeHtml(c.profiles?.name||"Community member")}</strong><p>${escapeHtml(c.text||"")}</p>${isOwn?`<button class="text-link" data-action="delete-comment" data-comment-id="${escapeHtml(c.id)}" data-post-type="${type}" data-post-id="${id}" style="color:#b3413c;font-size:10px">Delete</button>`:""}</div>`;
-  }).join("")||`<div class="profile-empty">No comments yet.</div>`;
+  const inputRow = currentUser
+    ? `<div class="comment-input-row"><input class="comment-input" placeholder="Write a comment..."><button class="btn small" data-action="submit-comment" data-post-type="${type}" data-post-id="${id}">Post</button></div>`
+    : `<div class="profile-empty">Sign in to comment.</div>`;
 
-  const inputRow=currentUser
-    ?`<div class="comment-input-row"><input class="comment-input" placeholder="Write a comment..."><button class="btn small" data-action="submit-comment" data-post-type="${type}" data-post-id="${id}">Post</button></div>`
-    :`<div class="profile-empty">Sign in to comment.</div>`;
-
-  wrap.innerHTML=list+inputRow;
+  wrap.innerHTML = list + inputRow;
 }
 
-async function submitComment(type,id,wrap){
-  if(!requireSupabase())return;
-
-  if(!currentUser){
+async function submitComment(type, id, wrap) {
+  if (!requireSupabase()) return;
+  if (!currentUser) {
     toast("Please sign in to comment");
     openLogin();
     return;
   }
 
-  const input=wrap.querySelector(".comment-input");
-  const text=input.value.trim();
+  const input = wrap.querySelector(".comment-input");
+  const text = input.value.trim();
+  if (!text) return;
 
-  if(!text)return;
-
-  const {error}=await efSupabase.from("comments").insert({
-    post_type:type,
-    post_id:id,
-    profile_id:currentUser.id,
+  const { error } = await efSupabase.from("comments").insert({
+    post_type: type,
+    post_id: id,
+    profile_id: currentUser.id,
     text
   });
 
-  if(error){
-    toast("Comment could not be posted: "+error.message);
+  if (error) {
+    toast("Comment could not be posted: " + error.message);
     return;
   }
 
-  const owner=findPostOwner(type,id);
-
-  if(owner&&owner!==currentUser.id){
+  const owner = findPostOwner(type, id);
+  if (owner && owner !== currentUser.id) {
     await efSupabase.from("notifications").insert({
-      recipient_id:owner,
-      actor_id:currentUser.id,
-      type:"comment",
-      post_type:type,
-      post_id:id,
-      preview:text.slice(0,80)
+      recipient_id: owner,
+      actor_id: currentUser.id,
+      type: "comment",
+      post_type: type,
+      post_id: id,
+      preview: text.slice(0, 80)
     });
   }
 
-  await loadComments(type,id,wrap);
+  await loadComments(type, id, wrap);
 }
 
-async function deleteComment(commentId,type,id,wrap){
-  if(!requireSupabase()||!currentUser)return;
-
-  const {error}=await efSupabase.from("comments")
+async function deleteComment(commentId, type, id, wrap) {
+  if (!requireSupabase() || !currentUser) return;
+  const { error } = await efSupabase.from("comments")
     .delete()
-    .eq("id",commentId)
-    .eq("profile_id",currentUser.id);
+    .eq("id", commentId)
+    .eq("profile_id", currentUser.id);
 
-  if(error){
-    toast("Comment could not be deleted: "+error.message);
+  if (error) {
+    toast("Comment could not be deleted: " + error.message);
     return;
   }
-
-  await loadComments(type,id,wrap);
+  await loadComments(type, id, wrap);
 }
 
 // ---- Notifications ----
 
-async function openNotifications(){
-  if(!requireSupabase())return;
-
-  if(!currentUser){
+async function openNotifications() {
+  if (!requireSupabase()) return;
+  if (!currentUser) {
     toast("Please sign in to view notifications");
     openLogin();
     return;
   }
 
-  const {data,error}=await efSupabase.from("notifications")
+  const { data, error } = await efSupabase.from("notifications")
     .select("*")
-    .eq("recipient_id",currentUser.id)
-    .order("created_at",{ascending:false})
+    .eq("recipient_id", currentUser.id)
+    .order("created_at", { ascending: false })
     .limit(50);
 
-  if(error){
+  if (error) {
     toast("Could not load notifications");
     return;
   }
 
-  const rows=data||[];
-  const actorIds=[...new Set(rows.map(r=>r.actor_id).filter(Boolean))];
+  const rows = data || [];
+  const actorIds = [...new Set(rows.map(r => r.actor_id).filter(Boolean))];
+  let namesById = {};
 
-  let namesById={};
-
-  if(actorIds.length){
-    const {data:actors}=await efSupabase.from("profiles")
+  if (actorIds.length) {
+    const { data: actors } = await efSupabase.from("profiles")
       .select("id,name")
-      .in("id",actorIds);
-
-    (actors||[]).forEach(a=>namesById[a.id]=a.name);
+      .in("id", actorIds);
+    (actors || []).forEach(a => namesById[a.id] = a.name);
   }
 
-  const list=document.getElementById("notificationsList");
-
-  list.innerHTML=rows.length
-    ?rows.map(r=>{
-      const name=namesById[r.actor_id]||"Someone";
-      const verb=r.type==="like"?"liked":"commented on";
-      const postLabel=r.post_type?` your ${escapeHtml(r.post_type)}`:"";
-      const preview=r.preview?`: "${escapeHtml(r.preview)}"`:"";
-
-      return `<div class="notification-item ${r.read?"":"unread"}"><strong>${escapeHtml(name)}</strong> ${verb}${postLabel}${preview}<div class="notif-time">${new Date(r.created_at).toLocaleDateString()}</div></div>`;
-    }).join("")
-    :`<div class="profile-empty">No notifications yet.</div>`;
+  const list = document.getElementById("notificationsList");
+  list.innerHTML = rows.length
+    ? rows.map(r => {
+        const name = namesById[r.actor_id] || "Someone";
+        const verb = r.type === "like" ? "liked" : "commented on";
+        const postLabel = r.post_type ? ` your ${escapeHtml(r.post_type)}` : "";
+        const preview = r.preview ? `: "${escapeHtml(r.preview)}"` : "";
+        return `<div class="notification-item ${r.read ? "" : "unread"}"><strong>${escapeHtml(name)}</strong> ${verb}${postLabel}${preview}<div class="notif-time">${new Date(r.created_at).toLocaleDateString()}</div></div>`;
+      }).join("")
+    : `<div class="profile-empty">No notifications yet.</div>`;
 
   document.getElementById("notificationsModal").classList.add("show");
 
-  const unreadIds=rows.filter(r=>!r.read).map(r=>r.id);
-
-  if(unreadIds.length){
-    await efSupabase.from("notifications")
-      .update({read:true})
-      .in("id",unreadIds);
-
-    const badge=document.getElementById("notifBadge");
-    if(badge)badge.style.display="none";
+  const unreadIds = rows.filter(r => !r.read).map(r => r.id);
+  if (unreadIds.length) {
+    await efSupabase.from("notifications").update({ read: true }).in("id", unreadIds);
+    const badge = document.getElementById("notifBadge");
+    if (badge) badge.style.display = "none";
   }
 }
