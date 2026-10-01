@@ -138,6 +138,7 @@
       if(navigator.onLine){
 
         hideOfflineScreen();
+
         hideLoadingScreen();
 
       }else{
@@ -348,6 +349,12 @@ document.addEventListener("click", async (event)=>{
 
     else if(action==="view-profile")
       await viewProfile(
+        el.dataset.profileId || ""
+      );
+
+
+    else if(action==="toggle-follow")
+      await toggleFollow(
         el.dataset.profileId || ""
       );
 
