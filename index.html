@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -483,6 +484,11 @@
       </button>
     </div>
    </div>
+
+   <!-- Follow button -->
+   <div class="follow-action" id="followActionWrap" style="display:none">
+     <button class="btn primary" id="followBtn" data-action="toggle-follow">Follow</button>
+   </div>
   </div>
 
   <div class="profile-stats-row">
@@ -493,6 +499,14 @@
    <div class="stat-pro">
      <span class="stat-num" id="statJoined">—</span>
      <span class="stat-label">Joined</span>
+   </div>
+   <div class="stat-pro">
+     <span class="stat-num" id="statFollowers">0</span>
+     <span class="stat-label">Followers</span>
+   </div>
+   <div class="stat-pro">
+     <span class="stat-num" id="statFollowing">0</span>
+     <span class="stat-label">Following</span>
    </div>
   </div>
  </div>
@@ -795,7 +809,7 @@
  </div>
 </div>
 
-<!-- NEW: CREATE POST MODAL -->
+<!-- CREATE POST MODAL -->
 <div class="modal" id="postModal">
  <div class="modal-box">
   <div class="modal-head">
