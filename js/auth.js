@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://npsavcypmxmluoivcufg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RqGwY3QOP-y36XRgx-cKGw_7zvxbf2D";
 let efSupabase = null;
@@ -594,6 +593,81 @@ async function computeAutoVerified(profileId) {
   }
 }
 
+// ---- Follow system ----
+
+async function getFollowInfo(profileId) {
+  if (!requireSupabase() || !profileId) {
+    return { followers: 0, following: 0, isFollowing: false };
+  }
+
+  const [followersRes, followingRes, meRes] = await Promise.all([
+    efSupabase.from("follows")
+      .select("follower_id", { count: "exact", head: true })
+      .eq("following_id", profileId),
+    efSupabase.from("follows")
+      .select("following_id", { count: "exact", head: true })
+      .eq("follower_id", profileId),
+    currentUser
+      ? efSupabase.from("follows")
+          .select("follower_id")
+          .eq("follower_id", currentUser.id)
+          .eq("following_id", profileId)
+          .maybeSingle()
+      : Promise.resolve({ data: null })
+  ]);
+
+  return {
+    followers: followersRes.count || 0,
+    following: followingRes.count || 0,
+    isFollowing: !!meRes.data
+  };
+}
+
+async function toggleFollow(profileId) {
+  if (!requireSupabase()) return;
+
+  if (!currentUser) {
+    toast("Please sign in to follow");
+    openLogin();
+    return;
+  }
+
+  if (profileId === currentUser.id) {
+    toast("You can't follow yourself");
+    return;
+  }
+
+  const { data: existing } = await efSupabase.from("follows")
+    .select("follower_id")
+    .eq("follower_id", currentUser.id)
+    .eq("following_id", profileId)
+    .maybeSingle();
+
+  if (existing) {
+    const { error } = await efSupabase.from("follows")
+      .delete()
+      .eq("follower_id", currentUser.id)
+      .eq("following_id", profileId);
+
+    if (error) {
+      toast("Could not unfollow: " + error.message);
+      return;
+    }
+  } else {
+    const { error } = await efSupabase.from("follows").insert({
+      follower_id: currentUser.id,
+      following_id: profileId
+    });
+
+    if (error) {
+      toast("Could not follow: " + error.message);
+      return;
+    }
+  }
+
+  await viewProfile(profileId);
+}
+
 function projectItemPro(p) {
   const tags = (p.tags || "").split(",").map(t => t.trim()).filter(Boolean);
   const status = p.status || "Building";
@@ -643,6 +717,26 @@ function renderProfile(p, isOwn = true) {
     ? new Date(p.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })
     : "—";
 
+  // Follow statistics and action button
+  const followersEl = document.getElementById("statFollowers");
+  const followingEl = document.getElementById("statFollowing");
+  if (followersEl) followersEl.textContent = p.followers_count || 0;
+  if (followingEl) followingEl.textContent = p.following_count || 0;
+
+  const followWrap = document.getElementById("followActionWrap");
+  if (followWrap) {
+    if (isOwn) {
+      followWrap.style.display = "none";
+    } else {
+      followWrap.style.display = "";
+      const btn = document.getElementById("followBtn");
+      if (btn) {
+        btn.textContent = p.is_following ? "Following" : "Follow";
+        btn.dataset.profileId = p.id || "";
+      }
+    }
+  }
+
   document.getElementById("profileProjects").innerHTML = projects.length
     ? projects.map(projectItemPro).join("")
     : `<div class="profile-empty">Add projects you have built or are building.</div>`;
@@ -665,7 +759,12 @@ function renderProfile(p, isOwn = true) {
 
 async function viewProfile(id) {
   if (!requireSupabase() || !id) return;
-  const { data, error } = await efSupabase.from("profiles").select("*").eq("id", id).maybeSingle();
+
+  const { data, error } = await efSupabase.from("profiles")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
   if (error || !data) {
     toast("Profile could not be loaded");
     return;
@@ -677,13 +776,27 @@ async function viewProfile(id) {
     .order("created_at", { ascending: true });
 
   const autoVerified = await computeAutoVerified(id);
-  renderProfile({ ...data, verified: data.verified || autoVerified, projects: projects || [] }, false);
+  const followInfo = await getFollowInfo(id);
+
+  renderProfile({
+    ...data,
+    verified: data.verified || autoVerified,
+    projects: projects || [],
+    followers_count: followInfo.followers,
+    following_count: followInfo.following,
+    is_following: followInfo.isFollowing
+  }, false);
+
   showPage("profile");
 }
 
 async function loadCurrentProfile() {
   if (!requireSupabase() || !currentUser) return false;
-  const { data, error } = await efSupabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
+
+  const { data, error } = await efSupabase.from("profiles")
+    .select("*")
+    .eq("id", currentUser.id)
+    .maybeSingle();
 
   if (error) {
     console.error("Current profile load failed", error);
@@ -695,8 +808,11 @@ async function loadCurrentProfile() {
     .eq("recipient_id", currentUser.id)
     .eq("read", false);
 
+  const followInfo = await getFollowInfo(currentUser.id);
+
   if (!data) {
     renderProfile({
+      id: currentUser.id,
       name: currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Your Founder Profile",
       tagline: "",
       bio: "",
@@ -706,7 +822,10 @@ async function loadCurrentProfile() {
       projects: [],
       created_at: null,
       verified: false,
-      unread_notifications: unreadCount || 0
+      unread_notifications: unreadCount || 0,
+      followers_count: followInfo.followers,
+      following_count: followInfo.following,
+      is_following: false
     }, true);
     return false;
   }
@@ -717,12 +836,17 @@ async function loadCurrentProfile() {
     .order("created_at", { ascending: true });
 
   const autoVerified = await computeAutoVerified(currentUser.id);
+
   renderProfile({
     ...data,
     verified: data.verified || autoVerified,
     unread_notifications: unreadCount || 0,
-    projects: projects || []
+    projects: projects || [],
+    followers_count: followInfo.followers,
+    following_count: followInfo.following,
+    is_following: false
   }, true);
+
   return true;
 }
 
@@ -741,7 +865,10 @@ async function handleAuthState(user) {
       projects: [],
       created_at: null,
       verified: false,
-      unread_notifications: 0
+      unread_notifications: 0,
+      followers_count: 0,
+      following_count: 0,
+      is_following: false
     }, true);
     return;
   }
