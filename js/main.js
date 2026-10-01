@@ -541,6 +541,48 @@ document.addEventListener("click", async (event)=>{
       await deleteTool(el.dataset.toolId);
 
 
+    else if(action==="openPost"){
+
+      if(!currentUser){
+
+        toast("Please sign in to post");
+
+        openLogin();
+
+        return;
+
+      }
+
+      resetPostForm();
+
+      document
+        .getElementById("postModal")
+        .classList.add("show");
+
+    }
+
+
+    else if(action==="close-post"){
+
+      closeModal("postModal");
+
+      resetPostForm();
+
+    }
+
+
+    else if(action==="submit-post")
+      await submitPost();
+
+
+    else if(action==="edit-post")
+      openEditPost(el.dataset.postId);
+
+
+    else if(action==="delete-post")
+      await deletePost(el.dataset.postId);
+
+
     else if(action==="toggle-comments")
       await toggleComments(
         el.dataset.postType,
@@ -652,6 +694,13 @@ document.addEventListener("change",event=>{
   if(event.target.id==="launchImageInput"){
 
     previewLaunchPhoto(event);
+
+  }
+
+
+  if(event.target.id==="postImageInput"){
+
+    previewPostPhoto(event);
 
   }
 
