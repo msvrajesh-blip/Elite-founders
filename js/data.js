@@ -28,11 +28,13 @@ const promos=[
 ];
 
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
+
 function normalizeUrl(u){
   const v=String(u||"").trim();
   if(!v)return "";
   return /^https?:\/\//i.test(v) ? v : "https://"+v;
 }
+
 function byLine(x, prefix){
   const name=escapeHtml(x.person||"Community member");
   if(x.profile_id){
@@ -40,6 +42,17 @@ function byLine(x, prefix){
   }
   return `<span>${escapeHtml(prefix)} ${name}</span>`;
 }
+
+function postHeader(x){
+  const name=escapeHtml(x.person||"Community member");
+  const initials=name.split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+  const avatar=x.avatar_url?`<img src="${escapeHtml(x.avatar_url)}" alt="">`:initials;
+  const nameEl=x.profile_id
+    ? `<button class="text-link post-name-btn" data-action="view-profile" data-profile-id="${escapeHtml(x.profile_id)}">${name}</button>`
+    : `<span class="post-name-btn">${name}</span>`;
+  return `<div class="post-header"><div class="post-avatar">${avatar}</div>${nameEl}</div>`;
+}
+
 function engagementBlock(type,id,likeCount,likedByMe){
   if(!id)return "";
   const heart = likedByMe ? "❤" : "🤍";
@@ -80,4 +93,11 @@ function launchCard(x){
 }
 
 function personCard(x){const name=x.name||"Founder";const initials=name.split(/\s+/).map(v=>v[0]).join("").slice(0,2).toUpperCase();const avatar=x.avatar_url?`<img src="${escapeHtml(x.avatar_url)}" alt="">`:escapeHtml(initials);return `<article class="card"><div class="people-card"><div class="avatar">${avatar}</div><div><h3>${escapeHtml(name)}</h3><div class="handle">${x.handle?escapeHtml(x.handle):"EliteFounders member"}</div><div class="role">${escapeHtml(x.offer||x.role||"Builder")}</div><div class="skills"><span class="skill">${escapeHtml(x.looking_for||x.skills||"Open to building")}</span></div></div></div><div class="rule"></div><button class="text-link" data-action="view-profile" data-profile-id="${escapeHtml(x.id||"")}">View profile →</button></article>`}
+
 function promoCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.name||"")}</h3><p>${escapeHtml(x.text||"")}</p><div class="meta"><span>Featured</span></div></article>`}
+
+function postCard(x){
+  const isOwn = typeof currentUser!=="undefined" && currentUser && x.profile_id && x.profile_id===currentUser.id;
+  const ownControls = isOwn ? `<div class="meta" style="margin-top:10px;gap:10px"><button class="text-link" data-action="edit-post" data-post-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-post" data-post-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div>` : "";
+  return `<article class="card post-card">${postHeader(x)}<div class="post-image"><img src="${escapeHtml(x.image_url)}" alt=""></div>${x.caption?`<p class="post-caption">${escapeHtml(x.caption)}</p>`:""}${engagementBlock("post",x.id,x.like_count,x.liked_by_me)}${ownControls}</article>`
+}
