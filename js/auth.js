@@ -734,6 +734,8 @@ function renderProfile(p, isOwn = true) {
         btn.textContent = p.is_following ? "Following" : "Follow";
         btn.dataset.profileId = p.id || "";
       }
+      const msgBtn = document.getElementById("messageBtn");
+      if (msgBtn) msgBtn.dataset.profileId = p.id || "";
     }
   }
 
@@ -1650,4 +1652,152 @@ async function openNotifications() {
     const badge = document.getElementById("notifBadge");
     if (badge) badge.style.display = "none";
   }
+}
+
+// ---- Direct Messaging / Chat ----
+
+let currentConversationId = null;
+let messagesChannel = null;
+
+async function getOrCreateConversation(otherId) {
+  if (!currentUser) return null;
+  const a = currentUser.id < otherId ? currentUser.id : otherId;
+  const b = currentUser.id < otherId ? otherId : currentUser.id;
+  let { data: conv } = await efSupabase.from("conversations").select("id").eq("user_a", a).eq("user_b", b).maybeSingle();
+  if (!conv) {
+    const { data: newConv, error } = await efSupabase.from("conversations").insert({ user_a: a, user_b: b }).select("id").single();
+    if (error) {
+      toast("Could not start conversation: " + error.message);
+      return null;
+    }
+    conv = newConv;
+  }
+  return conv.id;
+}
+
+async function openChat(otherId) {
+  if (!requireSupabase()) return;
+  if (!currentUser) {
+    toast("Please sign in to message");
+    openLogin();
+    return;
+  }
+  if (otherId === currentUser.id) {
+    toast("You can't message yourself");
+    return;
+  }
+  const convId = await getOrCreateConversation(otherId);
+  if (!convId) return;
+  currentConversationId = convId;
+  const { data: otherProfile } = await efSupabase.from("profiles").select("name,avatar_url").eq("id", otherId).maybeSingle();
+  document.getElementById("chatPersonName").textContent = otherProfile?.name || "Chat";
+  document.getElementById("chatPhotoDisplay").innerHTML = otherProfile?.avatar_url
+    ? `<img src="${escapeHtml(otherProfile.avatar_url)}" alt="">`
+    : escapeHtml((otherProfile?.name || "?").slice(0, 1).toUpperCase());
+  const { data: myProfile } = await efSupabase.from("profiles").select("show_seen_status").eq("id", currentUser.id).maybeSingle();
+  document.getElementById("seenToggle").checked = myProfile?.show_seen_status !== false;
+  document.getElementById("chatOtherId").value = otherId;
+  await loadMessages(convId, otherId);
+  document.getElementById("chatModal").classList.add("show");
+  subscribeToMessages(convId, otherId);
+}
+
+async function loadMessages(convId, otherId) {
+  const { data, error } = await efSupabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: true });
+  if (error) {
+    document.getElementById("chatMessages").innerHTML = `<div class="profile-empty">Could not load messages.</div>`;
+    return;
+  }
+  renderMessages(data || []);
+  const unseenIds = (data || []).filter(m => m.sender_id === otherId && !m.seen).map(m => m.id);
+  if (unseenIds.length) await efSupabase.from("messages").update({ seen: true }).in("id", unseenIds);
+}
+
+function renderMessages(messages) {
+  const wrap = document.getElementById("chatMessages");
+  wrap.innerHTML = messages.map(m => {
+    const mine = m.sender_id === currentUser.id;
+    const seenTag = mine && m.seen ? `<span class="msg-seen">Seen</span>` : "";
+    return `<div class="msg-row ${mine ? "msg-mine" : "msg-theirs"}"><div class="msg-bubble">${escapeHtml(m.text)}</div>${seenTag}</div>`;
+  }).join("") || `<div class="profile-empty">Say hello 👋</div>`;
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function subscribeToMessages(convId, otherId) {
+  if (messagesChannel) {
+    efSupabase.removeChannel(messagesChannel);
+    messagesChannel = null;
+  }
+  messagesChannel = efSupabase.channel("messages-" + convId)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${convId}` }, async (payload) => {
+      if (currentConversationId !== convId) return;
+      const { data } = await efSupabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: true });
+      renderMessages(data || []);
+      if (payload.new.sender_id === otherId) await efSupabase.from("messages").update({ seen: true }).eq("id", payload.new.id);
+    })
+    .subscribe();
+}
+
+async function sendMessage() {
+  if (!requireSupabase() || !currentConversationId || !currentUser) return;
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  const { error } = await efSupabase.from("messages").insert({ conversation_id: currentConversationId, sender_id: currentUser.id, text });
+  if (error) {
+    toast("Message could not be sent: " + error.message);
+    return;
+  }
+  const otherId = document.getElementById("chatOtherId").value;
+  await loadMessages(currentConversationId, otherId);
+}
+
+function closeChat() {
+  closeModal("chatModal");
+  if (messagesChannel) {
+    efSupabase.removeChannel(messagesChannel);
+    messagesChannel = null;
+  }
+  currentConversationId = null;
+}
+
+async function toggleSeenStatus() {
+  if (!requireSupabase() || !currentUser) return;
+  const checked = document.getElementById("seenToggle").checked;
+  const { error } = await efSupabase.from("profiles").update({ show_seen_status: checked }).eq("id", currentUser.id);
+  if (error) {
+    toast("Could not update setting: " + error.message);
+    return;
+  }
+  toast(checked ? "Seen status is now visible to others" : "Seen status is now hidden");
+}
+
+async function openInbox() {
+  if (!requireSupabase()) return;
+  if (!currentUser) {
+    toast("Please sign in to view messages");
+    openLogin();
+    return;
+  }
+  const { data, error } = await efSupabase.from("conversations").select("*").or(`user_a.eq.${currentUser.id},user_b.eq.${currentUser.id}`).order("created_at", { ascending: false });
+  if (error) {
+    toast("Could not load conversations");
+    return;
+  }
+  const convs = data || [];
+  const otherIds = convs.map(c => c.user_a === currentUser.id ? c.user_b : c.user_a);
+  let namesById = {};
+  if (otherIds.length) {
+    const { data: profilesData } = await efSupabase.from("profiles").select("id,name,avatar_url").in("id", otherIds);
+    (profilesData || []).forEach(p => namesById[p.id] = { name: p.name, avatar_url: p.avatar_url });
+  }
+  const list = document.getElementById("inboxList");
+  list.innerHTML = convs.length ? convs.map(c => {
+    const otherId = c.user_a === currentUser.id ? c.user_b : c.user_a;
+    const info = namesById[otherId] || {};
+    const avatar = info.avatar_url ? `<img src="${escapeHtml(info.avatar_url)}" alt="">` : escapeHtml((info.name || "?").slice(0, 1).toUpperCase());
+    return `<div class="inbox-item" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}"><div class="post-avatar">${avatar}</div><strong>${escapeHtml(info.name || "Community member")}</strong></div>`;
+  }).join("") : `<div class="profile-empty">No conversations yet. Message someone from their profile.</div>`;
+  document.getElementById("inboxModal").classList.add("show");
 }
