@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -476,6 +475,7 @@
       <button class="btn notif-btn" data-action="open-notifications" id="notifBtn">
         ❤<span class="notif-badge" id="notifBadge" style="display:none"></span>
       </button>
+      <button class="btn icon-btn" data-action="open-inbox" aria-label="Messages" title="Messages">💬</button>
 
       <button class="btn icon-btn edit-profile-btn" data-action="editProfile" aria-label="Edit profile" title="Edit profile">
         <svg viewBox="0 0 24 24" fill="none" stroke="#0c1526" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
@@ -488,6 +488,7 @@
    <!-- Follow button -->
    <div class="follow-action" id="followActionWrap" style="display:none">
      <button class="btn primary" id="followBtn" data-action="toggle-follow">Follow</button>
+     <button class="btn" id="messageBtn" data-action="open-chat-btn">Message</button>
    </div>
   </div>
 
@@ -966,6 +967,28 @@
   <div id="notificationsList" style="display:grid;gap:10px"></div>
  </div>
 </div>
+
+<div class="modal" id="chatModal"><div class="modal-box" style="display:flex;flex-direction:column;height:min(640px,80vh);padding:0">
+  <div class="modal-head" style="padding:18px 20px;border-bottom:1px solid var(--line);margin-bottom:0">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="post-avatar" id="chatPhotoDisplay" style="width:34px;height:34px"></div>
+      <div><b id="chatPersonName" style="font-size:15px">Chat</b>
+        <label style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);margin-top:2px">
+          <input type="checkbox" id="seenToggle" data-action="toggle-seen-status"> Show seen status
+        </label>
+      </div>
+    </div>
+    <button class="close" data-action="close-chat">×</button>
+    <input type="hidden" id="chatOtherId">
+  </div>
+  <div id="chatMessages" style="flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:8px"></div>
+  <div style="display:flex;gap:8px;padding:14px 16px;border-top:1px solid var(--line)">
+    <input id="chatInput" placeholder="Type a message..." style="flex:1;border:1px solid var(--line);border-radius:20px;padding:10px 14px;outline:none">
+    <button class="btn primary small" data-action="send-message">Send</button>
+  </div>
+</div></div>
+
+<div class="modal" id="inboxModal"><div class="modal-box"><div class="modal-head"><div><b>Messages</b></div><button class="close" data-action="close-inbox">×</button></div><div id="inboxList" style="display:grid;gap:8px"></div></div></div>
 
 <div class="toast" id="toast"></div>
 
