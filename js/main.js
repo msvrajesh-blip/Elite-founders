@@ -643,6 +643,39 @@ document.addEventListener("click", async (event)=>{
     else if(action==="close-notifications")
       closeModal("notificationsModal");
 
+
+    else if(action==="open-chat-btn")
+      await openChat(el.dataset.profileId);
+
+
+    else if(action==="close-chat")
+      closeChat();
+
+
+    else if(action==="send-message")
+      await sendMessage();
+
+
+    else if(action==="open-inbox")
+      await openInbox();
+
+
+    else if(action==="close-inbox")
+      closeModal("inboxModal");
+
+
+    else if(action==="open-chat-from-inbox"){
+
+      closeModal("inboxModal");
+
+      await openChat(el.dataset.otherId);
+
+    }
+
+
+    else if(action==="toggle-seen-status")
+      await toggleSeenStatus();
+
   }catch(err){
 
     console.error(
@@ -653,6 +686,24 @@ document.addEventListener("click", async (event)=>{
     toast(
       "Something went wrong. Please try again."
     );
+
+  }
+
+});
+
+
+
+/* =========================================================
+   KEYPRESS HANDLERS
+   ========================================================= */
+
+document.addEventListener("keypress",e=>{
+
+  if(e.target && e.target.id==="chatInput" && e.key==="Enter"){
+
+    e.preventDefault();
+
+    sendMessage();
 
   }
 
