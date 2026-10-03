@@ -625,6 +625,9 @@ async function getFollowInfo(profileId) {
 
 async function toggleFollow(profileId) {
   if (!requireSupabase()) return;
+  if (toggleFollow._busy) return;
+  toggleFollow._busy = true;
+  setTimeout(() => (toggleFollow._busy = false), 800);
 
   if (!currentUser) {
     toast("Please sign in to follow");
@@ -1468,6 +1471,10 @@ async function deleteTool(id) {
 
 async function toggleLike(type, id) {
   if (!requireSupabase()) return;
+  if (toggleLike._busy) return;
+  toggleLike._busy = true;
+  setTimeout(() => (toggleLike._busy = false), 800);
+
   if (!currentUser) {
     toast("Please sign in to like posts");
     openLogin();
