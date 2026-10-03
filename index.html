@@ -104,6 +104,8 @@
 
   <div class="header-spacer"></div>
   <button class="header-link" data-action="page-promote">For companies</button>
+  <button class="btn icon-btn notif-btn" data-action="open-notifications" id="notifBtn" aria-label="Notifications">🔔<span class="notif-badge" id="notifBadge" style="display:none"></span></button>
+  <button class="btn icon-btn" data-action="open-inbox" aria-label="Messages">💬</button>
   <button type="button" class="header-join" data-action="openLogin">Join / Login</button>
  </div>
 </header>
@@ -462,104 +464,54 @@
 </section>
 
 <section class="page" id="profile">
- <div class="page-head">
-  <div class="kicker">Your space</div>
-  <h1>Profile</h1>
-  <p>Your public founder identity — what you build, what you offer and who you want to build with.</p>
- </div>
+<div class="profile-cover" id="profileCover">
+  <label class="btn small cover-upload-btn" id="coverUploadBtn" for="coverPhotoInput" style="display:none">📷 Add Cover Photo</label>
+  <input id="coverPhotoInput" type="file" accept="image/*" style="display:none">
+</div>
 
- <div class="profile-box-pro" id="profileBox">
-  <div class="profile-top-pro">
-   <div class="profile-photo-pro" id="profilePhoto"><span>EF</span></div>
-
-   <div class="profile-id">
-    <h2 id="profileName">Your Founder Profile</h2>
-    <div class="profile-handle" id="profileHandle"></div>
-    <div class="profile-tagline" id="profileTagline"></div>
-    <div class="connect-row" id="profileConnect"></div>
-   </div>
-
-   <div class="profile-actions">
-    <div class="profile-actions-col">
-      <button class="btn notif-btn" data-action="open-notifications" id="notifBtn">
-        ❤<span class="notif-badge" id="notifBadge" style="display:none"></span>
-      </button>
-      <button class="btn icon-btn" data-action="open-inbox" aria-label="Messages" title="Messages">💬</button>
-
-      <button class="btn icon-btn edit-profile-btn" data-action="editProfile" aria-label="Edit profile" title="Edit profile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#0c1526" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-          <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
-        </svg>
-      </button>
-    </div>
-   </div>
-
-   <!-- Follow button -->
-   <div class="follow-action" id="followActionWrap" style="display:none">
-     <button class="btn primary" id="followBtn" data-action="toggle-follow">Follow</button>
-     <button class="btn" id="messageBtn" data-action="open-chat-btn">Message</button>
-   </div>
+<div class="profile-box-pro" id="profileBox">
+ <div class="profile-top-pro">
+  <div class="profile-photo-pro" id="profilePhoto"><span>EF</span></div>
+  <div class="profile-id">
+   <h2 id="profileName">Your Founder Profile</h2>
+   <div class="profile-handle" id="profileHandle"></div>
+   <div class="profile-tagline" id="profileTagline"></div>
+   <p id="profileHeadline" class="profile-bio-line profile-empty">Create an account to build your profile.</p>
+   <div class="connect-row" id="profileConnect"></div>
+   <div class="profile-meta-row" id="profileMetaRow"></div>
   </div>
-
-  <div class="profile-stats-row">
-   <div class="stat-pro">
-     <span class="stat-num" id="statProjects">0</span>
-     <span class="stat-label">Projects</span>
-   </div>
-   <div class="stat-pro">
-     <span class="stat-num" id="statJoined">—</span>
-     <span class="stat-label">Joined</span>
-   </div>
-   <div class="stat-pro">
-     <span class="stat-num" id="statFollowers">0</span>
-     <span class="stat-label">Followers</span>
-   </div>
-   <div class="stat-pro">
-     <span class="stat-num" id="statFollowing">0</span>
-     <span class="stat-label">Following</span>
-   </div>
+  <div class="profile-actions" id="profileActionsTop">
+    <button class="btn edit-profile-btn" data-action="editProfile">✎ Edit Profile</button>
   </div>
  </div>
-
- <div class="profile-detail-card about-card-pro">
-   <div class="card-label">About</div>
-   <h3>Bio</h3>
-   <p id="profileHeadline" class="profile-empty">Create an account to build your profile.</p>
+ <div class="profile-stats-row">
+  <div class="stat-pro"><span class="stat-num" id="statProjects">0</span><span class="stat-label">Projects</span></div>
+  <div class="stat-pro"><span class="stat-num" id="statFollowers">0</span><span class="stat-label">Followers</span></div>
+  <div class="stat-pro"><span class="stat-num" id="statFollowing">0</span><span class="stat-label">Following</span></div>
+  <div class="stat-pro"><span class="stat-num" id="statLikes">0</span><span class="stat-label">Likes</span></div>
  </div>
-
- <div class="profile-content">
-  <div class="profile-detail-card">
-    <div class="card-label">Can offer</div>
-    <h3>What I can offer</h3>
-    <p id="profileOffer" class="profile-empty">Add your skills, experience or resources.</p>
-  </div>
-
-  <div class="profile-detail-card">
-    <div class="card-label">Looking for</div>
-    <h3>What I am looking for</h3>
-    <p id="profileLooking" class="profile-empty">Add the people, skills or opportunities you want.</p>
-  </div>
+ <div class="follow-action" id="followActionWrap" style="display:none">
+   <button class="btn primary" id="followBtn" data-action="toggle-follow">Follow</button>
+   <button class="btn" id="messageBtn" data-action="open-chat-btn">Message</button>
  </div>
+</div>
 
- <div class="profile-detail-card building-card-pro" id="buildingCard" style="display:none">
-   <div class="card-label">Currently Building</div>
-   <div class="building-row">
-     <div>
-       <h3 id="buildingTitle"></h3>
-       <p id="buildingDesc" class="profile-empty"></p>
-     </div>
-     <span class="status-pill" id="buildingStatus">Building</span>
-   </div>
- </div>
+<div class="highlight-row">
+  <div class="highlight-card" data-action="editProfile"><div class="highlight-ico">🚀</div><h4>What I Build</h4><p id="highlightOffer" class="profile-empty">Add your skills, experience or resources.</p></div>
+  <div class="highlight-card" data-action="editProfile"><div class="highlight-ico">🤝</div><h4>Looking For</h4><p id="highlightLooking" class="profile-empty">Add the people, skills or opportunities you want.</p></div>
+  <div class="highlight-card" data-action="editProfile"><div class="highlight-ico">💡</div><h4>I Can Offer</h4><p id="highlightBio" class="profile-empty">Add a short bio.</p></div>
+</div>
 
- <div class="section" style="padding-top:24px">
-   <div class="section-head">
-     <div class="section-title">My Projects</div>
-   </div>
-   <div class="project-list-pro" id="profileProjects">
-     <div class="profile-empty">Add projects you have built or are building.</div>
-   </div>
- </div>
+<div class="profile-detail-card building-card-pro" id="buildingCard" style="display:none"><div class="card-label">Currently Building</div><div class="building-row"><div><h3 id="buildingTitle"></h3><p id="buildingDesc" class="profile-empty"></p></div><span class="status-pill" id="buildingStatus">Building</span></div></div>
+
+<div class="profile-tabs" id="profileTabs">
+  <button class="profile-tab active" data-tab="posts">Posts</button>
+  <button class="profile-tab" data-tab="projects">Projects</button>
+  <button class="profile-tab" data-tab="ideas">Ideas</button>
+  <button class="profile-tab" data-tab="launches">Launches</button>
+  <button class="profile-tab" data-tab="liked">Liked</button>
+</div>
+<div class="grid" id="profileTabContent" style="margin-top:16px"></div>
 </section>
 
 </main>
@@ -673,6 +625,8 @@
       <label>Tagline</label>
       <input id="signupTagline" placeholder="e.g. Founder · Builder · AI Enthusiast">
     </div>
+
+    <div class="field full"><label>Location <span style="color:#9aa2ac">(optional)</span></label><input id="signupLocation" placeholder="e.g. Hyderabad, India"></div>
 
     <div class="field full">
       <label>Instagram <span style="color:#9aa2ac">(optional)</span></label>
