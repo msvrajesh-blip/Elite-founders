@@ -845,48 +845,6 @@ function renderProfile(p, isOwn = true) {
   if(p.id)renderProfileTab(p.id, isOwn, "posts");
 }
 
-  // Follow statistics and action button
-  const followersEl = document.getElementById("statFollowers");
-  const followingEl = document.getElementById("statFollowing");
-  if (followersEl) followersEl.textContent = p.followers_count || 0;
-  if (followingEl) followingEl.textContent = p.following_count || 0;
-
-  const followWrap = document.getElementById("followActionWrap");
-  if (followWrap) {
-    if (isOwn) {
-      followWrap.style.display = "none";
-    } else {
-      followWrap.style.display = "";
-      const btn = document.getElementById("followBtn");
-      if (btn) {
-        btn.textContent = p.is_following ? "Following" : "Follow";
-        btn.dataset.profileId = p.id || "";
-      }
-      const msgBtn = document.getElementById("messageBtn");
-      if (msgBtn) msgBtn.dataset.profileId = p.id || "";
-    }
-  }
-
-  document.getElementById("profileProjects").innerHTML = projects.length
-    ? projects.map(projectItemPro).join("")
-    : `<div class="profile-empty">Add projects you have built or are building.</div>`;
-
-  const building = [...projects].reverse().find(x => (x.status || "Building") === "Building");
-  const buildingCard = document.getElementById("buildingCard");
-  if (building) {
-    buildingCard.style.display = "";
-    document.getElementById("buildingTitle").textContent = building.title || "";
-    const tagLine = (building.tags || "").split(",").map(t => t.trim()).filter(Boolean).join(" • ");
-    document.getElementById("buildingDesc").textContent = tagLine || "";
-    document.getElementById("buildingDesc").classList.toggle("profile-empty", !tagLine);
-  } else {
-    buildingCard.style.display = "none";
-  }
-
-  const actions = document.querySelector("#profileBox .profile-actions");
-  if (actions) actions.style.display = isOwn ? "" : "none";
-}
-
 async function viewProfile(id) {
   if (!requireSupabase() || !id) return;
 
