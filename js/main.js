@@ -241,29 +241,6 @@ document.addEventListener("click", async (event)=>{
   }
 
 
-  const tabBtn=event.target.closest(".profile-tab");
-
-  if(tabBtn){
-
-    document
-      .querySelectorAll(".profile-tab")
-      .forEach(b=>b.classList.remove("active"));
-
-    tabBtn.classList.add("active");
-
-    const box=document.getElementById("profileBox");
-
-    await renderProfileTab(
-      box?.dataset.profileId,
-      box?.dataset.isOwn==="true",
-      tabBtn.dataset.tab
-    );
-
-    return;
-
-  }
-
-
   const pageBtn=event.target.closest("[data-page]");
 
   if(
@@ -768,13 +745,6 @@ document.addEventListener("change",event=>{
   if(event.target.id==="profilePhotoInput"){
 
     previewProfilePhoto(event);
-
-  }
-
-
-  if(event.target.id==="coverPhotoInput"){
-
-    uploadCoverPhotoFromInput(event);
 
   }
 
