@@ -379,6 +379,7 @@ async function saveProfileToDatabase(user, profile, projects) {
     tagline: profile.tagline,
     instagram: profile.instagram,
     contact_email: profile.contact_email,
+    location: profile.location,
     bio: profile.bio,
     offer: profile.offer,
     looking_for: profile.looking_for,
@@ -439,6 +440,7 @@ async function finishProfileSetup() {
     tagline: document.getElementById("signupTagline").value.trim(),
     instagram: document.getElementById("signupInstagram").value.trim(),
     contact_email: document.getElementById("signupContactEmail").value.trim(),
+    location: document.getElementById("signupLocation").value.trim(),
     bio: document.getElementById("signupBio").value.trim(),
     offer: document.getElementById("signupOffer").value.trim(),
     looking_for: document.getElementById("signupLooking").value.trim()
@@ -534,7 +536,12 @@ async function loadProfileIntoEditor() {
     return;
   }
 
-  const { data, error } = await efSupabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
+  const { data, error } = await efSupabase
+    .from("profiles")
+    .select("*")
+    .eq("id", currentUser.id)
+    .maybeSingle();
+
   if (error) {
     toast(error.message);
     return;
@@ -545,6 +552,7 @@ async function loadProfileIntoEditor() {
   document.getElementById("signupAccountEmail").value = currentUser.email || "";
   document.getElementById("signupPassword").value = "";
   document.getElementById("signupTagline").value = data?.tagline || "";
+  document.getElementById("signupLocation").value = data?.location || "";
   document.getElementById("signupInstagram").value = data?.instagram || "";
   document.getElementById("signupContactEmail").value = data?.contact_email || "";
   document.getElementById("signupBio").value = data?.bio || "";
@@ -558,7 +566,8 @@ async function loadProfileIntoEditor() {
   profilePhotoFile = null;
   document.getElementById("profilePhotoInput").value = "";
 
-  const { data: projects } = await efSupabase.from("projects")
+  const { data: projects } = await efSupabase
+    .from("projects")
     .select("title,url,tags,status,icon")
     .eq("profile_id", currentUser.id)
     .order("created_at", { ascending: true });
@@ -591,6 +600,80 @@ async function computeAutoVerified(profileId) {
     console.error("Badge eligibility check failed", e);
     return false;
   }
+}
+
+async function computeLikesReceived(profileId) {
+  if (!requireSupabase() || !profileId) return 0;
+  const [postsRes, ideasRes, startupsRes, toolsRes, launchesRes] = await Promise.all([
+    efSupabase.from("posts").select("id").eq("profile_id", profileId),
+    efSupabase.from("ideas").select("id").eq("profile_id", profileId),
+    efSupabase.from("startup_news").select("id").eq("profile_id", profileId),
+    efSupabase.from("tools").select("id").eq("profile_id", profileId),
+    efSupabase.from("launches").select("id").eq("profile_id", profileId)
+  ]);
+  const allIds = [...(postsRes.data || []), ...(ideasRes.data || []), ...(startupsRes.data || []), ...(toolsRes.data || []), ...(launchesRes.data || [])].map(x => x.id);
+  if (!allIds.length) return 0;
+  const { count } = await efSupabase.from("likes").select("id", { count: "exact", head: true }).in("post_id", allIds);
+  return count || 0;
+}
+
+async function attachLikesToItems(items, type) {
+  if (!items.length) return;
+  const ids = items.map(x => x.id);
+  const { data } = await efSupabase.from("likes").select("post_id,profile_id").eq("post_type", type).in("post_id", ids);
+  const counts = {}; const mine = new Set();
+  (data || []).forEach(l => { counts[l.post_id] = (counts[l.post_id] || 0) + 1; if (currentUser && l.profile_id === currentUser.id) mine.add(l.post_id); });
+  items.forEach(x => { x.like_count = counts[x.id] || 0; x.liked_by_me = mine.has(x.id); });
+}
+
+function emptyTabState(tab, isOwn) {
+  const label = tab === "posts" ? "posts" : tab === "projects" ? "projects" : tab === "ideas" ? "ideas" : tab === "launches" ? "launches" : "liked items";
+  const cta = (isOwn && tab === "posts") ? `<div style="margin-top:12px"><button class="btn primary small" data-action="openPost">+ Create Your First Post</button></div>` : "";
+  return `<div class="empty" style="grid-column:1/-1">No ${label} yet.${cta}</div>`;
+}
+
+async function renderProfileTab(profileId, isOwn, tab) {
+  if (!requireSupabase() || !profileId) return;
+  const wrap = document.getElementById("profileTabContent");
+  if (!wrap) return;
+  wrap.innerHTML = `<div class="profile-empty">Loading…</div>`;
+  if (tab === "posts") {
+    const { data } = await efSupabase.from("posts").select("*, profiles(name,avatar_url)").eq("profile_id", profileId).order("created_at", { ascending: false });
+    const items = (data || []).map(p => ({ id: p.id, image_url: p.image_url, caption: p.caption || "", person: p.profiles?.name || "Community member", avatar_url: p.profiles?.avatar_url || null, profile_id: p.profile_id }));
+    await attachLikesToItems(items, "post");
+    wrap.innerHTML = items.length ? items.map(postCard).join("") : emptyTabState("posts", isOwn);
+  } else if (tab === "projects") {
+    const { data } = await efSupabase.from("projects").select("title,url,tags,status,icon").eq("profile_id", profileId).order("created_at", { ascending: true });
+    wrap.innerHTML = (data && data.length) ? data.map(projectItemPro).join("") : emptyTabState("projects", isOwn);
+  } else if (tab === "ideas") {
+    const { data } = await efSupabase.from("ideas").select("*, profiles(name)").eq("profile_id", profileId).order("created_at", { ascending: false });
+    const items = (data || []).map(i => ({ id: i.id, title: i.title, text: i.description || "", person: i.profiles?.name || "Community member", type: i.category, category: i.category, skills: i.skills || "", profile_id: i.profile_id }));
+    await attachLikesToItems(items, "idea");
+    wrap.innerHTML = items.length ? items.map(ideaCard).join("") : emptyTabState("ideas", isOwn);
+  } else if (tab === "launches") {
+    const { data } = await efSupabase.from("launches").select("*").eq("profile_id", profileId).order("created_at", { ascending: false });
+    const items = (data || []).map(l => ({ id: l.id, title: l.title, text: l.discription || "", person: "", category: l.category, url: l.url, image_url: l.image_url, profile_id: l.profile_id }));
+    await attachLikesToItems(items, "launch");
+    wrap.innerHTML = items.length ? items.map(launchCard).join("") : emptyTabState("launches", isOwn);
+  } else if (tab === "liked") {
+    if (!currentUser || profileId !== currentUser.id) { wrap.innerHTML = `<div class="profile-empty">Only visible on your own profile.</div>`; return; }
+    const { data } = await efSupabase.from("likes").select("post_type,post_id").eq("profile_id", currentUser.id);
+    wrap.innerHTML = (data && data.length) ? `<div class="profile-empty">You've liked ${data.length} item${data.length === 1 ? "" : "s"}. Browse Explore to see them.</div>` : emptyTabState("liked", isOwn);
+  }
+}
+
+async function uploadCoverPhotoFromInput(e) {
+  const file = e.target.files?.[0];
+  if (!file || !currentUser) return;
+  toast("Uploading cover photo...");
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${currentUser.id}/cover/${Date.now()}.${ext || "jpg"}`;
+  const { error } = await efSupabase.storage.from("avatars").upload(path, file, { upsert: true, contentType: file.type || "image/jpeg" });
+  if (error) { toast("Cover upload failed: " + error.message); return }
+  const { data } = efSupabase.storage.from("avatars").getPublicUrl(path);
+  await efSupabase.from("profiles").update({ cover_url: data.publicUrl }).eq("id", currentUser.id);
+  toast("Cover photo updated");
+  await loadCurrentProfile();
 }
 
 // ---- Follow system ----
@@ -677,7 +760,7 @@ function projectItemPro(p) {
   const statusClass = status.toLowerCase() === "launched" ? "status-launched" : "";
   const safeUrl = normalizeUrl(p.url);
 
-  return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon || "🚀")}</div><div class="project-item-body"><h4>${escapeHtml(p.title || "Untitled project")}</h4>${tags.length ? tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("") : ""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View Project ↗</a>` : ""}</div></div>`;
+  return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon || "🚀")}</div><div class="project-item-body"><h4>${escapeHtml(p.title || "Untitled project")}</h4>${tags.length ? `<div class="tag-row">${tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>` : ""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl ? `<a class="btn small" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View Project ↗</a>` : ""}</div></div>`;
 }
 
 function renderProfile(p, isOwn = true) {
@@ -686,24 +769,28 @@ function renderProfile(p, isOwn = true) {
   document.getElementById("profileTagline").textContent = p.tagline || "";
   document.getElementById("profileHeadline").textContent = p.bio || "Add a short bio so people know what you're building.";
   document.getElementById("profileHeadline").classList.toggle("profile-empty", !p.bio);
-  document.getElementById("profileOffer").textContent = p.offer || "Add your skills, experience or resources.";
-  document.getElementById("profileLooking").textContent = p.looking_for || "Add the people, skills or opportunities you want.";
-  document.getElementById("profileOffer").classList.toggle("profile-empty", !p.offer);
-  document.getElementById("profileLooking").classList.toggle("profile-empty", !p.looking_for);
-
   document.getElementById("profilePhoto").innerHTML = p.avatar_url
     ? `<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(p.name || "Profile photo")}">`
     : `<span>${(p.name || "EF").split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase()}</span>`;
 
+  const cover = document.getElementById("profileCover");
+  if (cover) cover.style.backgroundImage = p.cover_url ? `url(${JSON.stringify(p.cover_url).slice(1, -1)})` : "";
+  const coverBtn = document.getElementById("coverUploadBtn");
+  if (coverBtn) coverBtn.style.display = isOwn ? "" : "none";
+
+  const metaRow = document.getElementById("profileMetaRow");
+  if (metaRow) {
+    const parts = [];
+    if (p.location) parts.push(`📍 ${escapeHtml(p.location)}`);
+    parts.push(`📅 Joined ${p.created_at ? new Date(p.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—"}`);
+    metaRow.innerHTML = parts.join(" &nbsp;·&nbsp; ");
+  }
+
   const connectWrap = document.getElementById("profileConnect");
   if (connectWrap) {
     const links = [];
-    if (p.contact_email) {
-      links.push(`<a class="btn small" href="mailto:${escapeHtml(p.contact_email)}"><span class="brand-ico ico-email"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Email</a>`);
-    }
-    if (p.instagram) {
-      links.push(`<a class="btn small" href="${escapeHtml(normalizeInstagram(p.instagram))}" target="_blank" rel="noopener"><span class="brand-ico ico-instagram"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg></span>Instagram</a>`);
-    }
+    if (p.contact_email) links.push(`<a class="btn small" href="mailto:${escapeHtml(p.contact_email)}"><span class="brand-ico ico-email"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Email</a>`);
+    if (p.instagram) links.push(`<a class="btn small" href="${escapeHtml(normalizeInstagram(p.instagram))}" target="_blank" rel="noopener"><span class="brand-ico ico-instagram"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg></span>Instagram</a>`);
     connectWrap.innerHTML = links.length ? links.join("") : "";
   }
 
@@ -714,38 +801,19 @@ function renderProfile(p, isOwn = true) {
     badge.style.display = n > 0 ? "" : "none";
   }
 
+  document.getElementById("statProjects").textContent = (p.projects || []).length;
+  document.getElementById("statFollowers").textContent = p.followers_count || 0;
+  document.getElementById("statFollowing").textContent = p.following_count || 0;
+  document.getElementById("statLikes").textContent = p.likes_received || 0;
+
+  document.getElementById("highlightOffer").textContent = p.offer || "Add your skills, experience or resources.";
+  document.getElementById("highlightOffer").classList.toggle("profile-empty", !p.offer);
+  document.getElementById("highlightLooking").textContent = p.looking_for || "Add the people, skills or opportunities you want.";
+  document.getElementById("highlightLooking").classList.toggle("profile-empty", !p.looking_for);
+  document.getElementById("highlightBio").textContent = p.bio || "Add a short bio.";
+  document.getElementById("highlightBio").classList.toggle("profile-empty", !p.bio);
+
   const projects = p.projects || [];
-  document.getElementById("statProjects").textContent = projects.length;
-  document.getElementById("statJoined").textContent = p.created_at
-    ? new Date(p.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })
-    : "—";
-
-  // Follow statistics and action button
-  const followersEl = document.getElementById("statFollowers");
-  const followingEl = document.getElementById("statFollowing");
-  if (followersEl) followersEl.textContent = p.followers_count || 0;
-  if (followingEl) followingEl.textContent = p.following_count || 0;
-
-  const followWrap = document.getElementById("followActionWrap");
-  if (followWrap) {
-    if (isOwn) {
-      followWrap.style.display = "none";
-    } else {
-      followWrap.style.display = "";
-      const btn = document.getElementById("followBtn");
-      if (btn) {
-        btn.textContent = p.is_following ? "Following" : "Follow";
-        btn.dataset.profileId = p.id || "";
-      }
-      const msgBtn = document.getElementById("messageBtn");
-      if (msgBtn) msgBtn.dataset.profileId = p.id || "";
-    }
-  }
-
-  document.getElementById("profileProjects").innerHTML = projects.length
-    ? projects.map(projectItemPro).join("")
-    : `<div class="profile-empty">Add projects you have built or are building.</div>`;
-
   const building = [...projects].reverse().find(x => (x.status || "Building") === "Building");
   const buildingCard = document.getElementById("buildingCard");
   if (building) {
@@ -758,14 +826,34 @@ function renderProfile(p, isOwn = true) {
     buildingCard.style.display = "none";
   }
 
-  const actions = document.querySelector("#profileBox .profile-actions");
-  if (actions) actions.style.display = isOwn ? "" : "none";
+  const actionsTop = document.getElementById("profileActionsTop");
+  if (actionsTop) actionsTop.style.display = isOwn ? "" : "none";
+
+  const followWrap = document.getElementById("followActionWrap");
+  if (followWrap) {
+    if (isOwn) { followWrap.style.display = "none"; }
+    else {
+      followWrap.style.display = "";
+      const btn = document.getElementById("followBtn");
+      btn.textContent = p.is_following ? "Following" : "Follow";
+      btn.dataset.profileId = p.id || "";
+      const msgBtn = document.getElementById("messageBtn");
+      if (msgBtn) msgBtn.dataset.profileId = p.id || "";
+    }
+  }
+
+  const box = document.getElementById("profileBox");
+  if (box) { box.dataset.profileId = p.id || ""; box.dataset.isOwn = isOwn ? "true" : "false"; }
+  document.querySelectorAll(".profile-tab").forEach(b => b.classList.remove("active"));
+  document.querySelector('.profile-tab[data-tab="posts"]')?.classList.add("active");
+  if (p.id) renderProfileTab(p.id, isOwn, "posts");
 }
 
 async function viewProfile(id) {
   if (!requireSupabase() || !id) return;
 
-  const { data, error } = await efSupabase.from("profiles")
+  const { data, error } = await efSupabase
+    .from("profiles")
     .select("*")
     .eq("id", id)
     .maybeSingle();
@@ -775,22 +863,29 @@ async function viewProfile(id) {
     return;
   }
 
-  const { data: projects } = await efSupabase.from("projects")
+  const { data: projects } = await efSupabase
+    .from("projects")
     .select("title,url,tags,status,icon")
     .eq("profile_id", id)
     .order("created_at", { ascending: true });
 
   const autoVerified = await computeAutoVerified(id);
   const followInfo = await getFollowInfo(id);
+  const likesReceived = await computeLikesReceived(id);
 
-  renderProfile({
-    ...data,
-    verified: data.verified || autoVerified,
-    projects: projects || [],
-    followers_count: followInfo.followers,
-    following_count: followInfo.following,
-    is_following: followInfo.isFollowing
-  }, false);
+  renderProfile(
+    {
+      ...data,
+      id,
+      verified: data.verified || autoVerified,
+      projects: projects || [],
+      followers_count: followInfo.followers,
+      following_count: followInfo.following,
+      is_following: followInfo.isFollowing,
+      likes_received: likesReceived
+    },
+    false
+  );
 
   showPage("profile");
 }
@@ -798,7 +893,8 @@ async function viewProfile(id) {
 async function loadCurrentProfile() {
   if (!requireSupabase() || !currentUser) return false;
 
-  const { data, error } = await efSupabase.from("profiles")
+  const { data, error } = await efSupabase
+    .from("profiles")
     .select("*")
     .eq("id", currentUser.id)
     .maybeSingle();
@@ -808,49 +904,61 @@ async function loadCurrentProfile() {
     return false;
   }
 
-  const { count: unreadCount } = await efSupabase.from("notifications")
+  const { count: unreadCount } = await efSupabase
+    .from("notifications")
     .select("id", { count: "exact", head: true })
     .eq("recipient_id", currentUser.id)
     .eq("read", false);
 
   const followInfo = await getFollowInfo(currentUser.id);
+  const likesReceived = await computeLikesReceived(currentUser.id);
 
   if (!data) {
-    renderProfile({
-      id: currentUser.id,
-      name: currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Your Founder Profile",
-      tagline: "",
-      bio: "",
-      offer: "",
-      looking_for: "",
-      avatar_url: null,
-      projects: [],
-      created_at: null,
-      verified: false,
-      unread_notifications: unreadCount || 0,
-      followers_count: followInfo.followers,
-      following_count: followInfo.following,
-      is_following: false
-    }, true);
+    renderProfile(
+      {
+        id: currentUser.id,
+        name: currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Your Founder Profile",
+        tagline: "",
+        bio: "",
+        offer: "",
+        looking_for: "",
+        avatar_url: null,
+        projects: [],
+        created_at: null,
+        verified: false,
+        unread_notifications: unreadCount || 0,
+        followers_count: followInfo.followers,
+        following_count: followInfo.following,
+        is_following: false,
+        likes_received: likesReceived
+      },
+      true
+    );
     return false;
   }
 
-  const { data: projects } = await efSupabase.from("projects")
+  const { data: projects } = await efSupabase
+    .from("projects")
     .select("title,url,tags,status,icon")
     .eq("profile_id", currentUser.id)
     .order("created_at", { ascending: true });
 
   const autoVerified = await computeAutoVerified(currentUser.id);
 
-  renderProfile({
-    ...data,
-    verified: data.verified || autoVerified,
-    unread_notifications: unreadCount || 0,
-    projects: projects || [],
-    followers_count: followInfo.followers,
-    following_count: followInfo.following,
-    is_following: false
-  }, true);
+  renderProfile(
+    {
+      ...data,
+      id: currentUser.id,
+      verified: data.verified || autoVerified,
+      unread_notifications: unreadCount || 0,
+      projects: projects || [],
+      followers_count: followInfo.followers,
+      following_count: followInfo.following,
+      is_following: false,
+      likes_received: likesReceived
+    },
+    true
+  );
 
   return true;
 }
