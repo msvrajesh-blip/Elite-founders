@@ -66,15 +66,18 @@ function setupFilters(){
   });
 }
 
-// ---- Page navigation + drawer ----
-function showPage(id){
+// ---- Page navigation + drawer (history-aware, so back/forward work) ----
+function showPage(id, pushHistory = true){
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   const page=document.getElementById(id);
   if(page)page.classList.add("active");
   closeMenu();
   window.scrollTo({top:0,behavior:"smooth"});
+  if(pushHistory){
+    history.pushState({efPage:id}, "", "#"+id);
+  }
   if(id==="people"&&efSupabase){
-    loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"")
+    loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value||"");
   }
 }
 
