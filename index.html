@@ -1,15 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-4ZV3X0W3HV"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-4ZV3X0W3HV');
-</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#f7f8fa">
@@ -43,7 +34,6 @@
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-
 <div id="loadingScreen" style="position:fixed;inset:0;z-index:200;background:#f7f8fa;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px">
   <div style="width:36px;height:36px;border:3px solid #e1e5ea;border-top-color:#234a73;border-radius:50%;animation:spin .8s linear infinite"></div>
   <div style="font-size:13px;color:#697381">Loading EliteFounders...</div>
@@ -57,190 +47,56 @@
 </div>
 
 <div class="drawer-backdrop" id="backdrop" data-action="closeMenu"></div>
-
 <aside class="drawer" id="drawer">
-  <div class="drawer-head">
-    <div class="brand">
-      <a class="brand-logo-wrap" href="https://ibb.co/RGt9fN5V" target="_blank" rel="noopener">
-        <img class="brand-logo" src="https://imgh.in/host/q1vopi" alt="The EliteFounders logo">
-      </a>
-      <div class="brand-name">The EliteFounders</div>
-    </div>
-    <button class="close" data-action="closeMenu">×</button>
-  </div>
-
+  <div class="drawer-head"><div class="brand"><a class="brand-logo-wrap" href="https://ibb.co/RGt9fN5V" target="_blank" rel="noopener"><img class="brand-logo" src="https://imgh.in/host/q1vopi" alt="The EliteFounders logo"></a><div class="brand-name">The EliteFounders</div></div><button class="close" data-action="closeMenu">×</button></div>
   <div class="drawer-section">Explore</div>
   <nav class="drawer-nav">
-    <button data-page="home">Home</button>
-    <button data-page="explore">Explore</button>
-    <button data-page="board">Build Board</button>
-    <button data-page="launches">Launches</button>
-    <button data-page="people">People</button>
+    <button data-page="home">Home</button><button data-page="explore">Explore</button><button data-page="board">Build Board</button><button data-page="launches">Launches</button><button data-page="people">People</button>
   </nav>
-
   <div class="drawer-section">Community</div>
   <nav class="drawer-nav">
-    <button data-page="profile">My Profile</button>
-    <button data-page="promote">Promote your company</button>
-    <button data-page="about">About</button>
-    <button data-page="privacy">Privacy Policy</button>
-    <button data-page="terms">Terms & Conditions</button>
-    <button data-page="cookies">Cookies Policy</button>
+    <button data-page="profile">My Profile</button><button data-page="promote">Promote your company</button><button data-page="about">About</button><button data-page="privacy">Privacy Policy</button><button data-page="terms">Terms & Conditions</button><button data-page="cookies">Cookies Policy</button>
   </nav>
 </aside>
 
 <header class="topbar">
  <div class="topbar-inner">
-  <button class="menu-btn" data-action="openMenu" aria-label="Open menu">
-    <span class="hamb"><i></i><i></i><i></i></span>
-  </button>
-
-  <div class="brand">
-    <button class="brand-logo-wrap" type="button" data-action="page-home" aria-label="Go to home">
-      <img class="brand-logo" src="https://imgh.in/host/q1vopi" alt="The EliteFounders logo">
-    </button>
-    <div class="brand-name">The EliteFounders</div>
-  </div>
-
+  <button class="menu-btn" data-action="openMenu" aria-label="Open menu"><span class="hamb"><i></i><i></i><i></i></span></button>
+  <div class="brand"><button class="brand-logo-wrap" type="button" data-action="page-home" aria-label="Go to home"><img class="brand-logo" src="https://imgh.in/host/q1vopi" alt="The EliteFounders logo"></button><div class="brand-name">The EliteFounders</div></div>
   <div class="header-spacer"></div>
+  <button class="btn icon-btn notif-btn" data-action="open-notifications" id="notifBtn" aria-label="Notifications">🔔<span class="notif-badge" id="notifBadge" style="display:none"></span></button>
+  <button class="btn icon-btn" data-action="open-inbox" aria-label="Messages">💬</button>
   <button class="header-link" data-action="page-promote">For companies</button>
   <button type="button" class="header-join" data-action="openLogin">Join / Login</button>
  </div>
 </header>
 
 <main>
-
 <section class="page active" id="home">
  <div class="hero">
-  <div>
-    <div class="kicker">The founder community</div>
-    <h1>Ideas become<br><em>something bigger.</em></h1>
-    <p>The EliteFounders is a place to discover technology, explore new ideas, find builders and see what people are creating.</p>
-    <div class="hero-actions">
-      <button class="btn primary" data-action="page-explore">Explore</button>
-      <button class="btn" data-action="page-board">View Build Board</button>
-    </div>
-  </div>
-
-  <div class="hero-note">
-    <strong>Discover what builders are working on.</strong>
-    <p>Curated technology updates, early projects, startup ideas and people worth knowing — in one focused place.</p>
-  </div>
+  <div><div class="kicker">The founder community</div><h1>Ideas become<br><em>something bigger.</em></h1><p>The EliteFounders is a place to discover technology, explore new ideas, find builders and see what people are creating.</p><div class="hero-actions"><button class="btn primary" data-action="page-explore">Explore</button><button class="btn" data-action="page-board">View Build Board</button></div></div>
+  <div class="hero-note"><strong>Discover what builders are working on.</strong><p>Curated technology updates, early projects, startup ideas and people worth knowing — in one focused place.</p></div>
  </div>
-
- <div class="section">
-  <div class="section-head">
-    <div>
-      <div class="section-title">From the community</div>
-      <div class="section-sub">A few things worth your attention.</div>
-    </div>
-    <button class="text-link" data-action="page-explore">See everything →</button>
-  </div>
-  <div class="grid" id="homeSignals"></div>
- </div>
-
- <div class="section">
-  <div class="section-head">
-    <div>
-      <div class="section-title">Build Board</div>
-      <div class="section-sub">Ideas looking for people.</div>
-    </div>
-    <button class="text-link" data-action="page-board">Open board →</button>
-  </div>
-  <div class="grid" id="homeIdeas"></div>
- </div>
+ <div class="section"><div class="section-head"><div><div class="section-title">From the community</div><div class="section-sub">A few things worth your attention.</div></div><button class="text-link" data-action="page-explore">See everything →</button></div><div class="grid" id="homeSignals"></div></div>
+ <div class="section"><div class="section-head"><div><div class="section-title">Build Board</div><div class="section-sub">Ideas looking for people.</div></div><button class="text-link" data-action="page-board">Open board →</button></div><div class="grid" id="homeIdeas"></div></div>
 </section>
 
 <section class="page" id="explore">
  <div class="page-head">
-  <div class="kicker">Discover</div>
-  <h1>Explore</h1>
-  <p>Ideas, startup news and tools shared by the community — all in one feed.</p>
-
-  <div class="hero-actions" style="margin-top:16px">
-    <button class="btn small" data-action="openPost">+ Post</button>
-    <button class="btn small" data-action="openIdea">+ Idea</button>
-    <button class="btn small" data-action="openStartup">+ Startup</button>
-    <button class="btn small" data-action="openTool">+ Tool</button>
-  </div>
+  <div class="kicker">Discover</div><h1>Explore</h1><p>Ideas, startup news and tools shared by the community — all in one feed.</p>
+  <div class="hero-actions" style="margin-top:16px"><button class="btn small" data-action="openPost">+ Post</button><button class="btn small" data-action="openIdea">+ Idea</button><button class="btn small" data-action="openStartup">+ Startup</button><button class="btn small" data-action="openTool">+ Tool</button></div>
  </div>
-
- <div class="toolbar">
-  <div class="search">
-    <input id="exploreSearch" placeholder="Search..." data-input-action="explore-search">
-  </div>
-  <div class="filters" id="exploreFilters"></div>
- </div>
-
+ <div class="toolbar"><div class="search"><input id="exploreSearch" placeholder="Search..." data-input-action="explore-search"></div><div class="filters" id="exploreFilters"></div></div>
  <div class="grid" id="exploreGrid"></div>
 </section>
 
-<section class="page" id="board">
- <div class="page-head">
-  <div class="kicker">Build</div>
-  <h1>Build Board</h1>
-  <p>A focused place for ideas, collaboration opportunities and people looking to build something.</p>
- </div>
- <div class="toolbar">
-  <div class="filters">
-    <button class="filter active">All</button>
-    <button class="filter">Ideas</button>
-    <button class="filter">Looking for builders</button>
-    <button class="filter">Co-founders</button>
-  </div>
- </div>
- <div class="grid" id="boardGrid"></div>
-</section>
+<section class="page" id="board"><div class="page-head"><div class="kicker">Build</div><h1>Build Board</h1><p>A focused place for ideas, collaboration opportunities and people looking to build something.</p></div><div class="toolbar"><div class="filters"><button class="filter active">All</button><button class="filter">Ideas</button><button class="filter">Looking for builders</button><button class="filter">Co-founders</button></div></div><div class="grid" id="boardGrid"></div></section>
 
-<section class="page" id="launches">
- <div class="page-head">
-  <div class="kicker">Showcase</div>
-  <h1>Launches</h1>
-  <p>Explore products, experiments and projects created by members.</p>
-  <button class="btn primary" data-action="openLaunch" style="margin-top:16px">Launch your product</button>
- </div>
- <div class="grid" id="launchGrid" style="margin-top:25px"></div>
-</section>
+<section class="page" id="launches"><div class="page-head"><div class="kicker">Showcase</div><h1>Launches</h1><p>Explore products, experiments and projects created by members.</p><button class="btn primary" data-action="openLaunch" style="margin-top:16px">Launch your product</button></div><div class="grid" id="launchGrid" style="margin-top:25px"></div></section>
 
-<section class="page" id="people">
- <div class="page-head">
-  <div class="kicker">Network</div>
-  <h1>People</h1>
-  <p>Meet founders, developers, designers and curious builders.</p>
- </div>
- <div class="toolbar">
-  <div class="search">
-    <input id="peopleSearch" placeholder="Search people..." data-input-action="people-search">
-  </div>
- </div>
- <div class="grid" id="peopleGrid"></div>
-</section>
+<section class="page" id="people"><div class="page-head"><div class="kicker">Network</div><h1>People</h1><p>Meet founders, developers, designers and curious builders.</p></div><div class="toolbar"><div class="search"><input id="peopleSearch" placeholder="Search people..." data-input-action="people-search"></div></div><div class="grid" id="peopleGrid"></div></section>
 
-<section class="page" id="promote">
- <div class="page-head">
-  <div class="kicker">For companies</div>
-  <h1>Promote</h1>
-  <p>Introduce your company, website or product to a focused community of technology-minded people.</p>
- </div>
-
- <div class="promo-box">
-  <div>
-    <h2>Put your work in front of builders.</h2>
-    <p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p>
-  </div>
-  <button class="btn primary" data-action="openPromo">Request a feature</button>
- </div>
-
- <div class="section">
-  <div class="section-head">
-    <div>
-      <div class="section-title">Featured</div>
-      <div class="section-sub">Current community features.</div>
-    </div>
-  </div>
-  <div class="grid" id="promoGrid"></div>
- </div>
-</section>
+<section class="page" id="promote"><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" data-action="openPromo">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
 
 <section class="page" id="about">
  <div class="page-head">
@@ -256,9 +112,7 @@
        <h2>Srinivasa Venkata Rajesh</h2>
        <p>A student building EliteFounders from the ground up — from the idea, to the design, to the database powering it. Still early, still growing, and built in the open.</p>
      </div>
-     <div class="founder-photo-wrap">
-       <div class="profile-photo-pro founder-photo"><span>R</span></div>
-     </div>
+     <div class="founder-photo-wrap"><div class="profile-photo-pro founder-photo"><span>R</span></div></div>
    </div>
  </div>
 
@@ -277,28 +131,9 @@
 
  <div class="contact-section-pro">
    <h3>Get in touch</h3>
-
    <div class="contact-row-pro">
-     <a class="btn small" href="mailto:msvrajesh2010@gmail.com">
-       <span class="brand-ico ico-email">
-         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-           <rect x="3" y="5" width="18" height="14" rx="2"/>
-           <path d="M3 7l9 6 9-6"/>
-         </svg>
-       </span>
-       Email
-     </a>
-
-     <a class="btn small" href="https://instagram.com/m_s_v_r_" target="_blank" rel="noopener">
-       <span class="brand-ico ico-instagram">
-         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-           <rect x="3" y="3" width="18" height="18" rx="5"/>
-           <circle cx="12" cy="12" r="4"/>
-           <circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/>
-         </svg>
-       </span>
-       Instagram
-     </a>
+     <a class="btn small" href="mailto:msvrajesh2010@gmail.com"><span class="brand-ico ico-email"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Email</a>
+     <a class="btn small" href="https://instagram.com/m_s_v_r_" target="_blank" rel="noopener"><span class="brand-ico ico-instagram"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg></span>Instagram</a>
    </div>
  </div>
 </section>
@@ -309,56 +144,46 @@
   <h1>Privacy Policy</h1>
   <p>Last updated: September 2026. This explains what information EliteFounders collects, how it's used, and your choices.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:28px">
    <div class="card-label">Information we collect</div>
    <h3>What you share with us</h3>
    <p>When you create an account, we collect your name, email address, and password (handled securely by our authentication provider, Supabase — we never see or store your raw password). If you sign in with Google, we receive your name and email from Google.</p>
-   <p style="margin-top:12px">You may also choose to add a profile photo, bio, tagline, Instagram handle, contact email, and details about projects, ideas, startup news, tools, or products you launch on the platform. All of this is optional and under your control — you decide what to share.</p>
+   <p style="margin-top:12px">You may also choose to add a profile photo, bio, tagline, Instagram handle, contact email, location, and details about projects, ideas, startup news, tools, posts, or products you launch on the platform. All of this is optional and under your control — you decide what to share.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">How we use your information</div>
    <h3>Purpose of collection</h3>
    <p>We use your information to operate your account, display your public profile and posts to other members, and let other founders connect with you through the contact details you choose to share. We do not sell your personal information to third parties, and we do not use your data for advertising.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Third-party services</div>
    <h3>Who processes your data</h3>
-   <p>EliteFounders is built on Supabase, which provides our database, file storage, and authentication (including Google Sign-In). Your account data, uploaded photos, and posted content are stored on Supabase's infrastructure. Supabase acts as our data processor and maintains its own security and privacy practices.</p>
+   <p>EliteFounders is built on Supabase, which provides our database, file storage, authentication (including Google Sign-In), and real-time messaging. Your account data, uploaded photos, posted content, and private messages are stored on Supabase's infrastructure. Supabase acts as our data processor and maintains its own security and privacy practices.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Cookies & local storage</div>
    <h3>How we keep you signed in</h3>
    <p>EliteFounders uses browser storage (such as local storage) to keep you signed in between visits and to remember basic app state. We do not use cookies for advertising or third-party tracking. Google Sign-In may set its own cookies as part of the login process, governed by Google's own privacy policy.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Your choices</div>
    <h3>Access, updates & deletion</h3>
-   <p>You can update or remove most of your information at any time from your profile's Edit page — including your bio, photo, projects, and public contact details. If you'd like your account and associated data fully deleted, contact us using the details on our About page and we'll process your request.</p>
+   <p>You can update or remove most of your information at any time from your profile's Edit page — including your bio, photo, projects, and public contact details. You can also control whether others see your "seen" status in chats. If you'd like your account and associated data fully deleted, contact us using the details on our About page and we'll process your request.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Children's privacy</div>
    <h3>Age requirement</h3>
    <p>EliteFounders is intended for founders, builders, and students old enough to independently manage an online account and communicate with other users. It is not directed at young children, and we do not knowingly collect data from children under 13.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Changes to this policy</div>
    <h3>Staying up to date</h3>
    <p>We may update this policy as EliteFounders grows and adds new features. Material changes will be reflected with an updated "last updated" date at the top of this page.</p>
  </div>
-
  <div class="contact-section-pro">
    <h3>Questions about your data?</h3>
    <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Reach out using the contact details on our About page.</p>
-   <div class="contact-row-pro">
-     <button class="btn small" onclick="showPage('about')">Go to About</button>
-   </div>
+   <div class="contact-row-pro"><button class="btn small" onclick="showPage('about')">Go to About</button></div>
  </div>
 </section>
 
@@ -368,62 +193,51 @@
   <h1>Terms & Conditions</h1>
   <p>Last updated: September 2026. By using EliteFounders, you agree to these terms.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:28px">
    <div class="card-label">Your account</div>
    <h3>Creating and using an account</h3>
    <p>You must provide accurate information when creating an account, and you're responsible for keeping your login credentials secure. You must be old enough to independently manage an online account and communicate with other users. One person may not maintain multiple accounts to mislead the community.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Your content</div>
    <h3>What you post</h3>
-   <p>You retain ownership of everything you post — your profile, projects, ideas, startup news, tools, launches, comments, and any images you upload. By posting, you grant EliteFounders a license to display that content on the platform so other members can see it. You're solely responsible for the accuracy and legality of what you post.</p>
-   <p style="margin-top:12px">You must have the right to post any content you share, including images. Do not post anything that infringes someone else's intellectual property, is false or misleading (including fake startup news or fabricated project claims), or that you don't have permission to share.</p>
+   <p>You retain ownership of everything you post — your profile, projects, ideas, startup news, tools, launches, posts, comments, messages, and any images you upload. By posting, you grant EliteFounders a license to display that content on the platform so other members can see it. You're solely responsible for the accuracy and legality of what you post.</p>
+   <p style="margin-top:12px">You must have the right to post any content you share, including images. Do not post anything that infringes someone else's intellectual property, is false or misleading, or that you don't have permission to share.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Acceptable use</div>
    <h3>Community guidelines</h3>
-   <p>EliteFounders is a space for genuine founders, builders, and students. You agree not to: harass, impersonate, or abuse other members; post spam, scams, or unrelated advertising; misrepresent your identity or achievements; or attempt to manipulate engagement (likes, comments) in bad faith. We may remove content or suspend accounts that violate these guidelines, at our discretion.</p>
+   <p>EliteFounders is a space for genuine founders, builders, and students. You agree not to: harass, impersonate, or abuse other members (including in private messages); post spam, scams, or unrelated advertising; misrepresent your identity or achievements; or attempt to manipulate engagement (likes, comments, follows) in bad faith. We may remove content, restrict messaging, or suspend accounts that violate these guidelines, at our discretion.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Verified badge</div>
    <h3>How verification works</h3>
    <p>The blue verified badge is awarded automatically based on platform activity thresholds, or manually at our discretion. It indicates account activity levels, not an endorsement of any individual, business, or claim made on the platform.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">No warranty</div>
    <h3>Service provided "as is"</h3>
-   <p>EliteFounders is provided as-is, without warranties of any kind. We do not guarantee the accuracy of user-submitted content (ideas, startup news, tool listings, launches), and we're not responsible for outcomes of connections or collaborations made through the platform. Interactions between members are the members' own responsibility.</p>
+   <p>EliteFounders is provided as-is, without warranties of any kind. We do not guarantee the accuracy of user-submitted content, and we're not responsible for outcomes of connections, collaborations, or conversations made through the platform. Interactions between members are the members' own responsibility.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Limitation of liability</div>
    <h3>Our responsibility</h3>
    <p>To the fullest extent permitted by law, EliteFounders and its founder are not liable for any indirect, incidental, or consequential damages arising from your use of the platform, including business decisions made based on content you find here.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Termination</div>
    <h3>Ending an account</h3>
    <p>You may stop using EliteFounders and request account deletion at any time. We reserve the right to suspend or terminate accounts that violate these terms or our community guidelines.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Changes to these terms</div>
    <h3>Staying up to date</h3>
    <p>We may update these terms as EliteFounders grows. Continued use of the platform after changes means you accept the updated terms. Material changes will update the "last updated" date above.</p>
  </div>
-
  <div class="contact-section-pro">
    <h3>Questions about these terms?</h3>
    <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Reach out using the contact details on our About page.</p>
-   <div class="contact-row-pro">
-     <button class="btn small" onclick="showPage('about')">Go to About</button>
-   </div>
+   <div class="contact-row-pro"><button class="btn small" onclick="showPage('about')">Go to About</button></div>
  </div>
 </section>
 
@@ -433,549 +247,93 @@
   <h1>Cookies Policy</h1>
   <p>Last updated: September 2026. This explains how EliteFounders uses cookies and similar browser storage.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:28px">
    <div class="card-label">What we use</div>
    <h3>Browser storage, not advertising cookies</h3>
    <p>EliteFounders uses browser local storage (not traditional tracking cookies) to keep you signed in between visits and to temporarily remember pending signup details if you're verifying your email. We do not use cookies to track you across other websites, and we do not use cookies for advertising purposes.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Third-party cookies</div>
    <h3>Google Sign-In</h3>
    <p>If you sign in with Google, Google's own authentication service may set cookies as part of that login flow. These are governed by Google's privacy and cookie policies, not ours, and are used only to complete the sign-in process securely.</p>
  </div>
-
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Your choices</div>
    <h3>Managing storage</h3>
    <p>You can clear your browser's local storage and cookies at any time through your browser settings. Doing so will simply sign you out of EliteFounders — it won't delete your account or your posted content.</p>
  </div>
-
  <div class="contact-section-pro">
    <h3>Questions about cookies?</h3>
    <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Reach out using the contact details on our About page.</p>
-   <div class="contact-row-pro">
-     <button class="btn small" onclick="showPage('about')">Go to About</button>
-   </div>
+   <div class="contact-row-pro"><button class="btn small" onclick="showPage('about')">Go to About</button></div>
  </div>
 </section>
 
 <section class="page" id="profile">
- <div class="page-head">
-  <div class="kicker">Your space</div>
-  <h1>Profile</h1>
-  <p>Your public founder identity — what you build, what you offer and who you want to build with.</p>
- </div>
+<div class="profile-cover" id="profileCover">
+  <label class="btn small cover-upload-btn" id="coverUploadBtn" for="coverPhotoInput" style="display:none">📷 Add Cover Photo</label>
+  <input id="coverPhotoInput" type="file" accept="image/*" style="display:none">
+</div>
 
- <div class="profile-box-pro" id="profileBox">
-  <div class="profile-top-pro">
-   <div class="profile-photo-pro" id="profilePhoto"><span>EF</span></div>
-
-   <div class="profile-id">
-    <h2 id="profileName">Your Founder Profile</h2>
-    <div class="profile-handle" id="profileHandle"></div>
-    <div class="profile-tagline" id="profileTagline"></div>
-    <div class="connect-row" id="profileConnect"></div>
-   </div>
-
-   <div class="profile-actions">
-    <div class="profile-actions-col">
-      <button class="btn notif-btn" data-action="open-notifications" id="notifBtn">
-        ❤<span class="notif-badge" id="notifBadge" style="display:none"></span>
-      </button>
-      <button class="btn icon-btn" data-action="open-inbox" aria-label="Messages" title="Messages">💬</button>
-
-      <button class="btn icon-btn edit-profile-btn" data-action="editProfile" aria-label="Edit profile" title="Edit profile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#0c1526" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-          <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
-        </svg>
-      </button>
-    </div>
-   </div>
-
-   <!-- Follow button -->
-   <div class="follow-action" id="followActionWrap" style="display:none">
-     <button class="btn primary" id="followBtn" data-action="toggle-follow">Follow</button>
-     <button class="btn" id="messageBtn" data-action="open-chat-btn">Message</button>
-   </div>
+<div class="profile-box-pro" id="profileBox">
+ <div class="profile-top-pro">
+  <div class="profile-photo-pro" id="profilePhoto"><span>EF</span></div>
+  <div class="profile-id">
+   <h2 id="profileName">Your Founder Profile</h2>
+   <div class="profile-handle" id="profileHandle"></div>
+   <div class="profile-tagline" id="profileTagline"></div>
+   <p id="profileHeadline" class="profile-bio-line profile-empty">Create an account to build your profile.</p>
+   <div class="connect-row" id="profileConnect"></div>
+   <div class="profile-meta-row" id="profileMetaRow"></div>
   </div>
-
-  <div class="profile-stats-row">
-   <div class="stat-pro">
-     <span class="stat-num" id="statProjects">0</span>
-     <span class="stat-label">Projects</span>
-   </div>
-   <div class="stat-pro">
-     <span class="stat-num" id="statJoined">—</span>
-     <span class="stat-label">Joined</span>
-   </div>
-   <div class="stat-pro">
-     <span class="stat-num" id="statFollowers">0</span>
-     <span class="stat-label">Followers</span>
-   </div>
-   <div class="stat-pro">
-     <span class="stat-num" id="statFollowing">0</span>
-     <span class="stat-label">Following</span>
-   </div>
+  <div class="profile-actions" id="profileActionsTop">
+    <button class="btn edit-profile-btn" data-action="editProfile">✎ Edit Profile</button>
   </div>
  </div>
-
- <div class="profile-detail-card about-card-pro">
-   <div class="card-label">About</div>
-   <h3>Bio</h3>
-   <p id="profileHeadline" class="profile-empty">Create an account to build your profile.</p>
+ <div class="profile-stats-row">
+  <div class="stat-pro"><span class="stat-num" id="statProjects">0</span><span class="stat-label">Projects</span></div>
+  <div class="stat-pro"><span class="stat-num" id="statFollowers">0</span><span class="stat-label">Followers</span></div>
+  <div class="stat-pro"><span class="stat-num" id="statFollowing">0</span><span class="stat-label">Following</span></div>
+  <div class="stat-pro"><span class="stat-num" id="statLikes">0</span><span class="stat-label">Likes</span></div>
  </div>
-
- <div class="profile-content">
-  <div class="profile-detail-card">
-    <div class="card-label">Can offer</div>
-    <h3>What I can offer</h3>
-    <p id="profileOffer" class="profile-empty">Add your skills, experience or resources.</p>
-  </div>
-
-  <div class="profile-detail-card">
-    <div class="card-label">Looking for</div>
-    <h3>What I am looking for</h3>
-    <p id="profileLooking" class="profile-empty">Add the people, skills or opportunities you want.</p>
-  </div>
+ <div class="follow-action" id="followActionWrap" style="display:none">
+   <button class="btn primary" id="followBtn" data-action="toggle-follow">Follow</button>
+   <button class="btn" id="messageBtn" data-action="open-chat-btn">Message</button>
  </div>
+</div>
 
- <div class="profile-detail-card building-card-pro" id="buildingCard" style="display:none">
-   <div class="card-label">Currently Building</div>
-   <div class="building-row">
-     <div>
-       <h3 id="buildingTitle"></h3>
-       <p id="buildingDesc" class="profile-empty"></p>
-     </div>
-     <span class="status-pill" id="buildingStatus">Building</span>
-   </div>
- </div>
+<div class="highlight-row">
+  <div class="highlight-card" data-action="editProfile"><div class="highlight-ico">🚀</div><h4>What I Build</h4><p id="highlightOffer" class="profile-empty">Add your skills, experience or resources.</p></div>
+  <div class="highlight-card" data-action="editProfile"><div class="highlight-ico">🤝</div><h4>Looking For</h4><p id="highlightLooking" class="profile-empty">Add the people, skills or opportunities you want.</p></div>
+  <div class="highlight-card" data-action="editProfile"><div class="highlight-ico">💡</div><h4>About</h4><p id="highlightBio" class="profile-empty">Add a short bio.</p></div>
+</div>
 
- <div class="section" style="padding-top:24px">
-   <div class="section-head">
-     <div class="section-title">My Projects</div>
-   </div>
-   <div class="project-list-pro" id="profileProjects">
-     <div class="profile-empty">Add projects you have built or are building.</div>
-   </div>
- </div>
+<div class="profile-detail-card building-card-pro" id="buildingCard" style="display:none"><div class="card-label">Currently Building</div><div class="building-row"><div><h3 id="buildingTitle"></h3><p id="buildingDesc" class="profile-empty"></p></div><span class="status-pill" id="buildingStatus">Building</span></div></div>
+
+<div class="profile-tabs" id="profileTabs">
+  <button class="profile-tab active" data-tab="posts">Posts</button>
+  <button class="profile-tab" data-tab="projects">Projects</button>
+  <button class="profile-tab" data-tab="ideas">Ideas</button>
+  <button class="profile-tab" data-tab="launches">Launches</button>
+  <button class="profile-tab" data-tab="liked">Liked</button>
+</div>
+<div class="grid" id="profileTabContent" style="margin-top:16px"></div>
 </section>
-
 </main>
 
-<div class="modal" id="loginModal">
- <div class="modal-box auth-box">
-  <div class="modal-head">
-   <div>
-     <b>Welcome to The EliteFounders</b>
-     <div class="auth-sub">Join the community of builders and founders.</div>
-   </div>
-   <button class="close" data-action="close-login">×</button>
-  </div>
+<div class="modal" id="loginModal"><div class="modal-box auth-box"><div class="modal-head"><div><b>Welcome to The EliteFounders</b><div class="auth-sub">Join the community of builders and founders.</div></div><button class="close" data-action="close-login">×</button></div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or continue with email</span></div><div class="form-grid"><div class="field full"><label>Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"></div></div><button class="btn primary auth-submit" data-action="email-login">Sign in</button><div class="auth-create">Don't have an account? <button data-action="openSignup">Create a new account</button></div></div></div>
+<div class="modal" id="signupModal"><div class="modal-box auth-box"><div class="modal-head"><div><b id="signupTitle">Create your account</b><div class="auth-sub" id="signupSub">Set up your founder profile.</div></div><button class="close" data-action="close-signup">×</button></div><div class="setup-step active" id="setupAccount"><div class="step-indicator">Step 1 of 2 · Account</div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or create with email</span></div><div class="form-grid"><div class="field full"><label>Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="signupPassword" type="password" autocomplete="new-password" placeholder="Create a password"></div></div><div class="setup-actions"><button class="btn" data-action="close-signup">Cancel</button><button class="btn primary" data-action="next-profile">Continue</button></div><div class="auth-create">Already have an account? <button data-action="openLogin">Sign in</button></div></div><div class="setup-step" id="setupProfile"><div class="step-indicator">Step 2 of 2 · Profile</div><div class="field full"><label>Full name</label><input id="signupName" autocomplete="name" placeholder="Your name"></div><div class="field full" id="accountEmailField" style="display:none"><label>Account email (used to sign in)</label><input id="signupAccountEmail" type="email" autocomplete="email" placeholder="you@example.com"><div style="font-size:10px;color:var(--muted);margin-top:4px">Changing this sends a confirmation link to your new email — the change only applies once you click it.</div></div><div class="field full"><label>Profile photo <span style="color:#9aa2ac">(optional)</span></label><div class="photo-picker"><div class="photo-preview" id="setupPhotoPreview">Photo</div><div><div style="font-size:12px;font-weight:650">Add a photo so people can recognize you</div><div style="font-size:10px;color:var(--muted);margin-top:3px">You can skip this and add one later.</div><div class="photo-actions"><label class="btn small" for="profilePhotoInput">Choose photo</label><button type="button" class="skip-link" data-action="skip-photo">Skip photo</button><input id="profilePhotoInput" type="file" accept="image/*" style="display:none" ></div></div></div></div><div class="form-grid" style="margin-top:13px"><div class="field full"><label>Tagline</label><input id="signupTagline" placeholder="e.g. Founder · Builder · AI Enthusiast"></div><div class="field full"><label>Location <span style="color:#9aa2ac">(optional)</span></label><input id="signupLocation" placeholder="e.g. Hyderabad, India"></div><div class="field full"><label>Instagram <span style="color:#9aa2ac">(optional)</span></label><input id="signupInstagram" placeholder="@yourhandle or full link"></div><div class="field full"><label>Contact email <span style="color:#9aa2ac">(optional — shown publicly so people can reach you)</span></label><input id="signupContactEmail" type="email" placeholder="you@example.com"></div><div class="field full"><label>About / bio</label><textarea id="signupBio" placeholder="A short bio about you and what you're working on"></textarea></div><div class="field full"><label>What can you offer?</label><textarea id="signupOffer" placeholder="Skills, experience, resources, services or knowledge you can bring"></textarea></div><div class="field full"><label>What are you looking for?</label><textarea id="signupLooking" placeholder="Co-founders, developers, designers, ideas, feedback, opportunities..."></textarea></div><div class="field full"><label>Projects you have built</label><div class="project-inputs" id="projectInputs"><div class="project-row-full"><div class="project-row"><input class="project-icon" placeholder="🚀" maxlength="4"><input class="project-name" placeholder="Project name"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)"><input class="project-tags" placeholder="Tags, comma separated"><select class="project-status"><option value="Building">Building</option><option value="Launched">Launched</option></select></div></div></div><button type="button" class="add-project" data-action="add-project">+ Add another project</button></div></div><div class="setup-actions"><button class="btn" data-action="back-account">Back</button><button class="btn primary" data-action="finish-profile">Create profile</button></div></div></div></div></div><div class="modal" id="promoModal"><div class="modal-box"><div class="modal-head"><div><b>Request a feature</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Send the details and the team can review them.</div></div><button class="close" data-action="close-promo">×</button></div><div class="form-grid"><div class="field"><label>Company</label><input placeholder="Company name"></div><div class="field"><label>Website</label><input placeholder="https://"></div><div class="field full"><label>Description</label><textarea placeholder="Tell us briefly about your company or product"></textarea></div><div class="field full"><label>Contact</label><input placeholder="Instagram / email"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-promo">Submit request</button></div></div>
+<div class="modal" id="launchModal"><div class="modal-box"><div class="modal-head"><div><b>Launch your product</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Share what you built with the community.</div></div><button class="close" data-action="close-launch">×</button></div><div class="form-grid"><div class="field full"><label>Product image <span style="color:#9aa2ac">(optional)</span></label><div class="photo-picker"><div class="photo-preview" id="launchPhotoPreview" style="border-radius:10px;width:70px;height:70px">Image</div><div><div style="font-size:12px;font-weight:650">Add a screenshot or cover image</div><div class="photo-actions"><label class="btn small" for="launchImageInput">Choose image</label><button type="button" class="skip-link" data-action="skip-launch-photo">Remove</button><input id="launchImageInput" type="file" accept="image/*" style="display:none"></div></div></div></div><div class="field full"><label>Product name</label><input id="launchTitle" placeholder="Product name"></div><div class="field full"><label>Category</label><input id="launchCategory" placeholder="e.g. Productivity, AI, Design"></div><div class="field full"><label>Description</label><textarea id="launchDescription" placeholder="What does it do? Who is it for?"></textarea></div><div class="field full"><label>Link</label><input id="launchUrl" placeholder="https://"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-launch">Publish launch</button></div></div>
 
-  <button class="google-btn" data-action="google">
-    <span class="google-g">G</span>Continue with Google
-  </button>
+<div class="modal" id="ideaModal"><div class="modal-box"><div class="modal-head"><div><b>Post an idea</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Share an idea, or say what you're looking for.</div></div><button class="close" data-action="close-idea">×</button></div><div class="form-grid"><div class="field full"><label>Title</label><input id="ideaTitle" placeholder="Idea title"></div><div class="field full"><label>Type</label><select id="ideaCategory"><option value="Idea">Idea</option><option value="Looking for builders">Looking for builders</option><option value="Co-founders">Co-founder</option></select></div><div class="field full"><label>Description</label><textarea id="ideaDescription" placeholder="Explain the idea and what you need"></textarea></div><div class="field full"><label>Skills / tags</label><input id="ideaSkills" placeholder="e.g. AI, Design, Marketing"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-idea">Post idea</button></div></div>
 
-  <div class="auth-divider"><span>or continue with email</span></div>
+<div class="modal" id="startupModal"><div class="modal-box"><div class="modal-head"><div><b>Share startup news</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Funding, launches, milestones — share it with the community.</div></div><button class="close" data-action="close-startup">×</button></div><div class="form-grid"><div class="field full"><label>Title</label><input id="startupTitle" placeholder="e.g. Acme raised $10k seed round"></div><div class="field full"><label>Details</label><textarea id="startupDescription" placeholder="Tell the story — what happened, who's involved"></textarea></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-startup">Post news</button></div></div>
 
-  <div class="form-grid">
-   <div class="field full">
-     <label>Email</label>
-     <input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com">
-   </div>
-   <div class="field full">
-     <label>Password</label>
-     <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password">
-   </div>
-  </div>
+<div class="modal" id="toolModal"><div class="modal-box"><div class="modal-head"><div><b>Share a tool</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Add a tool you use or recommend — yours or anyone else's.</div></div><button class="close" data-action="close-tool">×</button></div><div class="form-grid"><div class="field full"><label>Tool name</label><input id="toolName" placeholder="Tool name"></div><div class="field full"><label>Category</label><select id="toolCategory"><option value="Productivity">Productivity</option><option value="AI">AI</option><option value="Design">Design</option><option value="Marketing">Marketing</option><option value="Developer Tools">Developer Tools</option><option value="Other">Other</option></select></div><div class="field full"><label>Description</label><textarea id="toolDescription" placeholder="What does it do, why is it useful"></textarea></div><div class="field full"><label>Link</label><input id="toolUrl" placeholder="https://"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-tool">Post tool</button></div></div>
 
-  <button class="btn primary auth-submit" data-action="email-login">Sign in</button>
-  <div class="auth-create">Don't have an account? <button data-action="openSignup">Create a new account</button></div>
- </div>
-</div>
+<div class="modal" id="postModal"><div class="modal-box"><div class="modal-head"><div><b>Create a post</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Share a photo with the community.</div></div><button class="close" data-action="close-post">×</button></div><div class="form-grid"><div class="field full"><label>Photo</label><div class="photo-picker"><div class="photo-preview" id="postPhotoPreview" style="border-radius:10px;width:70px;height:70px">Image</div><div><div style="font-size:12px;font-weight:650">Choose a photo to share</div><div class="photo-actions"><label class="btn small" for="postImageInput">Choose photo</label><input id="postImageInput" type="file" accept="image/*" style="display:none"></div></div></div></div><div class="field full"><label>Caption <span style="color:#9aa2ac">(optional)</span></label><textarea id="postCaption" placeholder="Write a caption..."></textarea></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-post">Post</button></div></div>
 
-<div class="modal" id="signupModal">
- <div class="modal-box auth-box">
-  <div class="modal-head">
-   <div>
-     <b id="signupTitle">Create your account</b>
-     <div class="auth-sub" id="signupSub">Set up your founder profile.</div>
-   </div>
-   <button class="close" data-action="close-signup">×</button>
-  </div>
-
-  <div class="setup-step active" id="setupAccount">
-   <div class="step-indicator">Step 1 of 2 · Account</div>
-
-   <button class="google-btn" data-action="google">
-     <span class="google-g">G</span>Continue with Google
-   </button>
-
-   <div class="auth-divider"><span>or create with email</span></div>
-
-   <div class="form-grid">
-    <div class="field full">
-      <label>Email</label>
-      <input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com">
-    </div>
-
-    <div class="field full">
-      <label>Password</label>
-      <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Create a password">
-    </div>
-   </div>
-
-   <div class="setup-actions">
-     <button class="btn" data-action="close-signup">Cancel</button>
-     <button class="btn primary" data-action="next-profile">Continue</button>
-   </div>
-
-   <div class="auth-create">Already have an account? <button data-action="openLogin">Sign in</button></div>
-  </div>
-
-  <div class="setup-step" id="setupProfile">
-   <div class="step-indicator">Step 2 of 2 · Profile</div>
-
-   <div class="field full">
-     <label>Full name</label>
-     <input id="signupName" autocomplete="name" placeholder="Your name">
-   </div>
-
-   <div class="field full" id="accountEmailField" style="display:none">
-     <label>Account email (used to sign in)</label>
-     <input id="signupAccountEmail" type="email" autocomplete="email" placeholder="you@example.com">
-     <div style="font-size:10px;color:var(--muted);margin-top:4px">Changing this sends a confirmation link to your new email — the change only applies once you click it.</div>
-   </div>
-
-   <div class="field full">
-     <label>Profile photo <span style="color:#9aa2ac">(optional)</span></label>
-
-     <div class="photo-picker">
-       <div class="photo-preview" id="setupPhotoPreview">Photo</div>
-
-       <div>
-         <div style="font-size:12px;font-weight:650">Add a photo so people can recognize you</div>
-         <div style="font-size:10px;color:var(--muted);margin-top:3px">You can skip this and add one later.</div>
-
-         <div class="photo-actions">
-           <label class="btn small" for="profilePhotoInput">Choose photo</label>
-           <button type="button" class="skip-link" data-action="skip-photo">Skip photo</button>
-           <input id="profilePhotoInput" type="file" accept="image/*" style="display:none">
-         </div>
-       </div>
-     </div>
-   </div>
-
-   <div class="form-grid" style="margin-top:13px">
-    <div class="field full">
-      <label>Tagline</label>
-      <input id="signupTagline" placeholder="e.g. Founder · Builder · AI Enthusiast">
-    </div>
-
-    <div class="field full">
-      <label>Instagram <span style="color:#9aa2ac">(optional)</span></label>
-      <input id="signupInstagram" placeholder="@yourhandle or full link">
-    </div>
-
-    <div class="field full">
-      <label>Contact email <span style="color:#9aa2ac">(optional — shown publicly so people can reach you)</span></label>
-      <input id="signupContactEmail" type="email" placeholder="you@example.com">
-    </div>
-
-    <div class="field full">
-      <label>About / bio</label>
-      <textarea id="signupBio" placeholder="A short bio about you and what you're working on"></textarea>
-    </div>
-
-    <div class="field full">
-      <label>What can you offer?</label>
-      <textarea id="signupOffer" placeholder="Skills, experience, resources, services or knowledge you can bring"></textarea>
-    </div>
-
-    <div class="field full">
-      <label>What are you looking for?</label>
-      <textarea id="signupLooking" placeholder="Co-founders, developers, designers, ideas, feedback, opportunities..."></textarea>
-    </div>
-
-    <div class="field full">
-      <label>Projects you have built</label>
-
-      <div class="project-inputs" id="projectInputs">
-       <div class="project-row-full">
-        <div class="project-row">
-          <input class="project-icon" placeholder="🚀" maxlength="4">
-          <input class="project-name" placeholder="Project name">
-          <button type="button" class="remove-project" data-action="remove-project">×</button>
-        </div>
-
-        <div class="project-sub-grid">
-          <input class="project-url" placeholder="Project link (https://)">
-          <input class="project-tags" placeholder="Tags, comma separated">
-          <select class="project-status">
-            <option value="Building">Building</option>
-            <option value="Launched">Launched</option>
-          </select>
-        </div>
-       </div>
-      </div>
-
-      <button type="button" class="add-project" data-action="add-project">+ Add another project</button>
-    </div>
-   </div>
-
-   <div class="setup-actions">
-     <button class="btn" data-action="back-account">Back</button>
-     <button class="btn primary" data-action="finish-profile">Create profile</button>
-   </div>
-  </div>
- </div>
-</div>
-
-<div class="modal" id="promoModal">
- <div class="modal-box">
-  <div class="modal-head">
-   <div>
-     <b>Request a feature</b>
-     <div style="font-size:11px;color:var(--muted);margin-top:4px">Send the details and the team can review them.</div>
-   </div>
-   <button class="close" data-action="close-promo">×</button>
-  </div>
-
-  <div class="form-grid">
-   <div class="field">
-     <label>Company</label>
-     <input placeholder="Company name">
-   </div>
-   <div class="field">
-     <label>Website</label>
-     <input placeholder="https://">
-   </div>
-   <div class="field full">
-     <label>Description</label>
-     <textarea placeholder="Tell us briefly about your company or product"></textarea>
-   </div>
-   <div class="field full">
-     <label>Contact</label>
-     <input placeholder="Instagram / email">
-   </div>
-  </div>
-
-  <button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-promo">Submit request</button>
- </div>
-</div>
-
-<div class="modal" id="launchModal">
- <div class="modal-box">
-  <div class="modal-head">
-   <div>
-     <b>Launch your product</b>
-     <div style="font-size:11px;color:var(--muted);margin-top:4px">Share what you built with the community.</div>
-   </div>
-   <button class="close" data-action="close-launch">×</button>
-  </div>
-
-  <div class="form-grid">
-   <div class="field full">
-    <label>Product image <span style="color:#9aa2ac">(optional)</span></label>
-
-    <div class="photo-picker">
-      <div class="photo-preview" id="launchPhotoPreview" style="border-radius:10px;width:70px;height:70px">Image</div>
-
-      <div>
-        <div style="font-size:12px;font-weight:650">Add a screenshot or cover image</div>
-        <div class="photo-actions">
-          <label class="btn small" for="launchImageInput">Choose image</label>
-          <button type="button" class="skip-link" data-action="skip-launch-photo">Remove</button>
-          <input id="launchImageInput" type="file" accept="image/*" style="display:none">
-        </div>
-      </div>
-    </div>
-   </div>
-
-   <div class="field full">
-     <label>Product name</label>
-     <input id="launchTitle" placeholder="Product name">
-   </div>
-
-   <div class="field full">
-     <label>Category</label>
-     <input id="launchCategory" placeholder="e.g. Productivity, AI, Design">
-   </div>
-
-   <div class="field full">
-     <label>Description</label>
-     <textarea id="launchDescription" placeholder="What does it do? Who is it for?"></textarea>
-   </div>
-
-   <div class="field full">
-     <label>Link</label>
-     <input id="launchUrl" placeholder="https://">
-   </div>
-  </div>
-
-  <button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-launch">Publish launch</button>
- </div>
-</div>
-
-<!-- CREATE POST MODAL -->
-<div class="modal" id="postModal">
- <div class="modal-box">
-  <div class="modal-head">
-   <div>
-    <b>Create a post</b>
-    <div style="font-size:11px;color:var(--muted);margin-top:4px">Share a photo with the community.</div>
-   </div>
-   <button class="close" data-action="close-post">×</button>
-  </div>
-
-  <div class="form-grid">
-   <div class="field full">
-    <label>Photo</label>
-
-    <div class="photo-picker">
-     <div class="photo-preview" id="postPhotoPreview" style="border-radius:10px;width:70px;height:70px">Image</div>
-
-     <div>
-      <div style="font-size:12px;font-weight:650">Choose a photo to share</div>
-
-      <div class="photo-actions">
-       <label class="btn small" for="postImageInput">Choose photo</label>
-       <input id="postImageInput" type="file" accept="image/*" style="display:none">
-      </div>
-     </div>
-    </div>
-   </div>
-
-   <div class="field full">
-    <label>Caption <span style="color:#9aa2ac">(optional)</span></label>
-    <textarea id="postCaption" placeholder="Write a caption..."></textarea>
-   </div>
-  </div>
-
-  <button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-post">Post</button>
- </div>
-</div>
-
-<div class="modal" id="ideaModal">
- <div class="modal-box">
-  <div class="modal-head">
-   <div>
-    <b>Post an idea</b>
-    <div style="font-size:11px;color:var(--muted);margin-top:4px">Share an idea, or say what you're looking for.</div>
-   </div>
-   <button class="close" data-action="close-idea">×</button>
-  </div>
-
-  <div class="form-grid">
-   <div class="field full">
-     <label>Title</label>
-     <input id="ideaTitle" placeholder="Idea title">
-   </div>
-
-   <div class="field full">
-     <label>Type</label>
-     <select id="ideaCategory">
-       <option value="Idea">Idea</option>
-       <option value="Looking for builders">Looking for builders</option>
-       <option value="Co-founders">Co-founder</option>
-     </select>
-   </div>
-
-   <div class="field full">
-     <label>Description</label>
-     <textarea id="ideaDescription" placeholder="Explain the idea and what you need"></textarea>
-   </div>
-
-   <div class="field full">
-     <label>Skills / tags</label>
-     <input id="ideaSkills" placeholder="e.g. AI, Design, Marketing">
-   </div>
-  </div>
-
-  <button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-idea">Post idea</button>
- </div>
-</div>
-
-<div class="modal" id="startupModal">
- <div class="modal-box">
-  <div class="modal-head">
-   <div>
-    <b>Share startup news</b>
-    <div style="font-size:11px;color:var(--muted);margin-top:4px">Funding, launches, milestones — share it with the community.</div>
-   </div>
-   <button class="close" data-action="close-startup">×</button>
-  </div>
-
-  <div class="form-grid">
-   <div class="field full">
-     <label>Title</label>
-     <input id="startupTitle" placeholder="e.g. Acme raised $10k seed round">
-   </div>
-
-   <div class="field full">
-     <label>Details</label>
-     <textarea id="startupDescription" placeholder="Tell the story — what happened, who's involved"></textarea>
-   </div>
-  </div>
-
-  <button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-startup">Post news</button>
- </div>
-</div>
-
-<div class="modal" id="toolModal">
- <div class="modal-box">
-  <div class="modal-head">
-   <div>
-    <b>Share a tool</b>
-    <div style="font-size:11px;color:var(--muted);margin-top:4px">Add a tool you use or recommend — yours or anyone else's.</div>
-   </div>
-   <button class="close" data-action="close-tool">×</button>
-  </div>
-
-  <div class="form-grid">
-   <div class="field full">
-     <label>Tool name</label>
-     <input id="toolName" placeholder="Tool name">
-   </div>
-
-   <div class="field full">
-     <label>Category</label>
-     <select id="toolCategory">
-       <option value="Productivity">Productivity</option>
-       <option value="AI">AI</option>
-       <option value="Design">Design</option>
-       <option value="Marketing">Marketing</option>
-       <option value="Developer Tools">Developer Tools</option>
-       <option value="Other">Other</option>
-     </select>
-   </div>
-
-   <div class="field full">
-     <label>Description</label>
-     <textarea id="toolDescription" placeholder="What does it do, why is it useful"></textarea>
-   </div>
-
-   <div class="field full">
-     <label>Link</label>
-     <input id="toolUrl" placeholder="https://">
-   </div>
-  </div>
-
-  <button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-tool">Post tool</button>
- </div>
-</div>
-
-<div class="modal" id="notificationsModal">
- <div class="modal-box">
-  <div class="modal-head">
-   <div><b>Notifications</b></div>
-   <button class="close" data-action="close-notifications">×</button>
-  </div>
-  <div id="notificationsList" style="display:grid;gap:10px"></div>
- </div>
-</div>
+<div class="modal" id="notificationsModal"><div class="modal-box"><div class="modal-head"><div><b>Notifications</b></div><button class="close" data-action="close-notifications">×</button></div><div id="notificationsList" style="display:grid;gap:10px"></div></div></div>
 
 <div class="modal" id="chatModal"><div class="modal-box" style="display:flex;flex-direction:column;height:min(640px,80vh);padding:0">
   <div class="modal-head" style="padding:18px 20px;border-bottom:1px solid var(--line);margin-bottom:0">
@@ -1006,6 +364,5 @@
 <script src="js/render.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/main.js"></script>
-
 </body>
 </html>
