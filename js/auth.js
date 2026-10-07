@@ -751,6 +751,12 @@ async function toggleFollow(profileId) {
     }
   }
 
+  const btn = document.getElementById("followBtn");
+  if (btn) {
+    btn.classList.add("anim-swap");
+    setTimeout(() => btn.classList.remove("anim-swap"), 400);
+  }
+
   await viewProfile(profileId);
 }
 
@@ -797,8 +803,16 @@ function renderProfile(p, isOwn = true) {
   const badge = document.getElementById("notifBadge");
   if (badge) {
     const n = p.unread_notifications || 0;
+    const hadNone = badge.textContent === "" || badge.style.display === "none";
     badge.textContent = n > 0 ? n : "";
     badge.style.display = n > 0 ? "" : "none";
+    if (n > 0 && hadNone) {
+      const bellBtn = document.getElementById("notifBtn");
+      if (bellBtn) {
+        bellBtn.classList.add("has-new");
+        setTimeout(() => bellBtn.classList.remove("has-new"), 700);
+      }
+    }
   }
 
   document.getElementById("statProjects").textContent = (p.projects || []).length;
@@ -835,7 +849,8 @@ function renderProfile(p, isOwn = true) {
     else {
       followWrap.style.display = "";
       const btn = document.getElementById("followBtn");
-      btn.textContent = p.is_following ? "Following" : "Follow";
+      btn.innerHTML = `<span class="btn-label">${p.is_following ? "Following" : "Follow"}</span>`;
+      btn.classList.toggle("following-state", !!p.is_following);
       btn.dataset.profileId = p.id || "";
       const msgBtn = document.getElementById("messageBtn");
       if (msgBtn) msgBtn.dataset.profileId = p.id || "";
@@ -1858,6 +1873,8 @@ async function sendMessage() {
   const input = document.getElementById("chatInput");
   const text = input.value.trim();
   if (!text) return;
+  const btn = document.getElementById("sendMessageBtn");
+  if (btn) { btn.classList.add("sending"); setTimeout(() => btn.classList.remove("sending"), 550); }
   input.value = "";
   const { error } = await efSupabase.from("messages").insert({ conversation_id: currentConversationId, sender_id: currentUser.id, text });
   if (error) {
