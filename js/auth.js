@@ -754,7 +754,7 @@ async function toggleFollow(profileId) {
   const btn = document.getElementById("followBtn");
   if (btn) {
     btn.classList.add("anim-swap");
-    setTimeout(() => btn.classList.remove("anim-swap"), 400);
+    setTimeout(() => btn.classList.remove("anim-swap"), 350);
   }
 
   await viewProfile(profileId);
@@ -803,16 +803,19 @@ function renderProfile(p, isOwn = true) {
   const badge = document.getElementById("notifBadge");
   if (badge) {
     const n = p.unread_notifications || 0;
-    const hadNone = badge.textContent === "" || badge.style.display === "none";
+    const prev = window.__efLastUnread ?? 0;
     badge.textContent = n > 0 ? n : "";
     badge.style.display = n > 0 ? "" : "none";
-    if (n > 0 && hadNone) {
+    if (n > prev) {
       const bellBtn = document.getElementById("notifBtn");
       if (bellBtn) {
-        bellBtn.classList.add("has-new");
-        setTimeout(() => bellBtn.classList.remove("has-new"), 700);
+        bellBtn.classList.remove("ring-now");
+        void bellBtn.offsetWidth;
+        bellBtn.classList.add("ring-now");
+        setTimeout(() => bellBtn.classList.remove("ring-now"), 700);
       }
     }
+    window.__efLastUnread = n;
   }
 
   document.getElementById("statProjects").textContent = (p.projects || []).length;
@@ -1774,8 +1777,6 @@ async function openNotifications() {
       }).join("")
     : `<div class="profile-empty">No notifications yet.</div>`;
 
-  document.getElementById("notificationsModal").classList.add("show");
-
   const unreadIds = rows.filter(r => !r.read).map(r => r.id);
   if (unreadIds.length) {
     await efSupabase.from("notifications").update({ read: true }).in("id", unreadIds);
@@ -1874,7 +1875,14 @@ async function sendMessage() {
   const text = input.value.trim();
   if (!text) return;
   const btn = document.getElementById("sendMessageBtn");
-  if (btn) { btn.classList.add("sending"); setTimeout(() => btn.classList.remove("sending"), 550); }
+  if (btn) {
+    btn.classList.add("sending");
+    setTimeout(() => {
+      btn.classList.remove("sending");
+      const label = btn.querySelector(".send-label");
+      if (label) label.style.opacity = "";
+    }, 650);
+  }
   input.value = "";
   const { error } = await efSupabase.from("messages").insert({ conversation_id: currentConversationId, sender_id: currentUser.id, text });
   if (error) {
@@ -1931,5 +1939,4 @@ async function openInbox() {
     const avatar = info.avatar_url ? `<img src="${escapeHtml(info.avatar_url)}" alt="">` : escapeHtml((info.name || "?").slice(0, 1).toUpperCase());
     return `<div class="inbox-item" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}"><div class="post-avatar">${avatar}</div><strong>${escapeHtml(info.name || "Community member")}</strong></div>`;
   }).join("") : `<div class="profile-empty">No conversations yet. Message someone from their profile.</div>`;
-  document.getElementById("inboxModal").classList.add("show");
 }
