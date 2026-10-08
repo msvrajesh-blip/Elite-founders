@@ -129,7 +129,13 @@ document.addEventListener("click", async (event)=>{
     else if(action==="closeMenu") closeMenu();
     else if(action.startsWith("page-")) showPage(action.slice(5));
     else if(action==="openLogin") openLogin();
-    else if(action==="my-profile"){ if(currentUser) await loadCurrentProfile(); showPage("profile"); }
+    else if(action==="my-profile"){
+      showPage("profile");
+      if(currentUser){
+        el.innerHTML=`<span class="btn-spinner"></span>${el.textContent.trim()}`;
+        await loadCurrentProfile();
+      }
+    }
     else if(action==="openSignup") openSignup();
     else if(action==="editProfile") editProfile();
     else if(action==="openPromo") openPromo();
@@ -204,13 +210,25 @@ document.addEventListener("click", async (event)=>{
       const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
       await deleteComment(el.dataset.commentId, el.dataset.postType, el.dataset.postId, wrap);
     }
-    else if(action==="toggle-like") await toggleLike(el.dataset.postType, el.dataset.postId);
-    else if(action==="open-notifications") await openNotifications();
+    else if(action==="toggle-like"){
+      el.classList.add("liked-anim");
+      setTimeout(()=>el.classList.remove("liked-anim"),400);
+      await toggleLike(el.dataset.postType, el.dataset.postId);
+    }
+    else if(action==="open-notifications"){
+      document.getElementById("notificationsModal").classList.add("show");
+      document.getElementById("notificationsList").innerHTML=`<div class="profile-empty">Loading…</div>`;
+      await openNotifications();
+    }
     else if(action==="close-notifications") closeModal("notificationsModal");
     else if(action==="open-chat-btn") await openChat(el.dataset.profileId);
     else if(action==="close-chat") closeChat();
     else if(action==="send-message") await sendMessage();
-    else if(action==="open-inbox") await openInbox();
+    else if(action==="open-inbox"){
+      document.getElementById("inboxModal").classList.add("show");
+      document.getElementById("inboxList").innerHTML=`<div class="profile-empty">Loading…</div>`;
+      await openInbox();
+    }
     else if(action==="close-inbox") closeModal("inboxModal");
     else if(action==="open-chat-from-inbox"){
       closeModal("inboxModal");
