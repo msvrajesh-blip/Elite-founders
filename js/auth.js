@@ -465,7 +465,7 @@ async function finishProfileSetup() {
         password,
         options: {
           data: { name },
-          emailRedirectTo: "https://elitefounders.online/"
+          emailRedirectTo: "https://www.elitefounders.online/"
         }
       });
 
