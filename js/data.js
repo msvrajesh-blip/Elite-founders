@@ -32,7 +32,9 @@ function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;",
 function normalizeUrl(u){
   const v=String(u||"").trim();
   if(!v)return "";
-  return /^https?:\/\//i.test(v) ? v : "https://"+v;
+  if(/^https?:\/\//i.test(v))return v;
+  if(/^[a-z][a-z0-9+.-]*:/i.test(v))return "";
+  return "https://"+v;
 }
 
 function byLine(x, prefix){
