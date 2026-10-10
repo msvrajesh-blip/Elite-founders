@@ -282,7 +282,13 @@ window.addEventListener("popstate", (e)=>{
 });
 
 (function initPageFromUrl(){
-  const hashId = window.location.hash.replace("#","");
+  const rawHash = window.location.hash || "";
+  // Never touch the hash if it contains Supabase auth tokens — the client
+  // needs to read and consume them first to establish the session.
+  if (/access_token=|refresh_token=|type=recovery|type=magiclink|error_description=/.test(rawHash)) {
+    return;
+  }
+  const hashId = rawHash.replace("#","");
   const validIds=["home","explore","board","launches","people","promote","about","privacy","terms","cookies","profile"];
   const startId = validIds.includes(hashId) ? hashId : "home";
   history.replaceState({efPage:startId}, "", "#"+startId);
