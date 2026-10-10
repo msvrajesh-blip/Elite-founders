@@ -1034,6 +1034,29 @@ async function handleAuthState(user) {
       console.error(e);
       localStorage.removeItem("elitefounders_pending_profile");
     }
+  } else if (!hasProfile) {
+    // NEW: user is authenticated (e.g. via Google) but has never had a profiles
+    // row created. Auto-create a minimal one so they appear in People/profiles
+    // immediately — RLS still only allows a user to write their own row
+    // (profile_id = auth.uid()), nothing here weakens that.
+    const fallbackName =
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      user.email?.split("@")[0] ||
+      "Founder";
+
+    const { error } = await efSupabase.from("profiles").upsert({
+      id: user.id,
+      name: fallbackName,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "id" });
+
+    if (error) {
+      console.warn("Auto profile creation failed:", error.message);
+    } else {
+      await loadCurrentProfile();
+      await loadPeopleFromDatabase("");
+    }
   }
 }
 
