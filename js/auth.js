@@ -162,6 +162,7 @@ function findPostOwner(type, id) {
 
 let editingProfile = false;
 let profilePhotoFile = null;
+let profileLocationWasSkipped = false;
 let currentUser = null;
 let editingLaunchId = null;
 let launchImageFile = null;
@@ -265,6 +266,7 @@ function addProject(data = {}) {
 
   const row = document.createElement("div");
   row.className = "project-row-full";
+  if (data && typeof data === "object" && data.id != null) row.dataset.projectId = String(data.id);
   row.innerHTML = `<div class="project-row"><input class="project-icon" placeholder="🚀" maxlength="4" value="${escapeHtml(icon)}"><input class="project-name" placeholder="Project name" value="${escapeHtml(title)}"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)" value="${escapeHtml(url)}"><input class="project-tags" placeholder="Tags, comma separated" value="${escapeHtml(tags)}"><select class="project-status"><option value="Building"${status === "Building" ? " selected" : ""}>Building</option><option value="Launched"${status === "Launched" ? " selected" : ""}>Launched</option></select></div>`;
   wrap.appendChild(row);
 }
@@ -367,12 +369,16 @@ async function uploadProfilePhoto(userId, file) {
 }
 
 async function saveProfileToDatabase(user, profile, projects) {
-  if (!requireSupabase()) return false;
+  if (!requireSupabase() || !user?.id) return false;
+
   let avatarUrl = profile.avatar_url || null;
+  if (profilePhotoFile) {
+    const uploadedAvatar = await uploadProfilePhoto(user.id, profilePhotoFile);
+    if (!uploadedAvatar) return false; // Keep the existing avatar if upload fails.
+    avatarUrl = uploadedAvatar;
+  }
 
-  if (profilePhotoFile) avatarUrl = await uploadProfilePhoto(user.id, profilePhotoFile);
-
-  const { error: profileError } = await efSupabase.from("profiles").upsert({
+  const profilePayload = {
     id: user.id,
     name: profile.name,
     avatar_url: avatarUrl,
@@ -384,31 +390,83 @@ async function saveProfileToDatabase(user, profile, projects) {
     offer: profile.offer,
     looking_for: profile.looking_for,
     updated_at: new Date().toISOString()
-  }, { onConflict: "id" });
+  };
+
+  let { error: profileError } = await efSupabase.from("profiles").upsert(profilePayload, { onConflict: "id" });
+  let locationWasSkipped = false;
+  profileLocationWasSkipped = false;
+
+  // Some existing EliteFounders databases do not yet have the optional location column.
+  // Retry only for that specific schema mismatch; do not hide unrelated database errors.
+  if (profileError && /(?:column .*location.* does not exist|could not find the ['"]location['"] column)/i.test(profileError.message || "")) {
+    const compatiblePayload = { ...profilePayload };
+    delete compatiblePayload.location;
+    const retry = await efSupabase.from("profiles").upsert(compatiblePayload, { onConflict: "id" });
+    profileError = retry.error;
+    locationWasSkipped = !profileError;
+  }
 
   if (profileError) {
-    toast("Profile save failed: " + profileError.message);
+    console.error("EliteFounders profile save failed:", profileError);
+    toast("Profile save failed: " + (profileError.message || "Supabase rejected the update"));
     return false;
   }
 
-  if (editingProfile) await efSupabase.from("projects").delete().eq("profile_id", user.id);
+  // Update existing projects by their IDs instead of deleting every row and recreating them.
+  // This preserves project IDs and avoids wiping projects when a delete/insert policy is missing.
+  const { data: existingProjects, error: readProjectsError } = await efSupabase
+    .from("projects")
+    .select("id")
+    .eq("profile_id", user.id);
 
-  if (projects.length) {
-    const rows = projects.map(p => ({
+  if (readProjectsError) {
+    console.error("EliteFounders project lookup failed:", readProjectsError);
+    toast("Profile saved, but projects could not be checked: " + readProjectsError.message);
+    return false;
+  }
+
+  const existingIds = new Set((existingProjects || []).map(p => String(p.id)));
+  const submittedIds = new Set(projects.map(p => String(p.id || "")).filter(id => id && existingIds.has(id)));
+
+  for (const project of projects) {
+    const row = {
       profile_id: user.id,
-      title: p.title,
-      url: p.url,
-      tags: p.tags,
-      status: p.status,
-      icon: p.icon
-    }));
+      title: project.title,
+      url: project.url || "",
+      tags: project.tags || "",
+      status: project.status || "Building",
+      icon: project.icon || "🚀"
+    };
 
-    const { error } = await efSupabase.from("projects").insert(rows);
-    if (error) {
-      toast("Projects could not be saved: " + error.message);
+    let result;
+    const projectId = project.id == null ? "" : String(project.id);
+    if (projectId && existingIds.has(projectId)) {
+      result = await efSupabase.from("projects").update(row)
+        .eq("id", project.id).eq("profile_id", user.id);
+    } else {
+      result = await efSupabase.from("projects").insert(row);
+    }
+
+    if (result.error) {
+      console.error("EliteFounders project save failed:", result.error);
+      toast("Profile saved, but a project could not be saved: " + result.error.message);
       return false;
     }
   }
+
+  // Delete only projects the user removed from the form, and check every result.
+  const removedIds = [...existingIds].filter(id => !submittedIds.has(id));
+  for (const id of removedIds) {
+    const { error } = await efSupabase.from("projects").delete()
+      .eq("id", id).eq("profile_id", user.id);
+    if (error) {
+      console.error("EliteFounders project removal failed:", error);
+      toast("Profile and project edits saved, but a removed project could not be deleted: " + error.message);
+      return false;
+    }
+  }
+
+  profileLocationWasSkipped = locationWasSkipped;
   return true;
 }
 
@@ -425,6 +483,7 @@ async function finishProfileSetup() {
 
   const projects = [...document.querySelectorAll("#projectInputs .project-row-full")]
     .map(row => ({
+      id: row.dataset.projectId || null,
       title: row.querySelector(".project-name").value.trim(),
       url: row.querySelector(".project-url").value.trim(),
       tags: row.querySelector(".project-tags").value.trim(),
@@ -520,7 +579,13 @@ async function finishProfileSetup() {
     showPage("profile");
     updateAuthUI();
 
-    toast(emailChanged ? "Profile saved. Check your new email to confirm the change." : (wasEditing ? "Profile updated" : "Profile created"));
+    const successMessage = emailChanged
+      ? "Profile saved. Check your new email to confirm the change."
+      : (wasEditing ? "Profile updated" : "Profile created");
+    toast(profileLocationWasSkipped
+      ? successMessage + " Location was skipped because its database column is missing."
+      : successMessage);
+    profileLocationWasSkipped = false;
   } finally {
     if (button) {
       button.disabled = false;
@@ -568,9 +633,14 @@ async function loadProfileIntoEditor() {
 
   const { data: projects } = await efSupabase
     .from("projects")
-    .select("title,url,tags,status,icon")
+    .select("id,title,url,tags,status,icon")
     .eq("profile_id", currentUser.id)
     .order("created_at", { ascending: true });
+
+  if (projects === null) {
+    toast("Projects could not be loaded for editing. Please try again.");
+    return;
+  }
 
   document.getElementById("projectInputs").innerHTML = "";
   (projects?.length ? projects : [{}]).forEach(p => addProject(p));
