@@ -1,4 +1,5 @@
 // ---- Live data pulled from the database (populated by auth.js) ----
+let boardFilter="All";
 let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[],dbStartups=[],dbTools=[],dbPosts=[];
 
 function renderAll(){
@@ -6,10 +7,18 @@ function renderAll(){
   const visibleLaunches=dbLaunches.length?dbLaunches:launches;
   document.getElementById("homeSignals").innerHTML=signals.map(signalCard).join("");
   document.getElementById("homeIdeas").innerHTML=visibleIdeas.map(ideaCard).join("");
-  document.getElementById("boardGrid").innerHTML=visibleIdeas.map(ideaCard).join("");
+  renderBoard();
   document.getElementById("launchGrid").innerHTML=visibleLaunches.map(launchCard).join("");
   document.getElementById("promoGrid").innerHTML=promos.map(promoCard).join("");
   renderPeople();renderExplore();
+}
+
+function renderBoard(){
+  const grid=document.getElementById("boardGrid");
+  if(!grid)return;
+  const all=dbIdeas.length?dbIdeas:ideas;
+  const list=boardFilter==="All"?all:all.filter(x=>(x.category||x.type||"Idea")===boardFilter);
+  grid.innerHTML=list.length?list.map(ideaCard).join(""):`<div class="empty" style="grid-column:1/-1">Nothing here yet. Be the first to post.</div>`;
 }
 
 function renderPeople(){
