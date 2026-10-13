@@ -103,6 +103,15 @@ document.addEventListener("click", async (event)=>{
     return;
   }
 
+  const boardBtn=event.target.closest("[data-board-filter]");
+  if(boardBtn){
+    document.querySelectorAll("#boardFilters .filter").forEach(v=>v.classList.remove("active"));
+    boardBtn.classList.add("active");
+    boardFilter=boardBtn.dataset.boardFilter;
+    renderBoard();
+    return;
+  }
+
   const tabBtn=event.target.closest(".profile-tab");
   if(tabBtn){
     document.querySelectorAll(".profile-tab").forEach(b=>b.classList.remove("active"));
@@ -152,9 +161,9 @@ document.addEventListener("click", async (event)=>{
     else if(action==="remove-project") removeProject(el);
     else if(action==="view-profile") await viewProfile(el.dataset.profileId || "");
     else if(action==="toggle-follow") await toggleFollow(el.dataset.profileId || "");
-    else if(action==="load-people") await loadPeople();
+    else if(action==="load-people") await loadPeopleFromDatabase("");
     else if(action==="logout") await signOutUser();
-    else if(action==="submit-promo"){ toast("Request saved for the frontend demo"); closeModal("promoModal"); }
+    else if(action==="submit-promo") submitPromoRequest();
     else if(action==="openLaunch"){
       if(!currentUser){ toast("Please sign in to launch a product"); openLogin(); return; }
       resetLaunchForm();
@@ -242,6 +251,30 @@ document.addEventListener("click", async (event)=>{
 });
 
 /* =========================================================
+   PROMO REQUEST (opens the user's email app with the details filled in)
+   ========================================================= */
+
+function submitPromoRequest(){
+  const val=id=>(document.getElementById(id)?.value||"").trim();
+  const company=val("promoCompany"), website=val("promoWebsite"), desc=val("promoDesc"), contact=val("promoContact");
+  if(!company||!contact){ toast("Please add your company name and a contact"); return; }
+  const body=`Company: ${company}\nWebsite: ${website||"-"}\nContact: ${contact}\n\n${desc||"(no description)"}`;
+  window.location.href=`mailto:msvrajesh2010@gmail.com?subject=${encodeURIComponent("Feature request: "+company)}&body=${encodeURIComponent(body)}`;
+  closeModal("promoModal");
+  toast("Opening your email app to send the request");
+}
+
+/* =========================================================
+   KEYBOARD: Escape closes menu + modals
+   ========================================================= */
+
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape") return;
+  closeMenu();
+  document.querySelectorAll(".modal.show").forEach(m=>m.classList.remove("show"));
+});
+
+/* =========================================================
    KEYPRESS HANDLERS
    ========================================================= */
 
@@ -258,7 +291,11 @@ document.addEventListener("keypress",e=>{
 
 document.addEventListener("input",event=>{
   if(event.target.id==="exploreSearch"){ renderExplore(); }
-  if(event.target.id==="peopleSearch"){ loadPeopleFromDatabase(event.target.value || ""); }
+  if(event.target.id==="peopleSearch"){
+    clearTimeout(window.__peopleSearchT);
+    const v=event.target.value||"";
+    window.__peopleSearchT=setTimeout(()=>loadPeopleFromDatabase(v),250);
+  }
 });
 
 /* =========================================================
@@ -292,6 +329,7 @@ window.addEventListener("popstate", (e)=>{
   const validIds=["home","explore","board","launches","people","promote","about","privacy","terms","cookies","profile"];
   const startId = validIds.includes(hashId) ? hashId : "home";
   history.replaceState({efPage:startId}, "", "#"+startId);
+  if(startId!=="home"){ showPage(startId,false); }
 })();
 
 /* =========================================================
@@ -331,3 +369,6 @@ safeSetupFilters();
 
   if(window.__EFStatus){ window.__EFStatus.ready(); }
 })();
+
+// Safety net: never leave users stuck on the loading screen on a slow connection
+setTimeout(()=>{ if(window.__EFStatus){ window.__EFStatus.ready(); } },8000);
