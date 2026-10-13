@@ -870,23 +870,7 @@ function renderProfile(p, isOwn = true) {
     connectWrap.innerHTML = links.length ? links.join("") : "";
   }
 
-  const badge = document.getElementById("notifBadge");
-  if (badge) {
-    const n = p.unread_notifications || 0;
-    const prev = window.__efLastUnread ?? 0;
-    badge.textContent = n > 0 ? n : "";
-    badge.style.display = n > 0 ? "" : "none";
-    if (n > prev) {
-      const bellBtn = document.getElementById("notifBtn");
-      if (bellBtn) {
-        bellBtn.classList.remove("ring-now");
-        void bellBtn.offsetWidth;
-        bellBtn.classList.add("ring-now");
-        setTimeout(() => bellBtn.classList.remove("ring-now"), 700);
-      }
-    }
-    window.__efLastUnread = n;
-  }
+  // Badge counts are now owned by badges.js (global, realtime).
 
   document.getElementById("statProjects").textContent = (p.projects || []).length;
   document.getElementById("statFollowers").textContent = p.followers_count || 0;
@@ -1054,6 +1038,7 @@ async function loadCurrentProfile() {
 async function handleAuthState(user) {
   currentUser = user;
   updateAuthUI();
+  if (typeof efBadgesSync === "function") efBadgesSync(user);
 
   if (!user) {
     renderProfile({
@@ -1873,8 +1858,7 @@ async function openNotifications() {
   const unreadIds = rows.filter(r => !r.read).map(r => r.id);
   if (unreadIds.length) {
     await efSupabase.from("notifications").update({ read: true }).in("id", unreadIds);
-    const badge = document.getElementById("notifBadge");
-    if (badge) badge.style.display = "none";
+    if (typeof refreshBadges === "function") refreshBadges();
   }
 }
 
@@ -1934,7 +1918,10 @@ async function loadMessages(convId, otherId) {
   }
   renderMessages(data || []);
   const unseenIds = (data || []).filter(m => m.sender_id === otherId && !m.seen).map(m => m.id);
-  if (unseenIds.length) await efSupabase.from("messages").update({ seen: true }).in("id", unseenIds);
+  if (unseenIds.length) {
+    await efSupabase.from("messages").update({ seen: true }).in("id", unseenIds);
+    if (typeof refreshBadges === "function") refreshBadges();
+  }
 }
 
 function renderMessages(messages) {
@@ -2025,11 +2012,19 @@ async function openInbox() {
     const { data: profilesData } = await efSupabase.from("profiles").select("id,name,avatar_url").in("id", otherIds);
     (profilesData || []).forEach(p => namesById[p.id] = { name: p.name, avatar_url: p.avatar_url });
   }
+  const unreadByConv = {};
+  const convIds = convs.map(c => c.id);
+  if (convIds.length) {
+    const { data: unreadRows } = await efSupabase.from("messages").select("conversation_id")
+      .in("conversation_id", convIds).neq("sender_id", currentUser.id).eq("seen", false);
+    (unreadRows || []).forEach(r => { unreadByConv[r.conversation_id] = (unreadByConv[r.conversation_id] || 0) + 1; });
+  }
   const list = document.getElementById("inboxList");
   list.innerHTML = convs.length ? convs.map(c => {
+    const unreadN = unreadByConv[c.id] || 0;
     const otherId = c.user_a === currentUser.id ? c.user_b : c.user_a;
     const info = namesById[otherId] || {};
     const avatar = info.avatar_url ? `<img src="${escapeHtml(info.avatar_url)}" alt="">` : escapeHtml((info.name || "?").slice(0, 1).toUpperCase());
-    return `<div class="inbox-item" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}"><div class="post-avatar">${avatar}</div><strong>${escapeHtml(info.name || "Community member")}</strong></div>`;
+    return `<div class="inbox-item${unreadN ? " has-unread" : ""}" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}"><div class="post-avatar">${avatar}</div><strong>${escapeHtml(info.name || "Community member")}</strong>${unreadN ? `<span class="notif-badge">${unreadN > 99 ? "99+" : unreadN}</span>` : ""}</div>`;
   }).join("") : `<div class="profile-empty">No conversations yet. Message someone from their profile.</div>`;
 }
