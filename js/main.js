@@ -212,9 +212,18 @@ document.addEventListener("click", async (event)=>{
     else if(action==="delete-post") await deletePost(el.dataset.postId);
     else if(action==="toggle-comments") await toggleComments(el.dataset.postType, el.dataset.postId, el);
     else if(action==="reply-comment"){
-      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      const wrap=el.closest(".card")?.querySelector(".comments-section") || document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
       const input=wrap?.querySelector(".comment-input");
-      if(input){input.value=`@${el.dataset.replyName||"Community member"} `;input.focus();input.setSelectionRange(input.value.length,input.value.length);}
+      if(input){
+        const mention=`@${el.dataset.replyName||"Community member"} `;
+        if(!input.value.trim()) input.value=mention;
+        else if(!input.value.includes(mention.trim())) input.value=`${mention}${input.value}`;
+        input.focus();
+        const end=input.value.length;
+        try{input.setSelectionRange(end,end);}catch(_e){}
+      } else {
+        toast("Sign in to reply to comments.");
+      }
     }
     else if(action==="open-notification-target"){
       closeModal("notificationsModal");
@@ -229,12 +238,12 @@ document.addEventListener("click", async (event)=>{
       },80);
     }
     else if(action==="submit-comment"){
-      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
-      await submitComment(el.dataset.postType, el.dataset.postId, wrap);
+      const wrap=el.closest(".card")?.querySelector(".comments-section") || document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      if(wrap) await submitComment(el.dataset.postType, el.dataset.postId, wrap);
     }
     else if(action==="delete-comment"){
-      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
-      await deleteComment(el.dataset.commentId, el.dataset.postType, el.dataset.postId, wrap);
+      const wrap=el.closest(".card")?.querySelector(".comments-section") || document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      if(wrap) await deleteComment(el.dataset.commentId, el.dataset.postType, el.dataset.postId, wrap);
     }
     else if(action==="toggle-like"){
       el.classList.add("liked-anim");
