@@ -402,30 +402,21 @@ main{max-width:var(--max);margin:auto;padding:0 24px 70px}
 .grid > *:nth-child(5){animation-delay:.18s}
 .grid > *:nth-child(6){animation-delay:.22s}
 @keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-/* =========================================================
-   FIXES + PWA (added)
-   ========================================================= */
 
-/* About page: the profile-photo rule (margin-top:-46px; white 4px border) was also
-   hitting the founder photo on phones and pushing it out of the dark card */
-.profile-photo-pro.founder-photo{margin-top:0;border:2px solid rgba(255,255,255,.18)}
-
-/* Badges: message button + inbox rows */
-.notif-badge{box-shadow:0 0 0 2px #fff}
-.inbox-item{display:flex;align-items:center;gap:10px}
-.inbox-item .notif-badge{position:static;margin-left:auto;box-shadow:none}
-.inbox-item.has-unread{background:var(--accent-soft)}
-.inbox-item.has-unread strong{font-weight:800}
-
-/* Phones: keep content clear of notches / home bar when installed */
-body{padding-bottom:env(safe-area-inset-bottom,0)}
-@media(max-width:560px){.page-head h1{font-size:36px;letter-spacing:-1px;overflow-wrap:anywhere}}
-
-/* Install banner */
-.install-banner{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;z-index:160;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(11,21,32,.22);padding:14px;display:grid;grid-template-columns:48px 1fr;gap:6px 12px;align-items:center;transform:translateY(140%);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
-.install-banner.show{transform:none;opacity:1}
-.install-icon{width:48px;height:48px;border-radius:12px;grid-row:1/3}
-.install-copy{display:grid;gap:2px;font-size:12px;color:var(--muted);line-height:1.4}
-.install-copy b{font-size:14px;color:var(--ink)}
-.install-actions{display:flex;gap:8px;justify-content:flex-end}
-#installAppBtn{font-weight:700}
+/* ---- Comment usability, replies, notifications and long text ---- */
+.expandable-wrap{margin:8px 0;min-width:0}
+.expandable-wrap p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.65}
+.expandable-full[hidden],.expandable-preview[hidden]{display:none!important}
+.read-more-btn{display:inline-block;margin-top:5px;font-size:12px;font-weight:700}
+.post-caption-wrap{padding:0 0 2px}
+.comment-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.comment-actions .text-link{font-size:11px}
+.comments-list{display:grid;gap:8px;max-height:360px;overflow-y:auto;overscroll-behavior:contain}
+.comment-item{min-width:0;overflow-wrap:anywhere}
+.comment-item p{white-space:pre-wrap;margin:3px 0 0}
+.notification-item{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;color:var(--ink)}
+.notification-item:disabled{cursor:default;opacity:.8}
+.notification-copy{display:block;line-height:1.5}
+.notification-open-hint{display:block;margin-top:5px;color:var(--accent);font-size:11px;font-weight:700}
+.notification-target-highlight{outline:2px solid var(--accent);outline-offset:3px;transition:outline-color .25s ease}
+@media(max-width:560px){.comment-input-row{align-items:stretch}.comment-input{font-size:16px}.comments-list{max-height:300px}}
