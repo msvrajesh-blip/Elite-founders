@@ -162,6 +162,7 @@ function findPostOwner(type, id) {
 
 let editingProfile = false;
 let profilePhotoFile = null;
+let profileLocationWasSkipped = false;
 let currentUser = null;
 let editingLaunchId = null;
 let launchImageFile = null;
@@ -265,6 +266,7 @@ function addProject(data = {}) {
 
   const row = document.createElement("div");
   row.className = "project-row-full";
+  if (data && typeof data === "object" && data.id != null) row.dataset.projectId = String(data.id);
   row.innerHTML = `<div class="project-row"><input class="project-icon" placeholder="🚀" maxlength="4" value="${escapeHtml(icon)}"><input class="project-name" placeholder="Project name" value="${escapeHtml(title)}"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)" value="${escapeHtml(url)}"><input class="project-tags" placeholder="Tags, comma separated" value="${escapeHtml(tags)}"><select class="project-status"><option value="Building"${status === "Building" ? " selected" : ""}>Building</option><option value="Launched"${status === "Launched" ? " selected" : ""}>Launched</option></select></div>`;
   wrap.appendChild(row);
 }
@@ -367,12 +369,16 @@ async function uploadProfilePhoto(userId, file) {
 }
 
 async function saveProfileToDatabase(user, profile, projects) {
-  if (!requireSupabase()) return false;
+  if (!requireSupabase() || !user?.id) return false;
+
   let avatarUrl = profile.avatar_url || null;
+  if (profilePhotoFile) {
+    const uploadedAvatar = await uploadProfilePhoto(user.id, profilePhotoFile);
+    if (!uploadedAvatar) return false; // Keep the existing avatar if upload fails.
+    avatarUrl = uploadedAvatar;
+  }
 
-  if (profilePhotoFile) avatarUrl = await uploadProfilePhoto(user.id, profilePhotoFile);
-
-  const { error: profileError } = await efSupabase.from("profiles").upsert({
+  const profilePayload = {
     id: user.id,
     name: profile.name,
     avatar_url: avatarUrl,
@@ -384,31 +390,83 @@ async function saveProfileToDatabase(user, profile, projects) {
     offer: profile.offer,
     looking_for: profile.looking_for,
     updated_at: new Date().toISOString()
-  }, { onConflict: "id" });
+  };
+
+  let { error: profileError } = await efSupabase.from("profiles").upsert(profilePayload, { onConflict: "id" });
+  let locationWasSkipped = false;
+  profileLocationWasSkipped = false;
+
+  // Some existing EliteFounders databases do not yet have the optional location column.
+  // Retry only for that specific schema mismatch; do not hide unrelated database errors.
+  if (profileError && /(?:column .*location.* does not exist|could not find the ['"]location['"] column)/i.test(profileError.message || "")) {
+    const compatiblePayload = { ...profilePayload };
+    delete compatiblePayload.location;
+    const retry = await efSupabase.from("profiles").upsert(compatiblePayload, { onConflict: "id" });
+    profileError = retry.error;
+    locationWasSkipped = !profileError;
+  }
 
   if (profileError) {
-    toast("Profile save failed: " + profileError.message);
+    console.error("EliteFounders profile save failed:", profileError);
+    toast("Profile save failed: " + (profileError.message || "Supabase rejected the update"));
     return false;
   }
 
-  if (editingProfile) await efSupabase.from("projects").delete().eq("profile_id", user.id);
+  // Update existing projects by their IDs instead of deleting every row and recreating them.
+  // This preserves project IDs and avoids wiping projects when a delete/insert policy is missing.
+  const { data: existingProjects, error: readProjectsError } = await efSupabase
+    .from("projects")
+    .select("id")
+    .eq("profile_id", user.id);
 
-  if (projects.length) {
-    const rows = projects.map(p => ({
+  if (readProjectsError) {
+    console.error("EliteFounders project lookup failed:", readProjectsError);
+    toast("Profile saved, but projects could not be checked: " + readProjectsError.message);
+    return false;
+  }
+
+  const existingIds = new Set((existingProjects || []).map(p => String(p.id)));
+  const submittedIds = new Set(projects.map(p => String(p.id || "")).filter(id => id && existingIds.has(id)));
+
+  for (const project of projects) {
+    const row = {
       profile_id: user.id,
-      title: p.title,
-      url: p.url,
-      tags: p.tags,
-      status: p.status,
-      icon: p.icon
-    }));
+      title: project.title,
+      url: project.url || "",
+      tags: project.tags || "",
+      status: project.status || "Building",
+      icon: project.icon || "🚀"
+    };
 
-    const { error } = await efSupabase.from("projects").insert(rows);
-    if (error) {
-      toast("Projects could not be saved: " + error.message);
+    let result;
+    const projectId = project.id == null ? "" : String(project.id);
+    if (projectId && existingIds.has(projectId)) {
+      result = await efSupabase.from("projects").update(row)
+        .eq("id", project.id).eq("profile_id", user.id);
+    } else {
+      result = await efSupabase.from("projects").insert(row);
+    }
+
+    if (result.error) {
+      console.error("EliteFounders project save failed:", result.error);
+      toast("Profile saved, but a project could not be saved: " + result.error.message);
       return false;
     }
   }
+
+  // Delete only projects the user removed from the form, and check every result.
+  const removedIds = [...existingIds].filter(id => !submittedIds.has(id));
+  for (const id of removedIds) {
+    const { error } = await efSupabase.from("projects").delete()
+      .eq("id", id).eq("profile_id", user.id);
+    if (error) {
+      console.error("EliteFounders project removal failed:", error);
+      toast("Profile and project edits saved, but a removed project could not be deleted: " + error.message);
+      return false;
+    }
+  }
+
+  profileLocationWasSkipped = locationWasSkipped;
   return true;
 }
 
@@ -425,6 +483,7 @@ async function finishProfileSetup() {
 
   const projects = [...document.querySelectorAll("#projectInputs .project-row-full")]
     .map(row => ({
+      id: row.dataset.projectId || null,
       title: row.querySelector(".project-name").value.trim(),
       url: row.querySelector(".project-url").value.trim(),
       tags: row.querySelector(".project-tags").value.trim(),
@@ -520,7 +579,13 @@ async function finishProfileSetup() {
     showPage("profile");
     updateAuthUI();
 
-    toast(emailChanged ? "Profile saved. Check your new email to confirm the change." : (wasEditing ? "Profile updated" : "Profile created"));
+    const successMessage = emailChanged
+      ? "Profile saved. Check your new email to confirm the change."
+      : (wasEditing ? "Profile updated" : "Profile created");
+    toast(profileLocationWasSkipped
+      ? successMessage + " Location was skipped because its database column is missing."
+      : successMessage);
+    profileLocationWasSkipped = false;
   } finally {
     if (button) {
       button.disabled = false;
@@ -568,9 +633,14 @@ async function loadProfileIntoEditor() {
 
   const { data: projects } = await efSupabase
     .from("projects")
-    .select("title,url,tags,status,icon")
+    .select("id,title,url,tags,status,icon")
     .eq("profile_id", currentUser.id)
     .order("created_at", { ascending: true });
+
+  if (projects === null) {
+    toast("Projects could not be loaded for editing. Please try again.");
+    return;
+  }
 
   document.getElementById("projectInputs").innerHTML = "";
   (projects?.length ? projects : [{}]).forEach(p => addProject(p));
@@ -800,23 +870,7 @@ function renderProfile(p, isOwn = true) {
     connectWrap.innerHTML = links.length ? links.join("") : "";
   }
 
-  const badge = document.getElementById("notifBadge");
-  if (badge) {
-    const n = p.unread_notifications || 0;
-    const prev = window.__efLastUnread ?? 0;
-    badge.textContent = n > 0 ? n : "";
-    badge.style.display = n > 0 ? "" : "none";
-    if (n > prev) {
-      const bellBtn = document.getElementById("notifBtn");
-      if (bellBtn) {
-        bellBtn.classList.remove("ring-now");
-        void bellBtn.offsetWidth;
-        bellBtn.classList.add("ring-now");
-        setTimeout(() => bellBtn.classList.remove("ring-now"), 700);
-      }
-    }
-    window.__efLastUnread = n;
-  }
+  // Badge counts are now owned by badges.js (global, realtime).
 
   document.getElementById("statProjects").textContent = (p.projects || []).length;
   document.getElementById("statFollowers").textContent = p.followers_count || 0;
@@ -984,8 +1038,15 @@ async function loadCurrentProfile() {
 async function handleAuthState(user) {
   currentUser = user;
   updateAuthUI();
+  if (typeof efBadgesSync === "function") efBadgesSync(user);
 
   if (!user) {
+    if (messageBadgeChannel && efSupabase) {
+      efSupabase.removeChannel(messageBadgeChannel);
+      messageBadgeChannel = null;
+    }
+    const messageBadge = document.getElementById("msgBadge");
+    if (messageBadge) { messageBadge.textContent = ""; messageBadge.style.display = "none"; }
     renderProfile({
       name: "Your Founder Profile",
       tagline: "",
@@ -1004,6 +1065,7 @@ async function handleAuthState(user) {
     return;
   }
 
+  subscribeToMessageBadge();
   const hasProfile = await loadCurrentProfile();
   const pending = localStorage.getItem("elitefounders_pending_profile");
 
@@ -1067,6 +1129,7 @@ async function initAuth() {
   efSupabase.auth.onAuthStateChange((_event, session) => {
     setTimeout(() => handleAuthState(session?.user || null), 0);
   });
+  subscribeToMessageBadge();
 }
 
 function previewLaunchPhoto(e) {
@@ -1694,15 +1757,14 @@ async function loadComments(type, id, wrap) {
 
   const list = (data || []).map(c => {
     const isOwn = currentUser && c.profile_id === currentUser.id;
-    const author = c.profiles?.name || "Community member";
-    return `<div class="comment-item" id="comment-${escapeHtml(c.id)}"><strong>${escapeHtml(author)}</strong><p>${escapeHtml(c.text || "")}</p><div class="comment-actions">${currentUser ? `<button type="button" class="text-link" data-action="reply-comment" data-reply-name="${escapeHtml(author)}" data-post-type="${escapeHtml(type)}" data-post-id="${escapeHtml(id)}">Reply</button>` : ""}${isOwn ? `<button class="text-link" data-action="delete-comment" data-comment-id="${escapeHtml(c.id)}" data-post-type="${escapeHtml(type)}" data-post-id="${escapeHtml(id)}" style="color:#b3413c">Delete</button>` : ""}</div></div>`;
-  }).join("") || `<div class="profile-empty">No comments yet. Start the conversation.</div>`;
+    return `<div class="comment-item"><strong>${escapeHtml(c.profiles?.name || "Community member")}</strong><p>${escapeHtml(c.text || "")}</p>${isOwn ? `<button class="text-link" data-action="delete-comment" data-comment-id="${escapeHtml(c.id)}" data-post-type="${type}" data-post-id="${id}" style="color:#b3413c;font-size:10px">Delete</button>` : ""}</div>`;
+  }).join("") || `<div class="profile-empty">No comments yet.</div>`;
 
   const inputRow = currentUser
-    ? `<div class="comment-input-row"><input class="comment-input" aria-label="Write a comment" placeholder="Write a comment…"><button class="btn small" data-action="submit-comment" data-post-type="${escapeHtml(type)}" data-post-id="${escapeHtml(id)}">Post</button></div>`
+    ? `<div class="comment-input-row"><input class="comment-input" placeholder="Write a comment..."><button class="btn small" data-action="submit-comment" data-post-type="${type}" data-post-id="${id}">Post</button></div>`
     : `<div class="profile-empty">Sign in to comment.</div>`;
 
-  wrap.innerHTML = `<div class="comments-list">${list}</div>${inputRow}`;
+  wrap.innerHTML = list + inputRow;
 }
 
 async function submitComment(type, id, wrap) {
@@ -1797,18 +1859,14 @@ async function openNotifications() {
         const verb = r.type === "like" ? "liked" : "commented on";
         const postLabel = r.post_type ? ` your ${escapeHtml(r.post_type)}` : "";
         const preview = r.preview ? `: "${escapeHtml(r.preview)}"` : "";
-        const targetType = ["post","idea","startup","tool","launch"].includes(r.post_type) ? r.post_type : "";
-        const targetId = r.post_id ? String(r.post_id) : "";
-        const canOpenTarget = Boolean(targetType && targetId);
-        return `<button type="button" class="notification-item ${r.read ? "" : "unread"}" ${canOpenTarget ? `data-action="open-notification-target" data-post-type="${escapeHtml(targetType)}" data-post-id="${escapeHtml(targetId)}"` : "disabled"}><span class="notification-copy"><strong>${escapeHtml(name)}</strong> ${verb}${postLabel}${preview}</span><span class="notif-time">${new Date(r.created_at).toLocaleDateString()}</span>${canOpenTarget ? `<span class="notification-open-hint">View ${escapeHtml(targetType)} →</span>` : ""}</button>`;
+        return `<div class="notification-item ${r.read ? "" : "unread"}"><strong>${escapeHtml(name)}</strong> ${verb}${postLabel}${preview}<div class="notif-time">${new Date(r.created_at).toLocaleDateString()}</div></div>`;
       }).join("")
     : `<div class="profile-empty">No notifications yet.</div>`;
 
   const unreadIds = rows.filter(r => !r.read).map(r => r.id);
   if (unreadIds.length) {
     await efSupabase.from("notifications").update({ read: true }).in("id", unreadIds);
-    const badge = document.getElementById("notifBadge");
-    if (badge) badge.style.display = "none";
+    if (typeof refreshBadges === "function") refreshBadges();
   }
 }
 
@@ -1816,6 +1874,68 @@ async function openNotifications() {
 
 let currentConversationId = null;
 let messagesChannel = null;
+let messageBadgeChannel = null;
+let messageBadgeRefreshTimer = null;
+
+// Keep the header's red message badge synced with incoming unseen messages.
+async function refreshBadges() {
+  const badge = document.getElementById("msgBadge");
+  if (!badge) return;
+
+  if (!efSupabase || !currentUser) {
+    badge.textContent = "";
+    badge.style.display = "none";
+    return;
+  }
+
+  try {
+    const { data: convs, error: convError } = await efSupabase
+      .from("conversations")
+      .select("id")
+      .or(`user_a.eq.${currentUser.id},user_b.eq.${currentUser.id}`);
+
+    if (convError) throw convError;
+    const convIds = (convs || []).map(c => c.id).filter(Boolean);
+    if (!convIds.length) {
+      badge.textContent = "";
+      badge.style.display = "none";
+      return;
+    }
+
+    const { data: unreadRows, error: messagesError } = await efSupabase
+      .from("messages")
+      .select("id")
+      .in("conversation_id", convIds)
+      .neq("sender_id", currentUser.id)
+      .eq("seen", false);
+
+    if (messagesError) throw messagesError;
+    const count = (unreadRows || []).length;
+    badge.textContent = count > 99 ? "99+" : (count ? String(count) : "");
+    badge.style.display = count ? "flex" : "none";
+    badge.setAttribute("aria-label", count ? `${count} unread messages` : "No unread messages");
+  } catch (err) {
+    // Do not break login or chat if the badge query is temporarily unavailable.
+    console.warn("Message badge refresh failed:", err?.message || err);
+  }
+}
+
+function scheduleBadgeRefresh() {
+  clearTimeout(messageBadgeRefreshTimer);
+  messageBadgeRefreshTimer = setTimeout(() => { refreshBadges(); }, 180);
+}
+
+function subscribeToMessageBadge() {
+  if (!efSupabase || !currentUser) return;
+  if (messageBadgeChannel) {
+    efSupabase.removeChannel(messageBadgeChannel);
+    messageBadgeChannel = null;
+  }
+  messageBadgeChannel = efSupabase.channel("message-badge-" + currentUser.id)
+    .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, scheduleBadgeRefresh)
+    .subscribe();
+  refreshBadges();
+}
 
 async function getOrCreateConversation(otherId) {
   if (!currentUser) return null;
@@ -1868,7 +1988,10 @@ async function loadMessages(convId, otherId) {
   }
   renderMessages(data || []);
   const unseenIds = (data || []).filter(m => m.sender_id === otherId && !m.seen).map(m => m.id);
-  if (unseenIds.length) await efSupabase.from("messages").update({ seen: true }).in("id", unseenIds);
+  if (unseenIds.length) {
+    await efSupabase.from("messages").update({ seen: true }).in("id", unseenIds);
+    refreshBadges();
+  }
 }
 
 function renderMessages(messages) {
@@ -1891,7 +2014,10 @@ function subscribeToMessages(convId, otherId) {
       if (currentConversationId !== convId) return;
       const { data } = await efSupabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: true });
       renderMessages(data || []);
-      if (payload.new.sender_id === otherId) await efSupabase.from("messages").update({ seen: true }).eq("id", payload.new.id);
+      if (payload.new.sender_id === otherId) {
+        await efSupabase.from("messages").update({ seen: true }).eq("id", payload.new.id);
+      }
+      refreshBadges();
     })
     .subscribe();
 }
@@ -1959,11 +2085,20 @@ async function openInbox() {
     const { data: profilesData } = await efSupabase.from("profiles").select("id,name,avatar_url").in("id", otherIds);
     (profilesData || []).forEach(p => namesById[p.id] = { name: p.name, avatar_url: p.avatar_url });
   }
+  const unreadByConv = {};
+  const convIds = convs.map(c => c.id);
+  if (convIds.length) {
+    const { data: unreadRows } = await efSupabase.from("messages").select("conversation_id")
+      .in("conversation_id", convIds).neq("sender_id", currentUser.id).eq("seen", false);
+    (unreadRows || []).forEach(r => { unreadByConv[r.conversation_id] = (unreadByConv[r.conversation_id] || 0) + 1; });
+  }
   const list = document.getElementById("inboxList");
   list.innerHTML = convs.length ? convs.map(c => {
+    const unreadN = unreadByConv[c.id] || 0;
     const otherId = c.user_a === currentUser.id ? c.user_b : c.user_a;
     const info = namesById[otherId] || {};
     const avatar = info.avatar_url ? `<img src="${escapeHtml(info.avatar_url)}" alt="">` : escapeHtml((info.name || "?").slice(0, 1).toUpperCase());
-    return `<div class="inbox-item" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}"><div class="post-avatar">${avatar}</div><strong>${escapeHtml(info.name || "Community member")}</strong></div>`;
+    return `<div class="inbox-item${unreadN ? " has-unread" : ""}" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}"><div class="post-avatar">${avatar}</div><strong>${escapeHtml(info.name || "Community member")}</strong>${unreadN ? `<span class="notif-badge">${unreadN > 99 ? "99+" : unreadN}</span>` : ""}</div>`;
   }).join("") : `<div class="profile-empty">No conversations yet. Message someone from their profile.</div>`;
+  refreshBadges();
 }
