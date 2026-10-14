@@ -451,6 +451,6 @@ body{padding-bottom:env(safe-area-inset-bottom,0)}
 @media(prefers-reduced-motion:reduce){.horizontal-rail>.card,.page.active,.skeleton-line:after,.skeleton-block:after,.comment-skeleton span:after{animation:none!important}.page{transition:none!important}}
 
 /* Elements reveal gently as they enter the viewport in either scroll direction. */
-.ef-scroll-reveal{opacity:.82;transform:translateY(7px);transition:opacity .28s ease,transform .28s ease;will-change:opacity,transform}
+.ef-scroll-reveal{opacity:.86;transform:translateY(10px);transition:opacity .65s cubic-bezier(.22,.61,.36,1),transform .65s cubic-bezier(.22,.61,.36,1);will-change:opacity,transform}
 .ef-scroll-reveal.ef-scroll-visible{opacity:1;transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){.ef-scroll-reveal{opacity:1;transform:none;transition:none;will-change:auto}}
