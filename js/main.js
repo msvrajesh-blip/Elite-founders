@@ -219,6 +219,43 @@ document.addEventListener("click", async (event)=>{
       const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
       await deleteComment(el.dataset.commentId, el.dataset.postType, el.dataset.postId, wrap);
     }
+    else if(action==="reply-comment"){
+      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      const input=wrap?.querySelector(".comment-input");
+      if(input){ input.value=`@${el.dataset.replyName||"member"} `; input.focus(); input.setSelectionRange(input.value.length,input.value.length); }
+    }
+    else if(action==="toggle-read-more"){
+      const box=el.closest(".expandable-wrap");
+      if(box){
+        const expanded=box.dataset.expanded==="true";
+        box.dataset.expanded=expanded?"false":"true";
+        const preview=box.querySelector(".expandable-preview");
+        const full=box.querySelector(".expandable-full");
+        if(preview)preview.hidden=!expanded;
+        if(full)full.hidden=expanded;
+        el.textContent=expanded?"Read more":"Show less";
+      }
+    }
+    else if(action==="open-notification-target"){
+      closeModal("notificationsModal");
+      const type=el.dataset.postType, id=el.dataset.postId;
+      showPage("explore");
+      if(typeof category!=="undefined")category="All";
+      const search=document.getElementById("exploreSearch"); if(search)search.value="";
+      if(typeof renderExplore==="function")renderExplore();
+      setTimeout(async()=>{
+        const card=document.querySelector(`#exploreGrid [data-content-type="${CSS.escape(type)}"][data-content-id="${CSS.escape(id)}"]`);
+        if(!card){ toast("That item may have been removed or is no longer available."); return; }
+        card.scrollIntoView({behavior:"smooth",block:"center"});
+        card.classList.add("notification-target-highlight");
+        setTimeout(()=>card.classList.remove("notification-target-highlight"),2200);
+        const comments=document.getElementById(`comments-${type}-${id}`);
+        if(comments && comments.style.display==="none"){
+          const btn=card.querySelector(`[data-action="toggle-comments"][data-post-type="${CSS.escape(type)}"][data-post-id="${CSS.escape(id)}"]`);
+          if(btn)await toggleComments(type,id,btn);
+        }
+      },120);
+    }
     else if(action==="toggle-like"){
       el.classList.add("liked-anim");
       setTimeout(()=>el.classList.remove("liked-anim"),400);
