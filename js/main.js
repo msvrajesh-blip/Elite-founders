@@ -211,6 +211,23 @@ document.addEventListener("click", async (event)=>{
     else if(action==="edit-post") openEditPost(el.dataset.postId);
     else if(action==="delete-post") await deletePost(el.dataset.postId);
     else if(action==="toggle-comments") await toggleComments(el.dataset.postType, el.dataset.postId, el);
+    else if(action==="reply-comment"){
+      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      const input=wrap?.querySelector(".comment-input");
+      if(input){input.value=`@${el.dataset.replyName||"Community member"} `;input.focus();input.setSelectionRange(input.value.length,input.value.length);}
+    }
+    else if(action==="open-notification-target"){
+      closeModal("notificationsModal");
+      showPage("explore");
+      const targetType=el.dataset.targetType, targetId=el.dataset.targetId;
+      if(typeof loadCommunityData==="function") await loadCommunityData();
+      setTimeout(()=>{
+        const key=`${targetType}:${targetId}`;
+        const target=[...document.querySelectorAll("#exploreGrid [data-content-key]")].find(node=>node.dataset.contentKey===key);
+        if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("notification-target-highlight");setTimeout(()=>target.classList.remove("notification-target-highlight"),1800);}
+        else toast("That item may have been removed or is no longer available.");
+      },80);
+    }
     else if(action==="submit-comment"){
       const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
       await submitComment(el.dataset.postType, el.dataset.postId, wrap);
@@ -218,43 +235,6 @@ document.addEventListener("click", async (event)=>{
     else if(action==="delete-comment"){
       const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
       await deleteComment(el.dataset.commentId, el.dataset.postType, el.dataset.postId, wrap);
-    }
-    else if(action==="reply-comment"){
-      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
-      const input=wrap?.querySelector(".comment-input");
-      if(input){ input.value=`@${el.dataset.replyName||"member"} `; input.focus(); input.setSelectionRange(input.value.length,input.value.length); }
-    }
-    else if(action==="toggle-read-more"){
-      const box=el.closest(".expandable-wrap");
-      if(box){
-        const expanded=box.dataset.expanded==="true";
-        box.dataset.expanded=expanded?"false":"true";
-        const preview=box.querySelector(".expandable-preview");
-        const full=box.querySelector(".expandable-full");
-        if(preview)preview.hidden=!expanded;
-        if(full)full.hidden=expanded;
-        el.textContent=expanded?"Read more":"Show less";
-      }
-    }
-    else if(action==="open-notification-target"){
-      closeModal("notificationsModal");
-      const type=el.dataset.postType, id=el.dataset.postId;
-      showPage("explore");
-      if(typeof category!=="undefined")category="All";
-      const search=document.getElementById("exploreSearch"); if(search)search.value="";
-      if(typeof renderExplore==="function")renderExplore();
-      setTimeout(async()=>{
-        const card=document.querySelector(`#exploreGrid [data-content-type="${CSS.escape(type)}"][data-content-id="${CSS.escape(id)}"]`);
-        if(!card){ toast("That item may have been removed or is no longer available."); return; }
-        card.scrollIntoView({behavior:"smooth",block:"center"});
-        card.classList.add("notification-target-highlight");
-        setTimeout(()=>card.classList.remove("notification-target-highlight"),2200);
-        const comments=document.getElementById(`comments-${type}-${id}`);
-        if(comments && comments.style.display==="none"){
-          const btn=card.querySelector(`[data-action="toggle-comments"][data-post-type="${CSS.escape(type)}"][data-post-id="${CSS.escape(id)}"]`);
-          if(btn)await toggleComments(type,id,btn);
-        }
-      },120);
     }
     else if(action==="toggle-like"){
       el.classList.add("liked-anim");
@@ -367,6 +347,36 @@ window.addEventListener("popstate", (e)=>{
   const startId = validIds.includes(hashId) ? hashId : "home";
   history.replaceState({efPage:startId}, "", "#"+startId);
   if(startId!=="home"){ showPage(startId,false); }
+})();
+
+/* =========================================================
+   LIGHTWEIGHT SCROLL REVEALS (replays when scrolling up/down)
+   ========================================================= */
+(function setupScrollReveals(){
+  if(!("IntersectionObserver" in window)) return;
+  const selector=".page-head, .hero, .section, .grid > .card, .horizontal-rail > .card";
+  const seen=new WeakSet();
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add("ef-scroll-visible");
+      }else{
+        entry.target.classList.remove("ef-scroll-visible");
+      }
+    });
+  },{root:null,rootMargin:"0px 0px -6% 0px",threshold:0.04});
+  const scan=root=>{
+    if(root.matches?.(selector) && !seen.has(root)){seen.add(root);root.classList.add("ef-scroll-reveal");observer.observe(root);}
+    root.querySelectorAll?.(selector).forEach(el=>{if(!seen.has(el)){seen.add(el);el.classList.add("ef-scroll-reveal");observer.observe(el);}});
+  };
+  scan(document);
+  const main=document.querySelector("main");
+  if(main){
+    const mutations=new MutationObserver(records=>{
+      records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)scan(node);}));
+    });
+    mutations.observe(main,{childList:true,subtree:true});
+  }
 })();
 
 /* =========================================================
