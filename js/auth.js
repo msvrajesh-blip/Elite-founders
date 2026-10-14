@@ -1732,12 +1732,26 @@ async function toggleLike(type, id) {
 
 // ---- Comments ----
 
-async function toggleComments(type, id, btn) {
-  const wrap = document.getElementById(`comments-${type}-${id}`);
-  if (!wrap) return;
+function findCommentsWrap(trigger, type, id) {
+  // The same content can appear on Home and Explore, so IDs may repeat.
+  // Resolve the comments panel inside the card that was actually clicked.
+  const card = trigger?.closest?.(".card");
+  if (card) {
+    const local = card.querySelector(".comments-section");
+    if (local) return local;
+  }
+  return document.getElementById(`comments-${type}-${id}`);
+}
 
-  if (wrap.style.display === "none") {
-    wrap.style.display = "";
+async function toggleComments(type, id, btn) {
+  const wrap = findCommentsWrap(btn, type, id);
+  if (!wrap) {
+    toast("Comments panel could not be found. Please refresh and try again.");
+    return;
+  }
+  const isHidden = getComputedStyle(wrap).display === "none";
+  if (isHidden) {
+    wrap.style.display = "grid";
     await loadComments(type, id, wrap);
   } else {
     wrap.style.display = "none";
