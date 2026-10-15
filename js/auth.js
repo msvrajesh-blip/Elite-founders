@@ -2037,6 +2037,8 @@ function stopMessageBadgeUpdates(){
 
 let currentConversationId = null;
 let messagesChannel = null;
+let currentUserShowSeenStatus = true;
+let messageSendInFlight = false;
 
 async function getOrCreateConversation(otherId) {
   if (!currentUser) return null;
@@ -2074,11 +2076,14 @@ async function openChat(otherId) {
     ? `<img src="${escapeHtml(otherProfile.avatar_url)}" alt="">`
     : escapeHtml((otherProfile?.name || "?").slice(0, 1).toUpperCase());
   const { data: myProfile } = await efSupabase.from("profiles").select("show_seen_status").eq("id", currentUser.id).maybeSingle();
-  document.getElementById("seenToggle").checked = myProfile?.show_seen_status !== false;
+  currentUserShowSeenStatus = myProfile?.show_seen_status !== false;
+  document.getElementById("seenToggle").checked = currentUserShowSeenStatus;
   document.getElementById("chatOtherId").value = otherId;
-  await loadMessages(convId, otherId);
+  document.getElementById("chatMessages").innerHTML = `<div class="profile-empty">Loading conversation…</div>`;
   document.getElementById("chatModal").classList.add("show");
+  await loadMessages(convId, otherId);
   subscribeToMessages(convId, otherId);
+  setTimeout(() => document.getElementById("chatInput")?.focus({ preventScroll: true }), 120);
 }
 
 async function loadMessages(convId, otherId) {
@@ -2088,7 +2093,9 @@ async function loadMessages(convId, otherId) {
     return;
   }
   renderMessages(data || []);
-  const unseenIds = (data || []).filter(m => m.sender_id === otherId && !m.seen).map(m => m.id);
+  const unseenIds = currentUserShowSeenStatus
+    ? (data || []).filter(m => m.sender_id === otherId && !m.seen).map(m => m.id)
+    : [];
   if (unseenIds.length) {
     await efSupabase.from("messages").update({ seen: true }).in("id", unseenIds);
     if (typeof refreshBadges === "function") refreshBadges();
@@ -2101,7 +2108,8 @@ function renderMessages(messages) {
   wrap.innerHTML = messages.map(m => {
     const mine = m.sender_id === currentUser.id;
     const seenTag = mine && m.seen ? `<span class="msg-seen">Seen</span>` : "";
-    return `<div class="msg-row ${mine ? "msg-mine" : "msg-theirs"}"><div class="msg-bubble">${escapeHtml(m.text)}</div>${seenTag}</div>`;
+    const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) : "";
+    return `<div class="msg-row ${mine ? "msg-mine" : "msg-theirs"}"><div class="msg-bubble">${escapeHtml(m.text)}</div><span class="msg-seen">${escapeHtml(time)}${seenTag ? " · Seen" : ""}</span></div>`;
   }).join("") || `<div class="profile-empty">Say hello 👋</div>`;
   wrap.scrollTop = wrap.scrollHeight;
 }
@@ -2114,36 +2122,49 @@ function subscribeToMessages(convId, otherId) {
   messagesChannel = efSupabase.channel("messages-" + convId)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${convId}` }, async (payload) => {
       if (currentConversationId !== convId) return;
+      if (payload.new.sender_id === otherId && currentUserShowSeenStatus && !payload.new.seen) {
+        await efSupabase.from("messages").update({ seen: true }).eq("id", payload.new.id);
+      }
       const { data } = await efSupabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: true });
       renderMessages(data || []);
-      if (payload.new.sender_id === otherId) await efSupabase.from("messages").update({ seen: true }).eq("id", payload.new.id);
+      scheduleMessageBadgeRefresh(0);
+    })
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `conversation_id=eq.${convId}` }, async () => {
+      if (currentConversationId !== convId) return;
+      const { data } = await efSupabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: true });
+      renderMessages(data || []);
+      scheduleMessageBadgeRefresh(0);
     })
     .subscribe();
 }
 
 async function sendMessage() {
-  if (!requireSupabase() || !currentConversationId || !currentUser) return;
+  if (!requireSupabase() || !currentConversationId || !currentUser || messageSendInFlight) return;
   const input = document.getElementById("chatInput");
-  const text = input.value.trim();
-  if (!text) return;
-  const btn = document.getElementById("sendMessageBtn");
-  if (btn) {
-    btn.classList.add("sending");
-    setTimeout(() => {
-      btn.classList.remove("sending");
-      const label = btn.querySelector(".send-label");
-      if (label) label.style.opacity = "";
-    }, 650);
-  }
-  input.value = "";
-  const { error } = await efSupabase.from("messages").insert({ conversation_id: currentConversationId, sender_id: currentUser.id, text });
-  if (error) {
-    toast("Message could not be sent: " + error.message);
-    return;
-  }
+  const messageText = input.value.trim();
+  if (!messageText) return;
+  const convId = currentConversationId;
   const otherId = document.getElementById("chatOtherId").value;
-  await loadMessages(currentConversationId, otherId);
-  scheduleMessageBadgeRefresh(0);
+  const btn = document.getElementById("sendMessageBtn");
+  messageSendInFlight = true;
+  if (btn) { btn.disabled = true; btn.classList.add("sending"); btn.setAttribute("aria-busy", "true"); }
+  try {
+    const { error } = await efSupabase.from("messages").insert({ conversation_id: convId, sender_id: currentUser.id, text: messageText });
+    if (error) {
+      toast("Message could not be sent. Your text is still here; please try again.");
+      return;
+    }
+    // Clear only after a successful save, and only if the user hasn't changed the draft.
+    if (input.value.trim() === messageText) input.value = "";
+    if (currentConversationId === convId) await loadMessages(convId, otherId);
+    scheduleMessageBadgeRefresh(0);
+  } catch (err) {
+    console.warn("Message send failed:", err?.message || err);
+    toast("Message could not be sent. Your text is still here; please try again.");
+  } finally {
+    messageSendInFlight = false;
+    if (btn) { btn.disabled = false; btn.classList.remove("sending"); btn.removeAttribute("aria-busy"); }
+  }
 }
 
 function closeChat() {
@@ -2162,6 +2183,11 @@ async function toggleSeenStatus() {
   if (error) {
     toast("Could not update setting: " + error.message);
     return;
+  }
+  currentUserShowSeenStatus = checked;
+  if (checked && currentConversationId) {
+    const otherId = document.getElementById("chatOtherId").value;
+    await loadMessages(currentConversationId, otherId);
   }
   toast(checked ? "Seen status is now visible to others" : "Seen status is now hidden");
 }
@@ -2193,11 +2219,23 @@ async function openInbox() {
     (unreadRows || []).forEach(r => { unreadByConv[r.conversation_id] = (unreadByConv[r.conversation_id] || 0) + 1; });
   }
   const list = document.getElementById("inboxList");
+  // Fetch messages once for all listed conversations and derive each latest preview.
+  const latestByConv = {};
+  if (convIds.length) {
+    const { data: recentMessages, error: recentError } = await efSupabase.from("messages")
+      .select("conversation_id,sender_id,text,created_at")
+      .in("conversation_id", convIds).order("created_at", { ascending: false });
+    if (!recentError) (recentMessages || []).forEach(m => { if (!latestByConv[m.conversation_id]) latestByConv[m.conversation_id] = m; });
+  }
+  convs.sort((a, b) => new Date(latestByConv[b.id]?.created_at || b.created_at || 0) - new Date(latestByConv[a.id]?.created_at || a.created_at || 0));
   list.innerHTML = convs.length ? convs.map(c => {
     const unreadN = unreadByConv[c.id] || 0;
     const otherId = c.user_a === currentUser.id ? c.user_b : c.user_a;
     const info = namesById[otherId] || {};
     const avatar = info.avatar_url ? `<img src="${escapeHtml(info.avatar_url)}" alt="">` : escapeHtml((info.name || "?").slice(0, 1).toUpperCase());
-    return `<div class="inbox-item${unreadN ? " has-unread" : ""}" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}"><div class="post-avatar">${avatar}</div><strong>${escapeHtml(info.name || "Community member")}</strong>${unreadN ? `<span class="notif-badge">${unreadN > 99 ? "99+" : unreadN}</span>` : ""}</div>`;
-  }).join("") : `<div class="profile-empty">No conversations yet. Message someone from their profile.</div>`;
+    const latest = latestByConv[c.id];
+    const preview = latest ? `${latest.sender_id === currentUser.id ? "You: " : ""}${String(latest.text || "").replace(/\s+/g, " ")}` : "Start the conversation";
+    const time = latest?.created_at ? new Date(latest.created_at).toLocaleDateString([], {month:"short",day:"numeric"}) : "";
+    return `<button type="button" class="inbox-item${unreadN ? " has-unread" : ""}" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}"><div class="post-avatar">${avatar}</div><span class="ef-inbox-copy"><span class="ef-inbox-top"><strong>${escapeHtml(info.name || "Community member")}</strong><span class="ef-inbox-time">${escapeHtml(time)}</span></span><span class="ef-inbox-preview">${escapeHtml(preview)}</span></span>${unreadN ? `<span class="notif-badge">${unreadN > 99 ? "99+" : unreadN}</span>` : ""}</button>`;
+  }).join("") : `<div class="profile-empty">No conversations yet. Visit a builder's profile to start a conversation.</div>`;
 }
