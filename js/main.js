@@ -303,12 +303,28 @@ document.addEventListener("keydown",e=>{
    KEYPRESS HANDLERS
    ========================================================= */
 
-document.addEventListener("keypress",e=>{
-  if(e.target && e.target.id==="chatInput" && e.key==="Enter"){
+document.addEventListener("keydown",e=>{
+  if(e.target && e.target.id==="chatInput" && e.key==="Enter" && !e.shiftKey){
     e.preventDefault();
     sendMessage();
   }
 });
+
+// Keep the composer comfortable on phones and prevent the mobile keyboard from hiding it.
+document.addEventListener("input", e=>{
+  if(e.target && e.target.id==="chatInput"){
+    e.target.style.height="auto";
+    e.target.style.height=Math.min(e.target.scrollHeight,120)+"px";
+  }
+});
+function syncChatViewportHeight(){
+  const modal=document.getElementById("chatModal");
+  if(modal?.classList.contains("show") && window.visualViewport){
+    modal.style.setProperty("--ef-visual-height",window.visualViewport.height+"px");
+  }
+}
+window.addEventListener("resize",syncChatViewportHeight);
+if(window.visualViewport) window.visualViewport.addEventListener("resize",syncChatViewportHeight);
 
 /* =========================================================
    INPUT HANDLERS
