@@ -431,42 +431,84 @@ body{padding-bottom:env(safe-area-inset-bottom,0)}
 #installAppBtn{font-weight:700}
 
 
+/* ---- Performance-friendly loading states and horizontal home rails ---- */
+.horizontal-rail{display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;contain:content}
+.horizontal-rail>.card{flex:0 0 min(320px,84vw);width:min(320px,84vw);scroll-snap-align:start;animation:railCardIn .28s ease both}
+.horizontal-rail>.card.post-card{flex-basis:min(320px,84vw)}
+.rail-empty{flex:0 0 100%;padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:12px;background:#fff}
+.skeleton-card{min-height:180px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.skeleton-line,.skeleton-block,.comment-skeleton span{position:relative;display:block;overflow:hidden;background:#eef1f4;border-radius:6px}
+.skeleton-line{height:10px;width:72%}.skeleton-line.wide{width:92%;height:13px}.skeleton-line.short{width:42%}.skeleton-block{height:75px;width:100%;margin-top:5px}
+.skeleton-line:after,.skeleton-block:after,.comment-skeleton span:after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);animation:skeletonShimmer 1.25s ease-in-out infinite}
+.comment-skeleton{display:grid;gap:8px}.comment-skeleton span{height:42px;border:1px solid var(--line);border-radius:8px}.comment-skeleton span:nth-child(2){width:88%}.comment-skeleton span:nth-child(3){width:75%}
+.comment-actions{display:flex;gap:12px;margin-top:4px}.notification-item{width:100%;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:5px;font-size:11px;line-height:1.45;cursor:pointer;color:var(--ink);font-family:inherit}.notification-item .notif-time{font-size:9px}.notification-item:hover{border-color:#cbd9e6}
+.notification-target-highlight{outline:2px solid var(--accent);outline-offset:3px;transition:outline-color .3s ease}
+.page{transition:opacity .18s ease,transform .18s ease}.page:not(.active){opacity:0;transform:translateY(4px);pointer-events:none}.page.active{animation:pageReveal .24s ease both}
+@keyframes skeletonShimmer{100%{transform:translateX(100%)}}
+@keyframes railCardIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pageReveal{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:560px){.horizontal-rail{gap:10px;margin-right:-2px;padding-bottom:10px}.horizontal-rail>.card{flex-basis:86vw;width:86vw}.skeleton-card{min-height:155px}.notification-item{font-size:10.5px}}
+@media(prefers-reduced-motion:reduce){.horizontal-rail>.card,.page.active,.skeleton-line:after,.skeleton-block:after,.comment-skeleton span:after{animation:none!important}.page{transition:none!important}}
+
+/* Elements reveal gently as they enter the viewport in either scroll direction. */
+.ef-scroll-reveal{opacity:.86;transform:translateY(10px);transition:opacity .65s cubic-bezier(.22,.61,.36,1),transform .65s cubic-bezier(.22,.61,.36,1);will-change:opacity,transform}
+.ef-scroll-reveal.ef-scroll-visible{opacity:1;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.ef-scroll-reveal{opacity:1;transform:none;transition:none;will-change:auto}}
+
+
 /* =========================================================
-   EliteFounders mobile liquid-glass bottom tab bar
-   Isolated styles: does not replace or restyle existing components.
+   ELITEFOUNDERS — MOBILE LIQUID-GLASS TAB BAR
+   Scoped styles only; leaves existing desktop navigation intact.
    ========================================================= */
-.ef-bottom-nav{display:none}
-@media (max-width:700px){
-  .ef-bottom-nav{
-    position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom, 0px));
-    transform:translateX(-50%);z-index:85;
-    width:min(430px,calc(100vw - 24px));min-height:68px;
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;
-    padding:7px 8px calc(7px + env(safe-area-inset-bottom, 0px));gap:3px;
-    border:1px solid rgba(255,255,255,.78);border-radius:24px;
-    background:linear-gradient(135deg,rgba(255,255,255,.84),rgba(246,249,253,.66));
-    -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
-    box-shadow:0 12px 34px rgba(21,32,43,.16),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.28);
+.ef-liquid-tabbar{display:none}
+@media (max-width:760px){
+  body{padding-bottom:calc(98px + env(safe-area-inset-bottom, 0px))}
+  .install-banner.show{bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
+  .ef-liquid-tabbar{
+    position:fixed;z-index:180;left:50%;
+    bottom:calc(9px + env(safe-area-inset-bottom, 0px));
+    transform:translateX(-50%);
+    width:min(480px,calc(100% - 22px));
+    min-height:66px;box-sizing:border-box;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
+    padding:6px 7px;
+    border:1px solid rgba(255,255,255,.7);
+    border-radius:23px;
+    background:rgba(250,252,255,.76);
+    -webkit-backdrop-filter:blur(24px) saturate(1.65);
+    backdrop-filter:blur(24px) saturate(1.65);
+    box-shadow:0 9px 32px rgba(22,38,56,.16),inset 0 1px 0 rgba(255,255,255,.9);
     isolation:isolate;
   }
-  .ef-bottom-nav:before{content:"";position:absolute;inset:1px;border-radius:22px;pointer-events:none;z-index:-1;background:linear-gradient(115deg,rgba(255,255,255,.42),rgba(255,255,255,.04) 48%,rgba(215,229,244,.2))}
-  .ef-tab{position:relative;min-width:0;min-height:52px;border:0;border-radius:16px;background:transparent;color:#737e8b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;font-size:10px;font-weight:650;letter-spacing:.05px;-webkit-tap-highlight-color:transparent;transition:color .18s ease,background .18s ease,transform .18s ease}
-  .ef-tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-  .ef-tab span:last-child{line-height:1.15}
-  .ef-tab[aria-current="page"]{color:var(--accent);background:rgba(35,74,115,.085)}
-  .ef-tab[aria-current="page"]:after{content:"";position:absolute;top:3px;left:50%;width:15px;height:2px;border-radius:2px;background:var(--accent);transform:translateX(-50%);opacity:.78}
+  .ef-liquid-tabbar:before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+    background:linear-gradient(145deg,rgba(255,255,255,.48),rgba(255,255,255,.08) 48%,rgba(225,236,248,.2));
+  }
+  .ef-tab{
+    appearance:none;-webkit-appearance:none;position:relative;min-width:0;min-height:52px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    padding:5px 1px;border:0;border-radius:17px;background:transparent;
+    color:#647184;font:inherit;cursor:pointer;touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;transition:color .18s ease,background .18s ease,transform .18s ease;
+  }
+  .ef-tab-icon{width:23px;height:23px;display:grid;place-items:center;position:relative}
+  .ef-tab-icon svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  .ef-tab-label{display:block;font-size:10px;line-height:1.1;font-weight:650;letter-spacing:-.08px;white-space:nowrap}
+  .ef-tab.active{color:var(--accent,#244b72);background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 2px 8px rgba(31,51,73,.07)}
+  .ef-tab.active .ef-tab-icon svg{stroke-width:2.15}
+  .ef-tab-create .ef-tab-icon{width:27px;height:27px;border-radius:10px;background:var(--accent,#244b72);color:#fff;box-shadow:0 3px 8px rgba(29,65,101,.22)}
+  .ef-tab-create .ef-tab-icon svg{width:19px;height:19px;stroke-width:2}
+  .ef-tab-create .ef-tab-label{color:#34465a}
   .ef-tab:active{transform:scale(.94)}
-  .ef-tab-post{gap:2px;color:var(--accent)}
-  .ef-post-orb{width:30px;height:30px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#315f8d,#234a73);color:#fff;box-shadow:0 4px 10px rgba(35,74,115,.24),inset 0 1px 0 rgba(255,255,255,.35)}
-  .ef-post-orb svg{width:19px;height:19px;stroke:currentColor;stroke-width:2.2}
-  .ef-tab-post[aria-pressed="true"] .ef-post-orb{box-shadow:0 0 0 3px rgba(35,74,115,.12),0 4px 10px rgba(35,74,115,.24)}
-  main{padding-bottom:calc(112px + env(safe-area-inset-bottom, 0px))}
-  .toast{bottom:calc(92px + env(safe-area-inset-bottom, 0px))}
-  .install-banner{bottom:calc(88px + env(safe-area-inset-bottom, 0px))}
+  .ef-tab:focus-visible{outline:2px solid var(--accent,#244b72);outline-offset:2px}
 }
-@media (max-width:380px){
-  .ef-bottom-nav{min-height:64px;padding-left:5px;padding-right:5px;border-radius:21px}
-  .ef-tab{font-size:9px;min-height:49px}
-  .ef-tab svg{width:21px;height:21px}
+@media (max-width:360px){
+  .ef-liquid-tabbar{width:calc(100% - 14px);padding:5px 4px;min-height:62px;border-radius:20px}
+  .ef-tab{min-height:49px;border-radius:14px}
+  .ef-tab-icon,.ef-tab-icon svg{width:21px;height:21px}
+  .ef-tab-label{font-size:9px}
+  .ef-tab-create .ef-tab-icon{width:25px;height:25px}
 }
-@media (prefers-reduced-motion:reduce){.ef-tab{transition:none}}
+@media (prefers-reduced-motion:reduce){
+  .ef-tab{transition:none}
+}
