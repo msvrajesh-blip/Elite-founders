@@ -145,6 +145,11 @@ document.addEventListener("click", async (event)=>{
         await loadCurrentProfile();
       }
     }
+    else if(action==="bottom-profile"){
+      if(!currentUser){ toast("Please sign in to view your profile"); openLogin(); return; }
+      showPage("profile");
+      await loadCurrentProfile();
+    }
     else if(action==="openSignup") openSignup();
     else if(action==="editProfile") editProfile();
     else if(action==="openPromo") openPromo();
@@ -205,45 +210,20 @@ document.addEventListener("click", async (event)=>{
       if(!currentUser){ toast("Please sign in to post"); openLogin(); return; }
       resetPostForm();
       document.getElementById("postModal").classList.add("show");
+      document.querySelectorAll("[data-tab-post]").forEach(b=>b.setAttribute("aria-pressed","true"));
     }
-    else if(action==="close-post"){ closeModal("postModal"); resetPostForm(); }
+    else if(action==="close-post"){ closeModal("postModal"); resetPostForm(); document.querySelectorAll("[data-tab-post]").forEach(b=>b.setAttribute("aria-pressed","false")); }
     else if(action==="submit-post") await submitPost();
     else if(action==="edit-post") openEditPost(el.dataset.postId);
     else if(action==="delete-post") await deletePost(el.dataset.postId);
     else if(action==="toggle-comments") await toggleComments(el.dataset.postType, el.dataset.postId, el);
-    else if(action==="reply-comment"){
-      const wrap=el.closest(".card")?.querySelector(".comments-section") || document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
-      const input=wrap?.querySelector(".comment-input");
-      if(input){
-        const mention=`@${el.dataset.replyName||"Community member"} `;
-        if(!input.value.trim()) input.value=mention;
-        else if(!input.value.includes(mention.trim())) input.value=`${mention}${input.value}`;
-        input.focus();
-        const end=input.value.length;
-        try{input.setSelectionRange(end,end);}catch(_e){}
-      } else {
-        toast("Sign in to reply to comments.");
-      }
-    }
-    else if(action==="open-notification-target"){
-      closeModal("notificationsModal");
-      showPage("explore");
-      const targetType=el.dataset.targetType, targetId=el.dataset.targetId;
-      if(typeof loadCommunityData==="function") await loadCommunityData();
-      setTimeout(()=>{
-        const key=`${targetType}:${targetId}`;
-        const target=[...document.querySelectorAll("#exploreGrid [data-content-key]")].find(node=>node.dataset.contentKey===key);
-        if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("notification-target-highlight");setTimeout(()=>target.classList.remove("notification-target-highlight"),1800);}
-        else toast("That item may have been removed or is no longer available.");
-      },80);
-    }
     else if(action==="submit-comment"){
-      const wrap=el.closest(".card")?.querySelector(".comments-section") || document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
-      if(wrap) await submitComment(el.dataset.postType, el.dataset.postId, wrap);
+      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      await submitComment(el.dataset.postType, el.dataset.postId, wrap);
     }
     else if(action==="delete-comment"){
-      const wrap=el.closest(".card")?.querySelector(".comments-section") || document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
-      if(wrap) await deleteComment(el.dataset.commentId, el.dataset.postType, el.dataset.postId, wrap);
+      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      await deleteComment(el.dataset.commentId, el.dataset.postType, el.dataset.postId, wrap);
     }
     else if(action==="toggle-like"){
       el.classList.add("liked-anim");
@@ -344,6 +324,30 @@ window.addEventListener("popstate", (e)=>{
   showPage(pageId, false);
 });
 
+// Keep the bottom navigation synchronized with page changes, including browser back/forward.
+function syncBottomTabBar(pageId){
+  const nav=document.getElementById("efBottomNav");
+  if(!nav)return;
+  nav.querySelectorAll("[data-tab-page]").forEach(button=>{
+    const active=button.dataset.tabPage===pageId && (pageId==="home"||pageId==="people"||pageId==="profile");
+    if(active)button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  });
+  const postButton=nav.querySelector("[data-tab-post]");
+  if(postButton && !document.getElementById("postModal")?.classList.contains("show"))postButton.setAttribute("aria-pressed","false");
+}
+syncBottomTabBar(document.querySelector(".page.active")?.id || "home");
+
+// Clear the create-tab pressed state when the post modal is dismissed by Escape/backdrop or submission.
+const postModalForTabs=document.getElementById("postModal");
+if(postModalForTabs && typeof MutationObserver!=="undefined"){
+  new MutationObserver(()=>{
+    if(!postModalForTabs.classList.contains("show")){
+      document.querySelectorAll("[data-tab-post]").forEach(b=>b.setAttribute("aria-pressed","false"));
+    }
+  }).observe(postModalForTabs,{attributes:true,attributeFilter:["class"]});
+}
+
 (function initPageFromUrl(){
   const rawHash = window.location.hash || "";
   // Never touch the hash if it contains Supabase auth tokens — the client
@@ -356,36 +360,6 @@ window.addEventListener("popstate", (e)=>{
   const startId = validIds.includes(hashId) ? hashId : "home";
   history.replaceState({efPage:startId}, "", "#"+startId);
   if(startId!=="home"){ showPage(startId,false); }
-})();
-
-/* =========================================================
-   LIGHTWEIGHT SCROLL REVEALS (replays when scrolling up/down)
-   ========================================================= */
-(function setupScrollReveals(){
-  if(!("IntersectionObserver" in window)) return;
-  const selector=".page-head, .hero, .section, .grid > .card, .horizontal-rail > .card";
-  const seen=new WeakSet();
-  const observer=new IntersectionObserver(entries=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting){
-        entry.target.classList.add("ef-scroll-visible");
-      }else{
-        entry.target.classList.remove("ef-scroll-visible");
-      }
-    });
-  },{root:null,rootMargin:"0px 0px -6% 0px",threshold:0.04});
-  const scan=root=>{
-    if(root.matches?.(selector) && !seen.has(root)){seen.add(root);root.classList.add("ef-scroll-reveal");observer.observe(root);}
-    root.querySelectorAll?.(selector).forEach(el=>{if(!seen.has(el)){seen.add(el);el.classList.add("ef-scroll-reveal");observer.observe(el);}});
-  };
-  scan(document);
-  const main=document.querySelector("main");
-  if(main){
-    const mutations=new MutationObserver(records=>{
-      records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)scan(node);}));
-    });
-    mutations.observe(main,{childList:true,subtree:true});
-  }
 })();
 
 /* =========================================================
