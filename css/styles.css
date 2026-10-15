@@ -512,3 +512,40 @@ body{padding-bottom:env(safe-area-inset-bottom,0)}
 @media (prefers-reduced-motion:reduce){
   .ef-tab{transition:none}
 }
+
+
+/* =========================================================
+   ELITEFOUNDERS — COMMENTS VISIBILITY, REPLY, READ MORE, SCROLL LOADER
+   Additive rules only; nothing above is modified.
+   ========================================================= */
+
+/* Comments: bounded, scrollable list so the input row always stays on screen */
+.comment-list{display:grid;gap:8px;max-height:min(42vh,360px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:2px}
+.comment-item{overflow-wrap:anywhere}
+.comment-item.is-reply{margin-left:14px;border-left:3px solid var(--accent,#244b72)}
+.comment-mention{color:var(--accent,#244b72);font-weight:700}
+.comment-reply-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);padding:2px 2px 0}
+.comment-reply-bar[hidden]{display:none}
+.comment-reply-bar b{color:var(--ink)}
+.comment-reply-bar .text-link{font-size:13px;padding:2px 6px}
+
+/* Read more on long text (posts, ideas, startups, tools, launches) */
+.ef-clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.ef-clamp.ef-expanded{display:block;-webkit-line-clamp:unset;line-clamp:unset;overflow:visible;animation:efTextExpand .3s ease}
+.ef-read-more{display:inline-block;margin-top:6px;padding:2px 0;font-size:12px}
+@keyframes efTextExpand{from{opacity:.55}to{opacity:1}}
+
+/* Profile tab: gentle pulse while the profile loads (icon and label stay visible) */
+.ef-tab-loading .ef-tab-icon{animation:efTabPulse .9s ease-in-out infinite}
+@keyframes efTabPulse{50%{opacity:.45;transform:scale(.92)}}
+
+/* Smooth scroll loader: fills while scrolling down, drains while scrolling up */
+.ef-scroll-loader{position:fixed;top:0;left:0;right:0;height:3px;z-index:300;pointer-events:none;opacity:0;transition:opacity .45s ease}
+.ef-scroll-loader.is-active{opacity:1}
+.ef-scroll-loader span{display:block;width:100%;height:100%;transform-origin:left center;transform:scaleX(0);transition:transform .3s cubic-bezier(.22,.61,.36,1);background:linear-gradient(90deg,var(--accent,#244b72),#6c9bcf,var(--accent,#244b72));background-size:200% 100%;border-radius:0 3px 3px 0;box-shadow:0 0 8px rgba(36,75,114,.35);animation:efLoaderFlow 1.2s linear infinite}
+.ef-scroll-loader[data-dir="up"] span{animation-direction:reverse}
+@keyframes efLoaderFlow{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){
+  .ef-clamp.ef-expanded,.ef-tab-loading .ef-tab-icon,.ef-scroll-loader span{animation:none}
+  .ef-scroll-loader span{transition:none}
+}
