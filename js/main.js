@@ -141,14 +141,15 @@ document.addEventListener("click", async (event)=>{
     else if(action==="my-profile"){
       showPage("profile");
       if(currentUser){
-        el.innerHTML=`<span class="btn-spinner"></span>${el.textContent.trim()}`;
-        await loadCurrentProfile();
+        if(el.classList.contains("ef-tab")){
+          // Tab bar button: keep its icon + label intact, just pulse while loading.
+          el.classList.add("ef-tab-loading");
+          try{ await loadCurrentProfile(); } finally { el.classList.remove("ef-tab-loading"); }
+        } else {
+          el.innerHTML=`<span class="btn-spinner"></span>${el.textContent.trim()}`;
+          await loadCurrentProfile();
+        }
       }
-    }
-    else if(action==="bottom-profile"){
-      if(!currentUser){ toast("Please sign in to view your profile"); openLogin(); return; }
-      showPage("profile");
-      await loadCurrentProfile();
     }
     else if(action==="openSignup") openSignup();
     else if(action==="editProfile") editProfile();
@@ -210,20 +211,38 @@ document.addEventListener("click", async (event)=>{
       if(!currentUser){ toast("Please sign in to post"); openLogin(); return; }
       resetPostForm();
       document.getElementById("postModal").classList.add("show");
-      document.querySelectorAll("[data-tab-post]").forEach(b=>b.setAttribute("aria-pressed","true"));
     }
-    else if(action==="close-post"){ closeModal("postModal"); resetPostForm(); document.querySelectorAll("[data-tab-post]").forEach(b=>b.setAttribute("aria-pressed","false")); }
+    else if(action==="close-post"){ closeModal("postModal"); resetPostForm(); }
     else if(action==="submit-post") await submitPost();
     else if(action==="edit-post") openEditPost(el.dataset.postId);
     else if(action==="delete-post") await deletePost(el.dataset.postId);
     else if(action==="toggle-comments") await toggleComments(el.dataset.postType, el.dataset.postId, el);
+    else if(action==="reply-comment"){
+      const wrap=findCommentsWrap(el, el.dataset.postType, el.dataset.postId);
+      startCommentReply(el, wrap);
+    }
+    else if(action==="cancel-reply"){
+      cancelCommentReply(el.closest(".comments-section"));
+    }
+    else if(action==="open-notification-target"){
+      closeModal("notificationsModal");
+      showPage("explore");
+      const targetType=el.dataset.targetType, targetId=el.dataset.targetId;
+      if(typeof loadCommunityData==="function") await loadCommunityData();
+      setTimeout(()=>{
+        const key=`${targetType}:${targetId}`;
+        const target=[...document.querySelectorAll("#exploreGrid [data-content-key]")].find(node=>node.dataset.contentKey===key);
+        if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("notification-target-highlight");setTimeout(()=>target.classList.remove("notification-target-highlight"),1800);}
+        else toast("That item may have been removed or is no longer available.");
+      },80);
+    }
     else if(action==="submit-comment"){
-      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
-      await submitComment(el.dataset.postType, el.dataset.postId, wrap);
+      const wrap=el.closest(".card")?.querySelector(".comments-section") || document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      if(wrap) await submitComment(el.dataset.postType, el.dataset.postId, wrap);
     }
     else if(action==="delete-comment"){
-      const wrap=document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
-      await deleteComment(el.dataset.commentId, el.dataset.postType, el.dataset.postId, wrap);
+      const wrap=el.closest(".card")?.querySelector(".comments-section") || document.getElementById(`comments-${el.dataset.postType}-${el.dataset.postId}`);
+      if(wrap) await deleteComment(el.dataset.commentId, el.dataset.postType, el.dataset.postId, wrap);
     }
     else if(action==="toggle-like"){
       el.classList.add("liked-anim");
@@ -324,30 +343,6 @@ window.addEventListener("popstate", (e)=>{
   showPage(pageId, false);
 });
 
-// Keep the bottom navigation synchronized with page changes, including browser back/forward.
-function syncBottomTabBar(pageId){
-  const nav=document.getElementById("efBottomNav");
-  if(!nav)return;
-  nav.querySelectorAll("[data-tab-page]").forEach(button=>{
-    const active=button.dataset.tabPage===pageId && (pageId==="home"||pageId==="people"||pageId==="profile");
-    if(active)button.setAttribute("aria-current","page");
-    else button.removeAttribute("aria-current");
-  });
-  const postButton=nav.querySelector("[data-tab-post]");
-  if(postButton && !document.getElementById("postModal")?.classList.contains("show"))postButton.setAttribute("aria-pressed","false");
-}
-syncBottomTabBar(document.querySelector(".page.active")?.id || "home");
-
-// Clear the create-tab pressed state when the post modal is dismissed by Escape/backdrop or submission.
-const postModalForTabs=document.getElementById("postModal");
-if(postModalForTabs && typeof MutationObserver!=="undefined"){
-  new MutationObserver(()=>{
-    if(!postModalForTabs.classList.contains("show")){
-      document.querySelectorAll("[data-tab-post]").forEach(b=>b.setAttribute("aria-pressed","false"));
-    }
-  }).observe(postModalForTabs,{attributes:true,attributeFilter:["class"]});
-}
-
 (function initPageFromUrl(){
   const rawHash = window.location.hash || "";
   // Never touch the hash if it contains Supabase auth tokens — the client
@@ -360,6 +355,124 @@ if(postModalForTabs && typeof MutationObserver!=="undefined"){
   const startId = validIds.includes(hashId) ? hashId : "home";
   history.replaceState({efPage:startId}, "", "#"+startId);
   if(startId!=="home"){ showPage(startId,false); }
+})();
+
+/* =========================================================
+   LIGHTWEIGHT SCROLL REVEALS (replays when scrolling up/down)
+   ========================================================= */
+(function setupScrollReveals(){
+  if(!("IntersectionObserver" in window)) return;
+  const selector=".page-head, .hero, .section, .grid > .card, .horizontal-rail > .card";
+  const seen=new WeakSet();
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add("ef-scroll-visible");
+      }else{
+        entry.target.classList.remove("ef-scroll-visible");
+      }
+    });
+  },{root:null,rootMargin:"0px 0px -6% 0px",threshold:0.04});
+  const scan=root=>{
+    if(root.matches?.(selector) && !seen.has(root)){seen.add(root);root.classList.add("ef-scroll-reveal");observer.observe(root);}
+    root.querySelectorAll?.(selector).forEach(el=>{if(!seen.has(el)){seen.add(el);el.classList.add("ef-scroll-reveal");observer.observe(el);}});
+  };
+  scan(document);
+  const main=document.querySelector("main");
+  if(main){
+    const mutations=new MutationObserver(records=>{
+      records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)scan(node);}));
+    });
+    mutations.observe(main,{childList:true,subtree:true});
+  }
+})();
+
+/* =========================================================
+   READ MORE (long text on every post type collapses to a few lines)
+   ========================================================= */
+(function setupReadMore(){
+  const selector=".post-caption, [data-content-key] > p, [data-content-key] > div > p";
+  const seen=new WeakSet();
+  const measure=el=>{
+    if(!el.isConnected || el.classList.contains("ef-expanded")) return;
+    const overflowing=el.scrollHeight>el.clientHeight+1;
+    const next=el.nextElementSibling;
+    const btn=next&&next.classList.contains("ef-read-more")?next:null;
+    if(overflowing&&!btn){
+      const b=document.createElement("button");
+      b.type="button";b.className="text-link ef-read-more";b.textContent="Read more";
+      b.setAttribute("aria-expanded","false");
+      el.insertAdjacentElement("afterend",b);
+    }else if(!overflowing&&btn){
+      btn.remove();
+    }
+  };
+  // Elements on hidden pages are measured once they actually become visible.
+  const io="IntersectionObserver" in window ? new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{ if(entry.isIntersecting) measure(entry.target); });
+  },{rootMargin:"200px 0px"}) : null;
+  const scan=root=>{
+    const found=[];
+    if(root.matches?.(selector)) found.push(root);
+    root.querySelectorAll?.(selector).forEach(el=>found.push(el));
+    found.forEach(el=>{
+      if(seen.has(el)) return;
+      seen.add(el);
+      el.classList.add("ef-clamp");
+      if(io) io.observe(el); else measure(el);
+    });
+  };
+  scan(document);
+  const main=document.querySelector("main");
+  if(main){
+    new MutationObserver(records=>{
+      records.forEach(r=>r.addedNodes.forEach(n=>{ if(n.nodeType===1) scan(n); }));
+    }).observe(main,{childList:true,subtree:true});
+  }
+  let resizeTimer=null;
+  window.addEventListener("resize",()=>{
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(()=>document.querySelectorAll(".ef-clamp").forEach(el=>{ if(el.offsetParent!==null) measure(el); }),180);
+  });
+  document.addEventListener("click",e=>{
+    const btn=e.target.closest?.(".ef-read-more");
+    if(!btn) return;
+    const text=btn.previousElementSibling;
+    if(!text) return;
+    const open=!text.classList.contains("ef-expanded");
+    text.classList.toggle("ef-expanded",open);
+    btn.textContent=open?"Show less":"Read more";
+    btn.setAttribute("aria-expanded",String(open));
+    if(!open && text.getBoundingClientRect().top<72){
+      text.scrollIntoView({behavior:"smooth",block:"center"});
+    }
+  });
+})();
+
+/* =========================================================
+   SMOOTH SCROLL LOADER (thin bar that fills/drains as you scroll down/up)
+   ========================================================= */
+(function setupScrollLoader(){
+  if(!document.body) return;
+  const bar=document.createElement("div");
+  bar.className="ef-scroll-loader";
+  bar.setAttribute("aria-hidden","true");
+  bar.innerHTML="<span></span>";
+  document.body.appendChild(bar);
+  const fill=bar.firstElementChild;
+  let ticking=false,lastY=window.scrollY,hideTimer=null;
+  const update=()=>{
+    ticking=false;
+    const max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
+    const y=Math.max(0,Math.min(window.scrollY,max));
+    fill.style.transform=`scaleX(${Math.max(0.04,y/max).toFixed(4)})`;
+    if(y!==lastY) bar.dataset.dir=y<lastY?"up":"down";
+    lastY=y;
+    bar.classList.add("is-active");
+    clearTimeout(hideTimer);
+    hideTimer=setTimeout(()=>bar.classList.remove("is-active"),900);
+  };
+  window.addEventListener("scroll",()=>{ if(!ticking){ ticking=true; requestAnimationFrame(update); } },{passive:true});
 })();
 
 /* =========================================================
