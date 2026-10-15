@@ -1,3 +1,5 @@
+function emptyRail(message){return `<div class="rail-empty">${escapeHtml(message)}</div>`}
+
 // ---- Live data pulled from the database (populated by auth.js) ----
 let boardFilter="All";
 let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[],dbStartups=[],dbTools=[],dbPosts=[];
@@ -5,8 +7,14 @@ let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[],dbStartups=[],dbTools=[],
 function renderAll(){
   const visibleIdeas=dbIdeas.length?dbIdeas:ideas;
   const visibleLaunches=dbLaunches.length?dbLaunches:launches;
-  document.getElementById("homeSignals").innerHTML=signals.map(signalCard).join("");
-  document.getElementById("homeIdeas").innerHTML=visibleIdeas.map(ideaCard).join("");
+  const signalsEl=document.getElementById("homeSignals");
+  if(signalsEl) signalsEl.innerHTML=signals.map(signalCard).join("");
+  const homePosts=document.getElementById("homePosts");
+  if(homePosts) homePosts.innerHTML=(dbPosts.slice(0,10).map(postCard).join("")) || emptyRail("Posts will appear here when the community shares them.");
+  const homeIdeas=document.getElementById("homeIdeas");
+  if(homeIdeas) homeIdeas.innerHTML=(visibleIdeas.slice(0,10).map(ideaCard).join("")) || emptyRail("Be the first to share an idea.");
+  const homePeople=document.getElementById("homePeople");
+  if(homePeople) homePeople.innerHTML=(dbPeople.slice(0,10).map(personCard).join("")) || emptyRail("New builder profiles will appear here.");
   renderBoard();
   document.getElementById("launchGrid").innerHTML=visibleLaunches.map(launchCard).join("");
   document.getElementById("promoGrid").innerHTML=promos.map(promoCard).join("");
@@ -30,6 +38,8 @@ function renderPeople(){
   grid.innerHTML=arr.length
     ?arr.map(personCard).join("")
     :`<div class="empty" style="grid-column:1/-1">No profiles found yet.</div>`;
+  const homePeople=document.getElementById("homePeople");
+  if(homePeople) homePeople.innerHTML=dbPeople.slice(0,10).map(personCard).join("") || emptyRail("New builder profiles will appear here.");
 }
 
 let category="All";
@@ -52,11 +62,8 @@ function renderExplore(){
   if(category!=="All")filtered=filtered.filter(x=>x.kind===category);
 
   document.getElementById("exploreGrid").innerHTML=filtered.map(x=>{
-    if(x.kind==="post")return postCard(x);
-    if(x.kind==="idea")return ideaCard(x);
-    if(x.kind==="startup")return startupCard(x);
-    if(x.kind==="tool")return toolCard(x);
-    return launchCard(x);
+    let html=x.kind==="post"?postCard(x):x.kind==="idea"?ideaCard(x):x.kind==="startup"?startupCard(x):x.kind==="tool"?toolCard(x):launchCard(x);
+    return html.replace('<article class="card', `<article data-content-key="${escapeHtml(x.kind)}:${escapeHtml(x.id||"")}" class="card`);
   }).join("")||`<div class="empty" style="grid-column:1/-1">No results found.</div>`;
 }
 
@@ -80,7 +87,14 @@ function showPage(id, pushHistory = true){
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   const page=document.getElementById(id);
   if(page)page.classList.add("active");
-  if(typeof syncBottomTabBar==="function") syncBottomTabBar(id);
+  // Keep the mobile liquid-glass tab bar in sync with the existing page router.
+  const activeTab = id === "people" ? "search" : id === "profile" ? "profile" : id;
+  document.querySelectorAll("#efLiquidTabbar [data-bottom-tab]").forEach(tab=>{
+    const isActive = tab.dataset.bottomTab === activeTab;
+    tab.classList.toggle("active", isActive);
+    if(isActive) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  });
   closeMenu();
   window.scrollTo({top:0,behavior:"smooth"});
   if(pushHistory){
