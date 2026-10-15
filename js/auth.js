@@ -48,8 +48,17 @@ async function loadPeopleFromDatabase(query = "") {
   return true;
 }
 
+function showCommunitySkeletons(){
+  const skeleton=(kind="card")=>`<div class="skeleton-card ${kind}" aria-hidden="true"><span class="skeleton-line wide"></span><span class="skeleton-line"></span><span class="skeleton-line short"></span><span class="skeleton-block"></span></div>`;
+  ["homePosts","homeIdeas","homePeople","exploreGrid","boardGrid","launchGrid","peopleGrid"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el && !el.dataset.hasLoaded) el.innerHTML=Array.from({length:id.startsWith("home")?3:4},()=>skeleton()).join("");
+  });
+}
+
 async function loadCommunityData() {
   if (!requireSupabase()) return;
+  showCommunitySkeletons();
 
   const peoplePromise = loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value || "");
 
@@ -148,6 +157,7 @@ async function loadCommunityData() {
   attachLikes(dbPosts, "post");
 
   renderAll();
+  ["homePosts","homeIdeas","homePeople","exploreGrid","boardGrid","launchGrid","peopleGrid"].forEach(id=>{const el=document.getElementById(id);if(el)el.dataset.hasLoaded="true";});
 }
 
 function findPostOwner(type, id) {
@@ -1041,6 +1051,7 @@ async function handleAuthState(user) {
   if (typeof efBadgesSync === "function") efBadgesSync(user);
 
   if (!user) {
+    stopMessageBadgeUpdates();
     renderProfile({
       name: "Your Founder Profile",
       tagline: "",
@@ -1059,6 +1070,7 @@ async function handleAuthState(user) {
     return;
   }
 
+  startMessageBadgeUpdates();
   const hasProfile = await loadCurrentProfile();
   const pending = localStorage.getItem("elitefounders_pending_profile");
 
@@ -1720,21 +1732,111 @@ async function toggleLike(type, id) {
 
 // ---- Comments ----
 
-async function toggleComments(type, id, btn) {
-  const wrap = document.getElementById(`comments-${type}-${id}`);
-  if (!wrap) return;
+function findCommentsWrap(trigger, type, id) {
+  // The same content can appear on Home and Explore, so IDs may repeat.
+  // Resolve the comments panel inside the card that was actually clicked.
+  const card = trigger?.closest?.(".card");
+  if (card) {
+    const local = card.querySelector(".comments-section");
+    if (local) return local;
+  }
+  return document.getElementById(`comments-${type}-${id}`);
+}
 
-  if (wrap.style.display === "none") {
-    wrap.style.display = "";
+async function toggleComments(type, id, btn) {
+  const wrap = findCommentsWrap(btn, type, id);
+  if (!wrap) {
+    toast("Comments panel could not be found. Please refresh and try again.");
+    return;
+  }
+  const isHidden = getComputedStyle(wrap).display === "none";
+  if (isHidden) {
+    wrap.style.display = "grid";
     await loadComments(type, id, wrap);
+    revealCommentsPanel(wrap);
   } else {
     wrap.style.display = "none";
   }
 }
 
+function ensureVisible(target) {
+  // Smoothly scroll the page just enough that `target` sits between the sticky header
+  // and the floating tab bar (scrollIntoView margins are unreliable inside the card rails).
+  if (!target) return;
+  requestAnimationFrame(() => {
+    const r = target.getBoundingClientRect();
+    const tab = document.getElementById("efLiquidTabbar");
+    const tabVisible = tab && getComputedStyle(tab).display !== "none";
+    const bottomLimit = (tabVisible ? tab.getBoundingClientRect().top : window.innerHeight) - 12;
+    const header = document.querySelector(".topbar");
+    const topLimit = (header ? header.getBoundingClientRect().bottom : 0) + 8;
+    let delta = 0;
+    if (r.bottom > bottomLimit) delta = r.bottom - bottomLimit;
+    if (r.top - delta < topLimit) delta = r.top - topLimit;
+    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: "smooth" });
+  });
+}
+
+function revealCommentsPanel(target) {
+  ensureVisible(target);
+}
+
+function formatCommentText(text, knownNames) {
+  // Highlights a leading "@Name" mention (created by Reply) without changing what is stored.
+  const raw = String(text || "");
+  if (raw.charAt(0) === "@") {
+    const match = [...knownNames]
+      .filter(n => n && raw.startsWith("@" + n))
+      .sort((a, b) => b.length - a.length)[0];
+    if (match) {
+      return { html: `<span class="comment-mention">${escapeHtml("@" + match)}</span>${escapeHtml(raw.slice(match.length + 1))}`, isReply: true };
+    }
+  }
+  return { html: escapeHtml(raw), isReply: false };
+}
+
+function startCommentReply(trigger, wrap) {
+  const input = wrap?.querySelector(".comment-input");
+  if (!input) {
+    toast("Sign in to reply to comments.");
+    return;
+  }
+  const name = trigger.dataset.replyName || "Community member";
+  const mention = `@${name} `;
+  // Drop any earlier mention that Reply added, then put the new one first.
+  const previous = wrap.dataset.replyMention || "";
+  let value = input.value;
+  if (previous && value.startsWith(previous)) value = value.slice(previous.length);
+  input.value = mention + value;
+  wrap.dataset.replyMention = mention;
+  wrap.dataset.replyToId = trigger.dataset.replyProfileId || "";
+  const bar = wrap.querySelector(".comment-reply-bar");
+  if (bar) {
+    const label = bar.querySelector("b");
+    if (label) label.textContent = name;
+    bar.hidden = false;
+  }
+  try { input.focus({ preventScroll: true }); } catch (_e) { input.focus(); }
+  const end = input.value.length;
+  try { input.setSelectionRange(end, end); } catch (_e) {}
+  ensureVisible(wrap.querySelector(".comment-input-row") || input);
+}
+
+function cancelCommentReply(wrap) {
+  if (!wrap) return;
+  const input = wrap.querySelector(".comment-input");
+  const mention = wrap.dataset.replyMention || "";
+  if (input && mention && input.value.startsWith(mention)) input.value = input.value.slice(mention.length);
+  delete wrap.dataset.replyMention;
+  delete wrap.dataset.replyToId;
+  const bar = wrap.querySelector(".comment-reply-bar");
+  if (bar) bar.hidden = true;
+  input?.focus?.({ preventScroll: true });
+}
+
 async function loadComments(type, id, wrap) {
   if (!requireSupabase()) return;
-  wrap.innerHTML = `<div class="profile-empty">Loading comments…</div>`;
+  wrap.innerHTML = `<div class="comment-skeleton" aria-label="Loading comments"><span></span><span></span><span></span></div>`;
 
   const { data, error } = await efSupabase.from("comments")
     .select("*, profiles(name)")
@@ -1747,16 +1849,21 @@ async function loadComments(type, id, wrap) {
     return;
   }
 
+  const knownNames = new Set((data || []).map(c => c.profiles?.name).filter(Boolean));
   const list = (data || []).map(c => {
     const isOwn = currentUser && c.profile_id === currentUser.id;
-    return `<div class="comment-item"><strong>${escapeHtml(c.profiles?.name || "Community member")}</strong><p>${escapeHtml(c.text || "")}</p>${isOwn ? `<button class="text-link" data-action="delete-comment" data-comment-id="${escapeHtml(c.id)}" data-post-type="${type}" data-post-id="${id}" style="color:#b3413c;font-size:10px">Delete</button>` : ""}</div>`;
+    const commentName=c.profiles?.name || "Community member";
+    const body = formatCommentText(c.text, knownNames);
+    return `<div class="comment-item${body.isReply ? " is-reply" : ""}"><strong>${escapeHtml(commentName)}</strong><p>${body.html}</p><div class="comment-actions"><button class="text-link" data-action="reply-comment" data-reply-name="${escapeHtml(commentName)}" data-reply-profile-id="${escapeHtml(c.profile_id || "")}" data-post-type="${escapeHtml(type)}" data-post-id="${escapeHtml(id)}" style="font-size:11px">Reply</button>${isOwn ? `<button class="text-link" data-action="delete-comment" data-comment-id="${escapeHtml(c.id)}" data-post-type="${escapeHtml(type)}" data-post-id="${escapeHtml(id)}" style="color:#b3413c;font-size:11px">Delete</button>` : ""}</div></div>`;
   }).join("") || `<div class="profile-empty">No comments yet.</div>`;
 
   const inputRow = currentUser
-    ? `<div class="comment-input-row"><input class="comment-input" placeholder="Write a comment..."><button class="btn small" data-action="submit-comment" data-post-type="${type}" data-post-id="${id}">Post</button></div>`
+    ? `<div class="comment-reply-bar" hidden><span>Replying to <b></b></span><button type="button" class="text-link" data-action="cancel-reply" aria-label="Cancel reply">✕</button></div><div class="comment-input-row"><input class="comment-input" placeholder="Write a comment..."><button class="btn small" data-action="submit-comment" data-post-type="${type}" data-post-id="${id}">Post</button></div>`
     : `<div class="profile-empty">Sign in to comment.</div>`;
 
-  wrap.innerHTML = list + inputRow;
+  delete wrap.dataset.replyMention;
+  delete wrap.dataset.replyToId;
+  wrap.innerHTML = `<div class="comment-list">${list}</div>${inputRow}`;
 }
 
 async function submitComment(type, id, wrap) {
@@ -1770,6 +1877,7 @@ async function submitComment(type, id, wrap) {
   const input = wrap.querySelector(".comment-input");
   const text = input.value.trim();
   if (!text) return;
+  const replyToId = wrap.dataset.replyToId || "";
 
   const { error } = await efSupabase.from("comments").insert({
     post_type: type,
@@ -1784,6 +1892,19 @@ async function submitComment(type, id, wrap) {
   }
 
   const owner = findPostOwner(type, id);
+  if (replyToId && replyToId !== currentUser.id && replyToId !== owner) {
+    // Best effort: tell the person being replied to. Never blocks the comment itself.
+    try {
+      await efSupabase.from("notifications").insert({
+        recipient_id: replyToId,
+        actor_id: currentUser.id,
+        type: "reply",
+        post_type: type,
+        post_id: id,
+        preview: text.slice(0, 80)
+      });
+    } catch (_e) {}
+  }
   if (owner && owner !== currentUser.id) {
     await efSupabase.from("notifications").insert({
       recipient_id: owner,
@@ -1796,6 +1917,8 @@ async function submitComment(type, id, wrap) {
   }
 
   await loadComments(type, id, wrap);
+  const listEl = wrap.querySelector(".comment-list");
+  if (listEl) listEl.scrollTop = listEl.scrollHeight;
 }
 
 async function deleteComment(commentId, type, id, wrap) {
@@ -1848,10 +1971,11 @@ async function openNotifications() {
   list.innerHTML = rows.length
     ? rows.map(r => {
         const name = namesById[r.actor_id] || "Someone";
-        const verb = r.type === "like" ? "liked" : "commented on";
-        const postLabel = r.post_type ? ` your ${escapeHtml(r.post_type)}` : "";
-        const preview = r.preview ? `: "${escapeHtml(r.preview)}"` : "";
-        return `<div class="notification-item ${r.read ? "" : "unread"}"><strong>${escapeHtml(name)}</strong> ${verb}${postLabel}${preview}<div class="notif-time">${new Date(r.created_at).toLocaleDateString()}</div></div>`;
+        const verb = r.type === "like" ? "liked" : r.type === "reply" ? "replied to your comment on" : "commented on";
+        const postLabel = r.post_type ? ` your ${escapeHtml(r.post_type)}` : "your post";
+        const preview = r.preview ? `: “${escapeHtml(r.preview)}”` : "";
+        const canOpen = r.post_type && r.post_id;
+        return `<button type="button" class="notification-item ${r.read ? "" : "unread"}" ${canOpen ? `data-action="open-notification-target" data-target-type="${escapeHtml(r.post_type)}" data-target-id="${escapeHtml(r.post_id)}"` : ""}><span><strong>${escapeHtml(name)}</strong> ${verb}${postLabel}${preview}</span><span class="notif-time">${new Date(r.created_at).toLocaleDateString()}</span></button>`;
       }).join("")
     : `<div class="profile-empty">No notifications yet.</div>`;
 
@@ -1859,7 +1983,54 @@ async function openNotifications() {
   if (unreadIds.length) {
     await efSupabase.from("notifications").update({ read: true }).in("id", unreadIds);
     if (typeof refreshBadges === "function") refreshBadges();
+    scheduleMessageBadgeRefresh(0);
   }
+}
+
+// ---- Reliable unread message badge (Realtime + polling fallback) ----
+let efMessageBadgeChannel = null;
+let efMessageBadgeTimer = null;
+let efMessageBadgeRefreshInFlight = false;
+async function refreshMessageBadge(){
+  const badge=document.getElementById("msgBadge");
+  if(!badge) return;
+  if(!efSupabase || !currentUser){badge.textContent="";badge.style.display="none";return;}
+  if(efMessageBadgeRefreshInFlight) return;
+  efMessageBadgeRefreshInFlight=true;
+  try{
+    const {data:convs,error:convError}=await efSupabase.from("conversations").select("id").or(`user_a.eq.${currentUser.id},user_b.eq.${currentUser.id}`);
+    if(convError) throw convError;
+    const ids=(convs||[]).map(c=>c.id).filter(Boolean);
+    let count=0;
+    if(ids.length){
+      const {count:unreadCount,error}=await efSupabase.from("messages").select("id",{count:"exact",head:true}).in("conversation_id",ids).neq("sender_id",currentUser.id).eq("seen",false);
+      if(error) throw error;
+      count=Number(unreadCount||0);
+    }
+    badge.textContent=count>99?"99+":String(count);
+    badge.style.display=count>0?"flex":"none";
+    const btn=document.getElementById("msgBtn");
+    if(btn) btn.setAttribute("aria-label",count?`Messages, ${count} unread` : "Messages");
+  }catch(err){console.warn("Message badge refresh failed:",err?.message||err);}
+  finally{efMessageBadgeRefreshInFlight=false;}
+}
+function scheduleMessageBadgeRefresh(delay=180){clearTimeout(efMessageBadgeTimer);efMessageBadgeTimer=setTimeout(refreshMessageBadge,delay);}
+function startMessageBadgeUpdates(){
+  if(!currentUser || !efSupabase) return;
+  if(efMessageBadgeChannel){try{efSupabase.removeChannel(efMessageBadgeChannel);}catch(_){} efMessageBadgeChannel=null;}
+  scheduleMessageBadgeRefresh(0);
+  try{
+    efMessageBadgeChannel=efSupabase.channel("ef-message-badge-"+currentUser.id)
+      .on("postgres_changes",{event:"*",schema:"public",table:"messages"},()=>scheduleMessageBadgeRefresh())
+      .subscribe();
+  }catch(err){console.warn("Message badge realtime unavailable; polling fallback remains active.",err);}
+  if(!window.__efMessageBadgePoll) window.__efMessageBadgePoll=setInterval(()=>{if(currentUser)refreshMessageBadge();},30000);
+}
+function stopMessageBadgeUpdates(){
+  if(efMessageBadgeChannel && efSupabase){try{efSupabase.removeChannel(efMessageBadgeChannel);}catch(_){} }
+  efMessageBadgeChannel=null;
+  clearTimeout(efMessageBadgeTimer);
+  const badge=document.getElementById("msgBadge");if(badge){badge.textContent="";badge.style.display="none";}
 }
 
 // ---- Direct Messaging / Chat ----
@@ -1921,6 +2092,7 @@ async function loadMessages(convId, otherId) {
   if (unseenIds.length) {
     await efSupabase.from("messages").update({ seen: true }).in("id", unseenIds);
     if (typeof refreshBadges === "function") refreshBadges();
+    scheduleMessageBadgeRefresh(0);
   }
 }
 
@@ -1971,6 +2143,7 @@ async function sendMessage() {
   }
   const otherId = document.getElementById("chatOtherId").value;
   await loadMessages(currentConversationId, otherId);
+  scheduleMessageBadgeRefresh(0);
 }
 
 function closeChat() {
