@@ -48,17 +48,8 @@ async function loadPeopleFromDatabase(query = "") {
   return true;
 }
 
-function showCommunitySkeletons(){
-  const skeleton=(kind="card")=>`<div class="skeleton-card ${kind}" aria-hidden="true"><span class="skeleton-line wide"></span><span class="skeleton-line"></span><span class="skeleton-line short"></span><span class="skeleton-block"></span></div>`;
-  ["homePosts","homeIdeas","homePeople","exploreGrid","boardGrid","launchGrid","peopleGrid"].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el && !el.dataset.hasLoaded) el.innerHTML=Array.from({length:id.startsWith("home")?3:4},()=>skeleton()).join("");
-  });
-}
-
 async function loadCommunityData() {
   if (!requireSupabase()) return;
-  showCommunitySkeletons();
 
   const peoplePromise = loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value || "");
 
@@ -157,7 +148,6 @@ async function loadCommunityData() {
   attachLikes(dbPosts, "post");
 
   renderAll();
-  ["homePosts","homeIdeas","homePeople","exploreGrid","boardGrid","launchGrid","peopleGrid"].forEach(id=>{const el=document.getElementById(id);if(el)el.dataset.hasLoaded="true";});
 }
 
 function findPostOwner(type, id) {
@@ -1051,7 +1041,6 @@ async function handleAuthState(user) {
   if (typeof efBadgesSync === "function") efBadgesSync(user);
 
   if (!user) {
-    stopMessageBadgeUpdates();
     renderProfile({
       name: "Your Founder Profile",
       tagline: "",
@@ -1070,7 +1059,6 @@ async function handleAuthState(user) {
     return;
   }
 
-  startMessageBadgeUpdates();
   const hasProfile = await loadCurrentProfile();
   const pending = localStorage.getItem("elitefounders_pending_profile");
 
@@ -1732,26 +1720,12 @@ async function toggleLike(type, id) {
 
 // ---- Comments ----
 
-function findCommentsWrap(trigger, type, id) {
-  // The same content can appear on Home and Explore, so IDs may repeat.
-  // Resolve the comments panel inside the card that was actually clicked.
-  const card = trigger?.closest?.(".card");
-  if (card) {
-    const local = card.querySelector(".comments-section");
-    if (local) return local;
-  }
-  return document.getElementById(`comments-${type}-${id}`);
-}
-
 async function toggleComments(type, id, btn) {
-  const wrap = findCommentsWrap(btn, type, id);
-  if (!wrap) {
-    toast("Comments panel could not be found. Please refresh and try again.");
-    return;
-  }
-  const isHidden = getComputedStyle(wrap).display === "none";
-  if (isHidden) {
-    wrap.style.display = "grid";
+  const wrap = document.getElementById(`comments-${type}-${id}`);
+  if (!wrap) return;
+
+  if (wrap.style.display === "none") {
+    wrap.style.display = "";
     await loadComments(type, id, wrap);
   } else {
     wrap.style.display = "none";
@@ -1760,7 +1734,7 @@ async function toggleComments(type, id, btn) {
 
 async function loadComments(type, id, wrap) {
   if (!requireSupabase()) return;
-  wrap.innerHTML = `<div class="comment-skeleton" aria-label="Loading comments"><span></span><span></span><span></span></div>`;
+  wrap.innerHTML = `<div class="profile-empty">Loading comments…</div>`;
 
   const { data, error } = await efSupabase.from("comments")
     .select("*, profiles(name)")
@@ -1775,8 +1749,7 @@ async function loadComments(type, id, wrap) {
 
   const list = (data || []).map(c => {
     const isOwn = currentUser && c.profile_id === currentUser.id;
-    const commentName=c.profiles?.name || "Community member";
-    return `<div class="comment-item"><strong>${escapeHtml(commentName)}</strong><p>${escapeHtml(c.text || "")}</p><div class="comment-actions"><button class="text-link" data-action="reply-comment" data-reply-name="${escapeHtml(commentName)}" data-post-type="${escapeHtml(type)}" data-post-id="${escapeHtml(id)}" style="font-size:11px">Reply</button>${isOwn ? `<button class="text-link" data-action="delete-comment" data-comment-id="${escapeHtml(c.id)}" data-post-type="${escapeHtml(type)}" data-post-id="${escapeHtml(id)}" style="color:#b3413c;font-size:11px">Delete</button>` : ""}</div></div>`;
+    return `<div class="comment-item"><strong>${escapeHtml(c.profiles?.name || "Community member")}</strong><p>${escapeHtml(c.text || "")}</p>${isOwn ? `<button class="text-link" data-action="delete-comment" data-comment-id="${escapeHtml(c.id)}" data-post-type="${type}" data-post-id="${id}" style="color:#b3413c;font-size:10px">Delete</button>` : ""}</div>`;
   }).join("") || `<div class="profile-empty">No comments yet.</div>`;
 
   const inputRow = currentUser
@@ -1875,11 +1848,10 @@ async function openNotifications() {
   list.innerHTML = rows.length
     ? rows.map(r => {
         const name = namesById[r.actor_id] || "Someone";
-        const verb = r.type === "like" ? "liked" : r.type === "reply" ? "replied to your comment on" : "commented on";
-        const postLabel = r.post_type ? ` your ${escapeHtml(r.post_type)}` : "your post";
-        const preview = r.preview ? `: “${escapeHtml(r.preview)}”` : "";
-        const canOpen = r.post_type && r.post_id;
-        return `<button type="button" class="notification-item ${r.read ? "" : "unread"}" ${canOpen ? `data-action="open-notification-target" data-target-type="${escapeHtml(r.post_type)}" data-target-id="${escapeHtml(r.post_id)}"` : ""}><span><strong>${escapeHtml(name)}</strong> ${verb}${postLabel}${preview}</span><span class="notif-time">${new Date(r.created_at).toLocaleDateString()}</span></button>`;
+        const verb = r.type === "like" ? "liked" : "commented on";
+        const postLabel = r.post_type ? ` your ${escapeHtml(r.post_type)}` : "";
+        const preview = r.preview ? `: "${escapeHtml(r.preview)}"` : "";
+        return `<div class="notification-item ${r.read ? "" : "unread"}"><strong>${escapeHtml(name)}</strong> ${verb}${postLabel}${preview}<div class="notif-time">${new Date(r.created_at).toLocaleDateString()}</div></div>`;
       }).join("")
     : `<div class="profile-empty">No notifications yet.</div>`;
 
@@ -1887,54 +1859,7 @@ async function openNotifications() {
   if (unreadIds.length) {
     await efSupabase.from("notifications").update({ read: true }).in("id", unreadIds);
     if (typeof refreshBadges === "function") refreshBadges();
-    scheduleMessageBadgeRefresh(0);
   }
-}
-
-// ---- Reliable unread message badge (Realtime + polling fallback) ----
-let efMessageBadgeChannel = null;
-let efMessageBadgeTimer = null;
-let efMessageBadgeRefreshInFlight = false;
-async function refreshMessageBadge(){
-  const badge=document.getElementById("msgBadge");
-  if(!badge) return;
-  if(!efSupabase || !currentUser){badge.textContent="";badge.style.display="none";return;}
-  if(efMessageBadgeRefreshInFlight) return;
-  efMessageBadgeRefreshInFlight=true;
-  try{
-    const {data:convs,error:convError}=await efSupabase.from("conversations").select("id").or(`user_a.eq.${currentUser.id},user_b.eq.${currentUser.id}`);
-    if(convError) throw convError;
-    const ids=(convs||[]).map(c=>c.id).filter(Boolean);
-    let count=0;
-    if(ids.length){
-      const {count:unreadCount,error}=await efSupabase.from("messages").select("id",{count:"exact",head:true}).in("conversation_id",ids).neq("sender_id",currentUser.id).eq("seen",false);
-      if(error) throw error;
-      count=Number(unreadCount||0);
-    }
-    badge.textContent=count>99?"99+":String(count);
-    badge.style.display=count>0?"flex":"none";
-    const btn=document.getElementById("msgBtn");
-    if(btn) btn.setAttribute("aria-label",count?`Messages, ${count} unread` : "Messages");
-  }catch(err){console.warn("Message badge refresh failed:",err?.message||err);}
-  finally{efMessageBadgeRefreshInFlight=false;}
-}
-function scheduleMessageBadgeRefresh(delay=180){clearTimeout(efMessageBadgeTimer);efMessageBadgeTimer=setTimeout(refreshMessageBadge,delay);}
-function startMessageBadgeUpdates(){
-  if(!currentUser || !efSupabase) return;
-  if(efMessageBadgeChannel){try{efSupabase.removeChannel(efMessageBadgeChannel);}catch(_){} efMessageBadgeChannel=null;}
-  scheduleMessageBadgeRefresh(0);
-  try{
-    efMessageBadgeChannel=efSupabase.channel("ef-message-badge-"+currentUser.id)
-      .on("postgres_changes",{event:"*",schema:"public",table:"messages"},()=>scheduleMessageBadgeRefresh())
-      .subscribe();
-  }catch(err){console.warn("Message badge realtime unavailable; polling fallback remains active.",err);}
-  if(!window.__efMessageBadgePoll) window.__efMessageBadgePoll=setInterval(()=>{if(currentUser)refreshMessageBadge();},30000);
-}
-function stopMessageBadgeUpdates(){
-  if(efMessageBadgeChannel && efSupabase){try{efSupabase.removeChannel(efMessageBadgeChannel);}catch(_){} }
-  efMessageBadgeChannel=null;
-  clearTimeout(efMessageBadgeTimer);
-  const badge=document.getElementById("msgBadge");if(badge){badge.textContent="";badge.style.display="none";}
 }
 
 // ---- Direct Messaging / Chat ----
@@ -1996,7 +1921,6 @@ async function loadMessages(convId, otherId) {
   if (unseenIds.length) {
     await efSupabase.from("messages").update({ seen: true }).in("id", unseenIds);
     if (typeof refreshBadges === "function") refreshBadges();
-    scheduleMessageBadgeRefresh(0);
   }
 }
 
@@ -2047,7 +1971,6 @@ async function sendMessage() {
   }
   const otherId = document.getElementById("chatOtherId").value;
   await loadMessages(currentConversationId, otherId);
-  scheduleMessageBadgeRefresh(0);
 }
 
 function closeChat() {
