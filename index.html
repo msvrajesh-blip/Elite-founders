@@ -340,10 +340,10 @@
 
 <div class="modal" id="postModal"><div class="modal-box"><div class="modal-head"><div><b>Create a post</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Share a photo with the community.</div></div><button class="close" data-action="close-post">×</button></div><div class="form-grid"><div class="field full"><label>Photo</label><div class="photo-picker"><div class="photo-preview" id="postPhotoPreview" style="border-radius:10px;width:70px;height:70px">Image</div><div><div style="font-size:12px;font-weight:650">Choose a photo to share</div><div class="photo-actions"><label class="btn small" for="postImageInput">Choose photo</label><input id="postImageInput" type="file" accept="image/*" style="display:none"></div></div></div></div><div class="field full"><label>Caption <span style="color:#9aa2ac">(optional)</span></label><textarea id="postCaption" placeholder="Write a caption..."></textarea></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-post">Post</button></div></div>
 
-<div class="modal" id="notificationsModal"><div class="modal-box"><div class="modal-head"><div><b>Notifications</b></div><button class="close" data-action="close-notifications">×</button></div><div id="notificationsList" style="display:grid;gap:10px"></div></div></div>
+<div class="modal" id="notificationsModal" aria-label="Notifications"><div class="modal-box ef-notifications-box"><div class="modal-head"><div><b>Notifications</b><div class="ef-modal-subtitle">Updates from your founder community</div></div><button class="close" data-action="close-notifications" aria-label="Close notifications">×</button></div><div id="notificationsList" class="ef-notifications-list" aria-live="polite"></div></div></div>
 
-<div class="modal" id="chatModal"><div class="modal-box" style="display:flex;flex-direction:column;height:min(640px,80vh);padding:0">
-  <div class="modal-head" style="padding:18px 20px;border-bottom:1px solid var(--line);margin-bottom:0">
+<div class="modal ef-chat-modal" id="chatModal" aria-label="Direct messages"><div class="modal-box ef-chat-box">
+  <div class="modal-head ef-chat-head">
     <div style="display:flex;align-items:center;gap:10px">
       <div class="post-avatar" id="chatPhotoDisplay" style="width:34px;height:34px"></div>
       <div><b id="chatPersonName" style="font-size:15px">Chat</b>
@@ -355,14 +355,14 @@
     <button class="close" data-action="close-chat">×</button>
     <input type="hidden" id="chatOtherId">
   </div>
-  <div id="chatMessages" style="flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:8px"></div>
-  <div style="display:flex;gap:8px;padding:14px 16px;border-top:1px solid var(--line)">
-    <input id="chatInput" placeholder="Type a message..." style="flex:1;border:1px solid var(--line);border-radius:20px;padding:10px 14px;outline:none">
+  <div id="chatMessages" aria-live="polite"></div>
+  <div class="ef-chat-composer">
+    <input id="chatInput" aria-label="Message" autocomplete="off" placeholder="Write a message…">
     <button class="btn primary small" data-action="send-message" id="sendMessageBtn"><span class="plane-wrap"><svg class="plane-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></span><span class="send-label">Send</span></button>
   </div>
 </div></div>
 
-<div class="modal" id="inboxModal"><div class="modal-box"><div class="modal-head"><div><b>Messages</b></div><button class="close" data-action="close-inbox">×</button></div><div id="inboxList" style="display:grid;gap:8px"></div></div></div>
+<div class="modal" id="inboxModal" aria-label="Messages"><div class="modal-box ef-inbox-box"><div class="modal-head"><div><b>Messages</b><div class="ef-modal-subtitle">Your conversations with builders</div></div><button class="close" data-action="close-inbox" aria-label="Close messages">×</button></div><div id="inboxList" class="ef-inbox-list" aria-live="polite"></div></div></div>
 
 
 <nav class="ef-liquid-tabbar" id="efLiquidTabbar" aria-label="Main navigation">
