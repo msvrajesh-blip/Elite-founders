@@ -303,28 +303,12 @@ document.addEventListener("keydown",e=>{
    KEYPRESS HANDLERS
    ========================================================= */
 
-document.addEventListener("keydown",e=>{
-  if(e.target && e.target.id==="chatInput" && e.key==="Enter" && !e.shiftKey){
+document.addEventListener("keypress",e=>{
+  if(e.target && e.target.id==="chatInput" && e.key==="Enter"){
     e.preventDefault();
     sendMessage();
   }
 });
-
-// Keep the composer comfortable on phones and prevent the mobile keyboard from hiding it.
-document.addEventListener("input", e=>{
-  if(e.target && e.target.id==="chatInput"){
-    e.target.style.height="auto";
-    e.target.style.height=Math.min(e.target.scrollHeight,120)+"px";
-  }
-});
-function syncChatViewportHeight(){
-  const modal=document.getElementById("chatModal");
-  if(modal?.classList.contains("show") && window.visualViewport){
-    modal.style.setProperty("--ef-visual-height",window.visualViewport.height+"px");
-  }
-}
-window.addEventListener("resize",syncChatViewportHeight);
-if(window.visualViewport) window.visualViewport.addEventListener("resize",syncChatViewportHeight);
 
 /* =========================================================
    INPUT HANDLERS
@@ -531,3 +515,26 @@ safeSetupFilters();
 
 // Safety net: never leave users stuck on the loading screen on a slow connection
 setTimeout(()=>{ if(window.__EFStatus){ window.__EFStatus.ready(); } },8000);
+
+/* Keep the direct-message composer inside the visible Android/iOS keyboard viewport. */
+(function setupChatVisualViewport(){
+  const applyChatViewport = () => {
+    const modal = document.getElementById('chatModal');
+    if (!modal || !window.visualViewport) return;
+    const height = Math.max(260, Math.round(window.visualViewport.height));
+    modal.style.setProperty('--ef-available-height', height + 'px');
+    if (modal.classList.contains('show') && document.activeElement?.id === 'chatInput') {
+      requestAnimationFrame(() => {
+        const messages = document.getElementById('chatMessages');
+        if (messages) messages.scrollTop = messages.scrollHeight;
+      });
+    }
+  };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', applyChatViewport, { passive: true });
+    window.visualViewport.addEventListener('scroll', applyChatViewport, { passive: true });
+  }
+  window.addEventListener('resize', applyChatViewport, { passive: true });
+  document.addEventListener('focusin', e => { if (e.target?.id === 'chatInput') setTimeout(applyChatViewport, 80); });
+  applyChatViewport();
+})();
