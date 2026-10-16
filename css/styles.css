@@ -549,3 +549,89 @@ body{padding-bottom:env(safe-area-inset-bottom,0)}
   .ef-clamp.ef-expanded,.ef-tab-loading .ef-tab-icon,.ef-scroll-loader span{animation:none}
   .ef-scroll-loader span{transition:none}
 }
+
+
+
+/* =========================================================
+   ELITEFOUNDERS PROFILE LAYOUT FIX
+   Keeps the existing profile design; only changes positioning.
+   Avatar/logo stays above profile details. Edit actions align
+   with the name at the upper-right of the details section.
+   ========================================================= */
+.profile-top-pro{
+  position:relative;
+  display:block;
+  min-width:0;
+  padding-right:0 !important;
+}
+.profile-photo-pro{
+  display:flex;
+  width:90px;
+  height:90px;
+  margin-top:-46px;
+  position:relative;
+  z-index:1;
+}
+.profile-id{
+  display:block;
+  width:100%;
+  min-width:0;
+  margin-top:12px;
+  padding-right:0;
+}
+.profile-id h2{
+  max-width:100%;
+  padding-right:88px;
+  overflow-wrap:anywhere;
+}
+.profile-handle,
+.profile-tagline,
+.profile-bio-line,
+.profile-meta-row{
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.profile-actions{
+  position:absolute !important;
+  top:56px;
+  right:0;
+  margin:0 !important;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  justify-content:flex-start;
+  gap:7px;
+  z-index:2;
+}
+.profile-actions-col{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:7px;
+}
+.profile-actions .btn,
+.profile-actions .icon-btn,
+.profile-actions .notif-btn{
+  flex:0 0 auto;
+}
+@media(max-width:560px){
+  .profile-box-pro{padding:20px 16px}
+  .profile-top-pro{padding-right:0 !important}
+  .profile-photo-pro{width:90px;height:90px;margin-top:-46px}
+  .profile-id{margin-top:12px}
+  .profile-id h2{font-size:clamp(21px,6vw,26px);padding-right:84px}
+  .profile-actions{
+    top:56px;
+    right:0;
+    margin:0 !important;
+    flex-direction:column;
+    align-items:flex-end;
+    justify-content:flex-start;
+  }
+  .profile-actions .btn{flex:0 0 auto}
+}
+@media(max-width:360px){
+  .profile-id h2{font-size:20px;padding-right:78px}
+  .profile-actions .icon-btn,
+  .profile-actions .notif-btn{width:32px;height:32px}
+}
