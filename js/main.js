@@ -139,6 +139,7 @@ document.addEventListener("click", async (event)=>{
     else if(action.startsWith("page-")) showPage(action.slice(5));
     else if(action==="openLogin") openLogin();
     else if(action==="my-profile"){
+      if(!currentUser){ toast("Please sign in to see your profile"); openLogin(); return; }
       showPage("profile");
       if(currentUser){
         if(el.classList.contains("ef-tab")){
@@ -250,6 +251,7 @@ document.addEventListener("click", async (event)=>{
       await toggleLike(el.dataset.postType, el.dataset.postId);
     }
     else if(action==="open-notifications"){
+      if(!currentUser){ toast("Please sign in to view notifications"); openLogin(); return; }
       document.getElementById("notificationsModal").classList.add("show");
       document.getElementById("notificationsList").innerHTML=`<div class="profile-empty">Loading…</div>`;
       await openNotifications();
@@ -259,6 +261,7 @@ document.addEventListener("click", async (event)=>{
     else if(action==="close-chat") closeChat();
     else if(action==="send-message") await sendMessage();
     else if(action==="open-inbox"){
+      if(!currentUser){ toast("Please sign in to view messages"); openLogin(); return; }
       document.getElementById("inboxModal").classList.add("show");
       document.getElementById("inboxList").innerHTML=`<div class="profile-empty">Loading…</div>`;
       await openInbox();
@@ -351,6 +354,7 @@ window.addEventListener("popstate", (e)=>{
     return;
   }
   const hashId = rawHash.replace("#","");
+  if(/^share~/.test(hashId)) window.__efDeepLink = hashId;
   const validIds=["home","explore","board","launches","people","promote","about","privacy","terms","cookies","profile"];
   const startId = validIds.includes(hashId) ? hashId : "home";
   history.replaceState({efPage:startId}, "", "#"+startId);
