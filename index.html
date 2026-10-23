@@ -49,6 +49,7 @@
   <div style="font-size:40px">📡</div>
   <div style="font-family:Georgia,serif;font-size:20px;font-weight:500">No internet connection</div>
   <div style="font-size:13px;color:#697381">Check your connection and we'll reconnect automatically.</div>
+  <button id="retryButton" class="btn primary" type="button">Try again</button>
 </div>
 
 <div class="drawer-backdrop" id="backdrop" data-action="closeMenu"></div>
@@ -375,8 +376,8 @@
   <button type="button" class="ef-tab ef-tab-create" data-bottom-tab="post" data-action="openPost" aria-label="Create a post">
     <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="ef-tab-label">Post</span>
   </button>
-  <button type="button" class="ef-tab" data-bottom-tab="search" data-action="page-people" aria-label="Search people">
-    <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></span><span class="ef-tab-label">Search</span>
+  <button type="button" class="ef-tab" data-bottom-tab="search" data-action="page-people" aria-label="People">
+    <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></span><span class="ef-tab-label">People</span>
   </button>
   <button type="button" class="ef-tab" data-bottom-tab="profile" data-action="my-profile" aria-label="My profile">
     <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.8-3.5 3.5-5.5 7.5-5.5s6.7 2 7.5 5.5"/></svg></span><span class="ef-tab-label">Profile</span>
@@ -392,5 +393,6 @@
 <script src="js/badges.js"></script>
 <script src="js/main.js"></script>
 <script src="js/pwa.js"></script>
+<script src="js/extras.js"></script>
 </body>
 </html>
