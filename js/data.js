@@ -58,7 +58,7 @@ function postHeader(x){
 function engagementBlock(type,id,likeCount,likedByMe){
   if(!id)return "";
   const heart = likedByMe ? "❤" : "🤍";
-  return `<div class="engagement-row"><button class="text-link like-btn" data-action="toggle-like" data-post-type="${type}" data-post-id="${escapeHtml(id)}">${heart} <span>${likeCount||0}</span></button><button class="text-link" data-action="toggle-comments" data-post-type="${type}" data-post-id="${escapeHtml(id)}">💬 Comments</button></div><div class="comments-section" id="comments-${type}-${escapeHtml(id)}" style="display:none"></div>`;
+  return `<div class="engagement-row"><button class="text-link like-btn" data-action="toggle-like" data-post-type="${type}" data-post-id="${escapeHtml(id)}">${heart} <span>${likeCount||0}</span></button><button class="text-link" data-action="toggle-comments" data-post-type="${type}" data-post-id="${escapeHtml(id)}">💬 Comments</button><button class="text-link" data-action="share-item" data-post-type="${type}" data-post-id="${escapeHtml(id)}">↗ Share</button></div><div class="comments-section" id="comments-${type}-${escapeHtml(id)}" style="display:none"></div>`;
 }
 
 function signalCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.title||"")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>${escapeHtml(x.meta||"")}</span><span>•</span><span>EliteFounders</span></div></article>`}
