@@ -5,8 +5,8 @@ let boardFilter="All";
 let dbIdeas=[],dbLaunches=[],dbPeople=[],dbProjects=[],dbStartups=[],dbTools=[],dbPosts=[];
 
 function renderAll(){
-  const visibleIdeas=dbIdeas.length?dbIdeas:ideas;
-  const visibleLaunches=dbLaunches.length?dbLaunches:launches;
+  const visibleIdeas=dbIdeas;
+  const visibleLaunches=dbLaunches;
   const signalsEl=document.getElementById("homeSignals");
   if(signalsEl) signalsEl.innerHTML=signals.map(signalCard).join("");
   const homePosts=document.getElementById("homePosts");
@@ -16,15 +16,15 @@ function renderAll(){
   const homePeople=document.getElementById("homePeople");
   if(homePeople) homePeople.innerHTML=(dbPeople.slice(0,10).map(personCard).join("")) || emptyRail("New builder profiles will appear here.");
   renderBoard();
-  document.getElementById("launchGrid").innerHTML=visibleLaunches.map(launchCard).join("");
-  document.getElementById("promoGrid").innerHTML=promos.map(promoCard).join("");
+  document.getElementById("launchGrid").innerHTML=visibleLaunches.map(launchCard).join("")||`<div class="empty" style="grid-column:1/-1">No launches yet. Be the first to launch your product.</div>`;
+  document.getElementById("promoGrid").innerHTML=`<div class="empty" style="grid-column:1/-1">No featured companies yet. Request a feature to appear here.</div>`;
   renderPeople();renderExplore();
 }
 
 function renderBoard(){
   const grid=document.getElementById("boardGrid");
   if(!grid)return;
-  const all=dbIdeas.length?dbIdeas:ideas;
+  const all=dbIdeas;
   const list=boardFilter==="All"?all:all.filter(x=>(x.category||x.type||"Idea")===boardFilter);
   grid.innerHTML=list.length?list.map(ideaCard).join(""):`<div class="empty" style="grid-column:1/-1">Nothing here yet. Be the first to post.</div>`;
 }
@@ -59,12 +59,13 @@ function renderExplore(){
 
   let filtered=all.filter(x=>JSON.stringify(x).toLowerCase().includes(q));
 
-  if(category!=="All")filtered=filtered.filter(x=>x.kind===category);
+  if(category==="following"){filtered=(typeof currentUser!=="undefined"&&currentUser&&window.efFollowing)?filtered.filter(x=>window.efFollowing.has(x.profile_id)):[];}
+  else if(category!=="All")filtered=filtered.filter(x=>x.kind===category);
 
   document.getElementById("exploreGrid").innerHTML=filtered.map(x=>{
     let html=x.kind==="post"?postCard(x):x.kind==="idea"?ideaCard(x):x.kind==="startup"?startupCard(x):x.kind==="tool"?toolCard(x):launchCard(x);
     return html.replace('<article class="card', `<article data-content-key="${escapeHtml(x.kind)}:${escapeHtml(x.id||"")}" class="card`);
-  }).join("")||`<div class="empty" style="grid-column:1/-1">No results found.</div>`;
+  }).join("")||`<div class="empty" style="grid-column:1/-1">${category==="following"?(typeof currentUser!=="undefined"&&currentUser?"Follow builders and their posts will show up here.":"Sign in and follow builders to build your own feed."):"No results found."}</div>`;
 }
 
 function setupFilters(){
@@ -72,7 +73,7 @@ function setupFilters(){
   if(!wrap)return;
   wrap.innerHTML="";
 
-  [["All","All"],["post","Posts"],["idea","Ideas"],["startup","Startups"],["tool","Tools"],["launch","Launches"]].forEach(([val,label],i)=>{
+  [["All","All"],["following","Following"],["post","Posts"],["idea","Ideas"],["startup","Startups"],["tool","Tools"],["launch","Launches"]].forEach(([val,label],i)=>{
     const b=document.createElement("button");
     b.type="button";
     b.className="filter"+(i===0?" active":"");
