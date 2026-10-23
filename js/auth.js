@@ -64,12 +64,12 @@ async function loadCommunityData() {
 
   const [peopleOk, ideasRes, launchesRes, startupsRes, toolsRes, likesRes, postsRes] = await Promise.all([
     peoplePromise,
-    efSupabase.from("ideas").select("*, profiles(name)").order("created_at", { ascending: false }),
-    efSupabase.from("launches").select("*").order("created_at", { ascending: false }),
-    efSupabase.from("startup_news").select("*, profiles(name)").order("created_at", { ascending: false }),
-    efSupabase.from("tools").select("*, profiles(name)").order("created_at", { ascending: false }),
+    efSupabase.from("ideas").select("*, profiles(name)").order("created_at", { ascending: false }).limit(window.EF_LIMIT || 40),
+    efSupabase.from("launches").select("*").order("created_at", { ascending: false }).limit(window.EF_LIMIT || 40),
+    efSupabase.from("startup_news").select("*, profiles(name)").order("created_at", { ascending: false }).limit(window.EF_LIMIT || 40),
+    efSupabase.from("tools").select("*, profiles(name)").order("created_at", { ascending: false }).limit(window.EF_LIMIT || 40),
     efSupabase.from("likes").select("post_type,post_id,profile_id"),
-    efSupabase.from("posts").select("*, profiles(name,avatar_url)").order("created_at", { ascending: false })
+    efSupabase.from("posts").select("*, profiles(name,avatar_url)").order("created_at", { ascending: false }).limit(window.EF_LIMIT || 40)
   ]);
 
   if (ideasRes.error) console.warn("ideas", ideasRes.error.message);
@@ -95,7 +95,7 @@ async function loadCommunityData() {
     id: l.id,
     title: l.title || "Untitled launch",
     text: l.discription || "",
-    person: "Community member",
+    person: (dbPeople.find(p => p.id === l.profile_id) || {}).name || "Community member",
     category: l.category || "Launch",
     url: l.url || "",
     image_url: l.image_url || null,
