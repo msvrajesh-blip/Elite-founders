@@ -60,7 +60,7 @@
     el.style.display="";
     const lf=toks(mine.looking_for), of=toks(mine.offer), body=$("efMatchSectionBody");
     if(!lf.size&&!of.size){body.innerHTML=`<div class="rail-empty">Add what you offer and what you're looking for to get matches. <button class="text-link" data-action="editProfile">Update profile →</button></div>`;return}
-    const list=dbPeople.filter(p=>p.id!==currentUser.id).map(p=>({p,s:overlap(lf,toks(p.offer))*2+overlap(of,toks(p.looking_for))})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,10);
+    const list=dbPeople.filter(p=>p.id!==currentUser.id).map(p=>{const sc=overlap(lf,toks(p.offer))*2+overlap(of,toks(p.looking_for));return {p,s:sc>0?sc+((window.efVerified&&window.efVerified.has(p.id))?0.5:0):0}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,10);
     body.innerHTML=list.map(x=>personCard(x.p)).join("")||`<div class="rail-empty">No matches yet. More builders join every day.</div>`;
   }
 
