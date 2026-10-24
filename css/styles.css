@@ -630,3 +630,6 @@ body{padding-bottom:env(safe-area-inset-bottom,0)}
 #efMatchSection .rail-empty,#efBoardSection .rail-empty{min-width:260px}
 #efBoardSectionBody>.card{min-width:min(320px,86vw)}
 #efLoadMore:disabled{opacity:.6}
+.ef-vb{width:14px;height:14px;font-size:9px;margin-left:4px;vertical-align:middle;flex:none}
+#efVerify{margin-top:14px}
+#efVerOnly{margin-left:8px;white-space:nowrap}
