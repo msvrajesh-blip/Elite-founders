@@ -14,9 +14,19 @@ function requireSupabase() {
   return false;
 }
 
+let efPeopleCacheLoaded = false;
+let efPeopleCacheLoading = null;
+
 async function loadPeopleFromDatabase(query = "") {
   if (!requireSupabase()) return false;
-  const q = String(query || "").trim().toLowerCase();
+  /* Avoid refetching and replacing the whole People grid on every keystroke.
+     The search is performed locally by renderPeople() against the cached profiles. */
+  if (efPeopleCacheLoaded) {
+    if (!window.__efCommunityLoading) renderPeople(false);
+    return true;
+  }
+  if (efPeopleCacheLoading) return efPeopleCacheLoading;
+  efPeopleCacheLoading = (async () => {
   const { data, error } = await efSupabase.from("profiles").select("*");
 
   if (error) {
@@ -39,19 +49,23 @@ async function loadPeopleFromDatabase(query = "") {
     skills: p.looking_for || "Community"
   }));
 
-  dbPeople = q ? rows.filter(x => `${x.name} ${x.offer} ${x.looking_for}`.toLowerCase().includes(q)) : rows;
+  dbPeople = rows;
   dbPeople.sort((a, b) => {
     const aa = a.created_at ? Date.parse(a.created_at) : 0;
     const bb = b.created_at ? Date.parse(b.created_at) : 0;
     return bb - aa;
   });
-  renderPeople(false);
+  efPeopleCacheLoaded = true;
+  if (!window.__efCommunityLoading) renderPeople(false);
   return true;
+  })();
+  try { return await efPeopleCacheLoading; }
+  finally { efPeopleCacheLoading = null; }
 }
 
 function showCommunitySkeletons(){
   const skeleton=(kind="card")=>`<div class="skeleton-card ${kind}" aria-hidden="true"><span class="skeleton-line wide"></span><span class="skeleton-line"></span><span class="skeleton-line short"></span><span class="skeleton-block"></span></div>`;
-  ["homePosts","homeIdeas","homePeople","exploreGrid","boardGrid","launchGrid","peopleGrid"].forEach(id=>{
+  ["homePosts","homeIdeas","homePeople","homeLaunches","exploreGrid","boardGrid","launchGrid","peopleGrid"].forEach(id=>{
     const el=document.getElementById(id);
     if(el && !el.dataset.hasLoaded) el.innerHTML=Array.from({length:id.startsWith("home")?3:4},()=>skeleton()).join("");
   });
@@ -59,6 +73,7 @@ function showCommunitySkeletons(){
 
 async function loadCommunityData() {
   if (!requireSupabase()) return;
+  window.__efCommunityLoading = true;
   showCommunitySkeletons();
 
   const peoplePromise = loadPeopleFromDatabase(document.getElementById("peopleSearch")?.value || "");
@@ -158,7 +173,8 @@ async function loadCommunityData() {
   attachLikes(dbPosts, "post");
 
   renderAll();
-  ["homePosts","homeIdeas","homePeople","exploreGrid","boardGrid","launchGrid","peopleGrid"].forEach(id=>{const el=document.getElementById(id);if(el)el.dataset.hasLoaded="true";});
+  window.__efCommunityLoading = false;
+  ["homePosts","homeIdeas","homePeople","homeLaunches","exploreGrid","boardGrid","launchGrid","peopleGrid"].forEach(id=>{const el=document.getElementById(id);if(el)el.dataset.hasLoaded="true";});
 }
 
 function findPostOwner(type, id) {
@@ -2192,8 +2208,8 @@ async function sendMessage() {
     if (error) { toast("Message could not be sent. Your text is still here; please try again."); return; }
     // Only clear the composer if the user hasn't typed a newer message while this request was in flight.
     if (input.value.trim() === messageText) input.value = "";
-    const otherId = document.getElementById("chatOtherId").value;
-    await loadMessages(currentConversationId, otherId);
+    /* The active realtime subscription renders this INSERT once. Avoid a second
+       full message-list render here, which caused the chat to visibly flicker. */
     scheduleMessageBadgeRefresh(0);
   } catch (err) {
     console.warn("Message send failed:", err);
