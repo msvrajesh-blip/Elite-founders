@@ -19,14 +19,13 @@
     sheet.style.transform=""; sheet.setAttribute("aria-hidden","true");
     if(lastFocus&&lastFocus.focus) try{lastFocus.focus({preventScroll:true})}catch(_){}
   }
+  window.efOpenCreateSheet=function(){
+    if(typeof currentUser==="undefined"||!currentUser){ toast("Please sign in to post"); openLogin(); return; }
+    open();
+  };
   window.efCloseCreateSheet=close;
 
   document.addEventListener("click",e=>{
-    const trigger=e.target.closest('[data-action="open-create-sheet"]');
-    if(trigger){
-      if(typeof currentUser==="undefined"||!currentUser){ toast("Please sign in to post"); openLogin(); return; }
-      open(); return;
-    }
     if(e.target.closest('[data-sheet="close"]')){ close(); return; }
     const opt=e.target.closest("#efCreateSheet .ef-sheet-opt");
     if(opt){
