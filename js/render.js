@@ -11,6 +11,8 @@ function renderAll(){
   if(signalsEl) signalsEl.innerHTML=signals.map(signalCard).join("");
   const homePosts=document.getElementById("homePosts");
   if(homePosts) homePosts.innerHTML=(dbPosts.slice(0,10).map(postCard).join("")) || emptyRail("Posts will appear here when the community shares them.");
+  const homeLaunches=document.getElementById("homeLaunches");
+  if(homeLaunches) homeLaunches.innerHTML=(visibleLaunches.slice(0,10).map(launchCard).join("")) || emptyRail("New launches will appear here as members share their products.");
   const homeIdeas=document.getElementById("homeIdeas");
   if(homeIdeas) homeIdeas.innerHTML=(visibleIdeas.slice(0,10).map(ideaCard).join("")) || emptyRail("Be the first to share an idea.");
   const homePeople=document.getElementById("homePeople");
