@@ -80,7 +80,7 @@
 <main>
 <section class="page active" id="home">
  <div class="hero">
-  <div><div class="kicker">The founder community</div><h1>Ideas become<br><em>something bigger.</em></h1><p>The EliteFounders is a place to discover technology, explore new ideas, find builders and see what people are creating.</p><div class="hero-actions"><button class="btn primary" data-action="page-explore">Explore</button><button class="btn" data-action="page-board">View Build Board</button></div></div>
+  <div><div class="kicker">The founder community</div><h1>Ideas become<br><em>something bigger.</em></h1><p>The EliteFounders is a place to discover technology, explore new ideas, find builders and see what people are creating.</p><div class="hero-actions"><button class="btn primary" data-action="page-explore">Explore</button><button class="btn" data-action="page-board">View Build Board</button><button class="btn" data-action="page-launches">View launches</button></div></div>
   <div class="hero-note"><strong>Discover what builders are working on.</strong><p>Curated technology updates, early projects, startup ideas and people worth knowing — in one focused place.</p></div>
  </div>
  <div class="section"><div class="section-head"><div><div class="section-title">From the community</div><div class="section-sub">A few things worth your attention.</div></div><button class="text-link" data-action="page-explore">See everything →</button></div><div class="grid" id="homeSignals"></div></div>
@@ -104,7 +104,7 @@
 
 <section class="page" id="people"><div class="page-head"><div class="kicker">Network</div><h1>People</h1><p>Meet founders, developers, designers and curious builders.</p></div><div class="toolbar"><div class="search"><input id="peopleSearch" placeholder="Search people..." data-input-action="people-search"></div></div><div class="grid" id="peopleGrid"></div></section>
 
-<section class="page" id="promote"><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" data-action="openPromo">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
+<section class="page" id="promote"><div class="ef-under-construction" role="status"><span class="ef-construction-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 12h6M9 16h6"/></svg></span><span><strong>Under construction</strong><small>Company promotion and featured listings are still being improved. Some options may be limited while this area is in development.</small></span></div><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" data-action="openPromo">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
 
 <section class="page" id="about">
  <div class="page-head">
@@ -389,12 +389,12 @@
   <div class="ef-sheet-grabber" aria-hidden="true"></div>
   <div class="ef-sheet-head"><b id="efSheetTitle">Create</b><span>What do you want to share?</span></div>
   <div class="ef-sheet-grid">
-    <button type="button" class="ef-sheet-opt" data-action="openPost"><span class="ef-sheet-ico">📷</span><span class="ef-sheet-label">Post</span></button>
-    <button type="button" class="ef-sheet-opt" data-action="openLaunch"><span class="ef-sheet-ico">🚀</span><span class="ef-sheet-label">Launch</span></button>
-    <button type="button" class="ef-sheet-opt" data-action="openStartup" data-prefill="AI news: "><span class="ef-sheet-ico">🤖</span><span class="ef-sheet-label">AI news</span></button>
-    <button type="button" class="ef-sheet-opt" data-action="openStartup"><span class="ef-sheet-ico">📰</span><span class="ef-sheet-label">Startup news</span></button>
-    <button type="button" class="ef-sheet-opt" data-action="openIdea"><span class="ef-sheet-ico">💡</span><span class="ef-sheet-label">Idea</span></button>
-    <button type="button" class="ef-sheet-opt" data-action="openTool"><span class="ef-sheet-ico">🧰</span><span class="ef-sheet-label">Tool</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openPost"><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="15" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="m8 6 1.3-2h5.4L16 6"/></svg></span><span class="ef-sheet-label">Post</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openLaunch"><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15c3.8-1.7 6.3-5.6 6.8-11-5.4.5-9.3 3-11 6.8L5 14l5 1z"/><path d="m8 16-3 3M5 12l-2 1 1 4 4 1 1-2M12 19l1-2 4-1 1 4-2 1"/></svg></span><span class="ef-sheet-label">Launch</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openStartup" data-prefill="AI news: "><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8 12h.01M16 12h.01M9 16h6M2 12h2M20 12h2"/></svg></span><span class="ef-sheet-label">AI news</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openStartup"><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4v4H7zM14 8h3M14 11h3M7 16h10"/></svg></span><span class="ef-sheet-label">Startup news</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openIdea"><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.8.6-1.2 1.4-1.3 2.5H9.8c-.1-1.1-.5-1.9-1.3-2.5z"/></svg></span><span class="ef-sheet-label">Idea</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openTool"><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18M10 13v2h4v-2"/></svg></span><span class="ef-sheet-label">Tool</span></button>
   </div>
   <button type="button" class="ef-sheet-cancel" data-sheet="close">Cancel</button>
 </div>
