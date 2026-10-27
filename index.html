@@ -218,9 +218,9 @@
    <p>EliteFounders is a space for genuine founders, builders, and students. You agree not to: harass, impersonate, or abuse other members (including in private messages); post spam, scams, or unrelated advertising; misrepresent your identity or achievements; or attempt to manipulate engagement (likes, comments, follows) in bad faith. We may remove content, restrict messaging, or suspend accounts that violate these guidelines, at our discretion.</p>
  </div>
  <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Verified badge</div>
-   <h3>How verification works</h3>
-   <p>The blue verified badge is awarded automatically based on platform activity thresholds, or manually at our discretion. It indicates account activity levels, not an endorsement of any individual, business, or claim made on the platform.</p>
+   <div class="card-label">Blue tick &amp; Trust tag</div>
+   <h3>How the blue tick and Trust tag work</h3>
+   <p>The blue tick is earned by completing the daily task (sharing one update on the platform). It lasts 24 hours from your latest update and is removed after that until you complete the task again. It can also be given manually at our discretion. The Trust tag is shown under a member's username when they have launched a product and several other members have liked it. Neither is an endorsement of any individual, business, or claim made on the platform.</p>
  </div>
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">No warranty</div>
@@ -373,7 +373,7 @@
   <button type="button" class="ef-tab" data-bottom-tab="explore" data-action="page-explore" aria-label="Explore">
     <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2.2 5.2-5.2 2.2 2.2-5.2z"/></svg></span><span class="ef-tab-label">Explore</span>
   </button>
-  <button type="button" class="ef-tab ef-tab-create" data-bottom-tab="post" data-action="openPost" aria-label="Create a post">
+  <button type="button" class="ef-tab ef-tab-create" data-bottom-tab="post" data-action="open-create-sheet" aria-label="Create" aria-haspopup="dialog">
     <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="ef-tab-label">Post</span>
   </button>
   <button type="button" class="ef-tab" data-bottom-tab="search" data-action="page-people" aria-label="People">
@@ -383,6 +383,21 @@
     <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.8-3.5 3.5-5.5 7.5-5.5s6.7 2 7.5 5.5"/></svg></span><span class="ef-tab-label">Profile</span>
   </button>
 </nav>
+
+<div class="ef-sheet-backdrop" id="efSheetBackdrop" data-sheet="close"></div>
+<div class="ef-create-sheet" id="efCreateSheet" role="dialog" aria-modal="true" aria-labelledby="efSheetTitle" aria-hidden="true">
+  <div class="ef-sheet-grabber" aria-hidden="true"></div>
+  <div class="ef-sheet-head"><b id="efSheetTitle">Create</b><span>What do you want to share?</span></div>
+  <div class="ef-sheet-grid">
+    <button type="button" class="ef-sheet-opt" data-action="openPost"><span class="ef-sheet-ico">📷</span><span class="ef-sheet-label">Post</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openLaunch"><span class="ef-sheet-ico">🚀</span><span class="ef-sheet-label">Launch</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openStartup" data-prefill="AI news: "><span class="ef-sheet-ico">🤖</span><span class="ef-sheet-label">AI news</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openStartup"><span class="ef-sheet-ico">📰</span><span class="ef-sheet-label">Startup news</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openIdea"><span class="ef-sheet-ico">💡</span><span class="ef-sheet-label">Idea</span></button>
+    <button type="button" class="ef-sheet-opt" data-action="openTool"><span class="ef-sheet-ico">🧰</span><span class="ef-sheet-label">Tool</span></button>
+  </div>
+  <button type="button" class="ef-sheet-cancel" data-sheet="close">Cancel</button>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -396,5 +411,6 @@
 <script src="js/extras.js"></script>
 <script src="js/challenge.js"></script>
 <script src="js/verified.js"></script>
+<script src="js/create-sheet.js"></script>
 </body>
 </html>
