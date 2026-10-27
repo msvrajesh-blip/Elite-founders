@@ -134,7 +134,10 @@ document.addEventListener("click", async (event)=>{
   const action=el.dataset.action;
 
   try{
-    if(action==="openMenu") openMenu();
+    if(action==="open-create-sheet"){
+      if(typeof window.efOpenCreateSheet === "function") window.efOpenCreateSheet();
+    }
+    else if(action==="openMenu") openMenu();
     else if(action==="closeMenu") closeMenu();
     else if(action.startsWith("page-")) showPage(action.slice(5));
     else if(action==="openLogin") openLogin();
