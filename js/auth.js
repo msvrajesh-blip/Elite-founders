@@ -33,6 +33,7 @@ async function loadPeopleFromDatabase(query = "") {
     offer: p.offer || "Builder",
     looking_for: p.looking_for || "Open to building",
     created_at: p.created_at || null,
+    verified: !!p.verified,
     handle: "@" + (p.name || "founder").toLowerCase().replace(/[^a-z0-9]+/g, ""),
     role: p.offer || "Builder",
     skills: p.looking_for || "Community"
@@ -732,7 +733,7 @@ async function renderProfileTab(profileId, isOwn, tab) {
     wrap.innerHTML = items.length ? items.map(ideaCard).join("") : emptyTabState("ideas", isOwn);
   } else if (tab === "launches") {
     const { data } = await efSupabase.from("launches").select("*").eq("profile_id", profileId).order("created_at", { ascending: false });
-    const items = (data || []).map(l => ({ id: l.id, title: l.title, text: l.discription || "", person: "", category: l.category, url: l.url, image_url: l.image_url, profile_id: l.profile_id }));
+    const items = (data || []).map(l => ({ id: l.id, title: l.title, text: l.discription || "", person: (dbPeople.find(p => p.id === l.profile_id) || {}).name || (currentUser && l.profile_id === currentUser.id ? (document.getElementById("profileName")?.firstChild?.textContent || "").trim() : "") || "", category: l.category, url: l.url, image_url: l.image_url, profile_id: l.profile_id }));
     await attachLikesToItems(items, "launch");
     wrap.innerHTML = items.length ? items.map(launchCard).join("") : emptyTabState("launches", isOwn);
   } else if (tab === "liked") {
@@ -877,6 +878,8 @@ function renderProfile(p, isOwn = true) {
     const links = [];
     if (p.contact_email) links.push(`<a class="btn small" href="mailto:${escapeHtml(p.contact_email)}"><span class="brand-ico ico-email"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Email</a>`);
     if (p.instagram) links.push(`<a class="btn small" href="${escapeHtml(normalizeInstagram(p.instagram))}" target="_blank" rel="noopener"><span class="brand-ico ico-instagram"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg></span>Instagram</a>`);
+    // Share profile sits right next to the contact links (works for your own profile and anyone you view).
+    if (p.id) links.push(`<button type="button" class="btn small" data-ef="share-profile" data-profile-id="${escapeHtml(p.id)}"><span class="brand-ico ico-share"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></span>Share profile</button>`);
     connectWrap.innerHTML = links.length ? links.join("") : "";
   }
 
@@ -951,7 +954,6 @@ async function viewProfile(id) {
     .eq("profile_id", id)
     .order("created_at", { ascending: true });
 
-  const autoVerified = await computeAutoVerified(id);
   const followInfo = await getFollowInfo(id);
   const likesReceived = await computeLikesReceived(id);
 
@@ -959,7 +961,7 @@ async function viewProfile(id) {
     {
       ...data,
       id,
-      verified: data.verified || autoVerified,
+      verified: !!data.verified,
       projects: projects || [],
       followers_count: followInfo.followers,
       following_count: followInfo.following,
@@ -1025,13 +1027,11 @@ async function loadCurrentProfile() {
     .eq("profile_id", currentUser.id)
     .order("created_at", { ascending: true });
 
-  const autoVerified = await computeAutoVerified(currentUser.id);
-
   renderProfile(
     {
       ...data,
       id: currentUser.id,
-      verified: data.verified || autoVerified,
+      verified: !!data.verified,
       unread_notifications: unreadCount || 0,
       projects: projects || [],
       followers_count: followInfo.followers,
