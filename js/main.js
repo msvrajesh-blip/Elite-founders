@@ -320,9 +320,9 @@ document.addEventListener("keypress",e=>{
 document.addEventListener("input",event=>{
   if(event.target.id==="exploreSearch"){ renderExplore(); }
   if(event.target.id==="peopleSearch"){
-    clearTimeout(window.__peopleSearchT);
-    const v=event.target.value||"";
-    window.__peopleSearchT=setTimeout(()=>loadPeopleFromDatabase(v),250);
+    /* Search the already-loaded profile cache; don't refetch/repaint the page
+       on every character typed. */
+    if (typeof renderPeople === "function") renderPeople(false);
   }
 });
 
