@@ -2174,8 +2174,35 @@ function renderMessages(messages) {
     const mine = m.sender_id === currentUser?.id;
     const seenTag = mine && m.seen && efShowSeenStatus ? '<span class="msg-seen">Seen</span>' : "";
     const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-    return `<div class="msg-row ${mine ? "msg-mine" : "msg-theirs"}"><div class="msg-bubble">${escapeHtml(m.text)}</div><div class="msg-meta"><time>${escapeHtml(time)}</time>${seenTag}</div></div>`;
+    return `<div class="msg-row ${mine ? "msg-mine" : "msg-theirs"}" data-message-id="${escapeHtml(String(m.id || ""))}"><div class="msg-bubble">${escapeHtml(m.text)}</div><div class="msg-meta"><time>${escapeHtml(time)}</time>${seenTag}</div></div>`;
   }).join("") || '<div class="chat-empty"><span>👋</span><strong>Start the conversation</strong><p>Say hello and introduce what you’re building.</p></div>';
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function appendMessageWithoutFlicker(message) {
+  const wrap = document.getElementById("chatMessages");
+  if (!wrap || !message) return;
+  // Realtime can echo a message already rendered by another path; avoid duplicates.
+  if (message.id && wrap.querySelector(`[data-message-id="${CSS.escape(String(message.id))}"]`)) return;
+  const empty = wrap.querySelector(".chat-empty");
+  if (empty) empty.remove();
+  const mine = message.sender_id === currentUser?.id;
+  const seenTag = mine && message.seen && efShowSeenStatus ? '<span class="msg-seen">Seen</span>' : "";
+  const time = message.created_at ? new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const row = document.createElement("div");
+  row.className = `msg-row ${mine ? "msg-mine" : "msg-theirs"}`;
+  if (message.id) row.dataset.messageId = String(message.id);
+  const bubble = document.createElement("div");
+  bubble.className = "msg-bubble";
+  bubble.textContent = message.text || "";
+  const meta = document.createElement("div");
+  meta.className = "msg-meta";
+  const stamp = document.createElement("time");
+  stamp.textContent = time;
+  meta.appendChild(stamp);
+  if (seenTag) meta.insertAdjacentHTML("beforeend", seenTag);
+  row.append(bubble, meta);
+  wrap.appendChild(row);
   wrap.scrollTop = wrap.scrollHeight;
 }
 
@@ -2186,10 +2213,13 @@ function subscribeToMessages(convId, otherId) {
   }
   messagesChannel = efSupabase.channel("messages-" + convId)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${convId}` }, async (payload) => {
-      if (currentConversationId !== convId) return;
-      const { data } = await efSupabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: true });
-      renderMessages(data || []);
-      if (payload.new.sender_id === otherId) await efSupabase.from("messages").update({ seen: true }).eq("id", payload.new.id);
+      if (currentConversationId !== convId || !payload?.new) return;
+      // Append only the incoming row instead of replacing the whole chat DOM.
+      // Rebuilding the entire list on every INSERT caused visible flicker.
+      appendMessageWithoutFlicker(payload.new);
+      if (payload.new.sender_id === otherId) {
+        await efSupabase.from("messages").update({ seen: true }).eq("id", payload.new.id);
+      }
     })
     .subscribe();
 }
