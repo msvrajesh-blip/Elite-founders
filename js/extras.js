@@ -123,7 +123,11 @@
       if(!currentUser){toast("Please sign in to share an update");openLogin();return}
       resetStartupForm(); const t=$("startupTitle"); if(t) t.value="Weekly update: ";
       $("startupModal").classList.add("show");
-    }else if(k==="share-profile"&&currentUser) share(`${base()}#share~profile~${currentUser.id}`);
+    }else if(k==="share-profile"){
+      /* works for the profile on screen (yours or anyone's); falls back to your own id */
+      const pid=b.dataset.profileId||(currentUser&&currentUser.id);
+      if(pid) share(`${base()}#share~profile~${pid}`);
+    }
     else if(k==="more"){b.disabled=true;window.EF_LIMIT+=40;await loadCommunityData();b.disabled=false}
   });
   document.addEventListener("click",async e=>{
