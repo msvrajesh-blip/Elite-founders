@@ -358,6 +358,8 @@
   </div>
   <div id="chatMessages" aria-live="polite"></div>
   <div class="ef-chat-composer">
+    <input type="file" id="chatPhotoInput" accept="image/*" hidden>
+    <button type="button" class="ef-chat-attach" id="chatAttachBtn" aria-label="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></button>
     <input id="chatInput" aria-label="Message" autocomplete="off" placeholder="Write a message…">
     <button class="btn primary small" data-action="send-message" id="sendMessageBtn"><span class="plane-wrap"><svg class="plane-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></span><span class="send-label">Send</span></button>
   </div>
@@ -412,5 +414,6 @@
 <script src="js/challenge.js"></script>
 <script src="js/verified.js"></script>
 <script src="js/create-sheet.js"></script>
+<script src="js/chat-media.js"></script>
 </body>
 </html>
