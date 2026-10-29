@@ -27,7 +27,7 @@ async function loadPeopleFromDatabase(query = "") {
   }
   if (efPeopleCacheLoading) return efPeopleCacheLoading;
   efPeopleCacheLoading = (async () => {
-  const { data, error } = await efSupabase.from("profiles").select("*");
+  const { data, error } = await efSupabase.from("profiles").select("id,name,avatar_url,offer,looking_for,created_at,verified");
 
   if (error) {
     console.error("People/profile query failed:", error);
@@ -2174,8 +2174,9 @@ function renderMessages(messages) {
     const mine = m.sender_id === currentUser?.id;
     const seenTag = mine && m.seen && efShowSeenStatus ? '<span class="msg-seen">Seen</span>' : "";
     const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-    return `<div class="msg-row ${mine ? "msg-mine" : "msg-theirs"}" data-message-id="${escapeHtml(String(m.id || ""))}"><div class="msg-bubble">${escapeHtml(m.text)}</div><div class="msg-meta"><time>${escapeHtml(time)}</time>${seenTag}</div></div>`;
+    return `<div class="msg-row ${mine ? "msg-mine" : "msg-theirs"}" data-message-id="${escapeHtml(String(m.id || ""))}"><div class="msg-bubble${typeof efMsgHasPhoto==="function"&&efMsgHasPhoto(m) ? " has-photo" : ""}">${typeof efMsgBodyHtml==="function" ? efMsgBodyHtml(m) : escapeHtml(m.text)}</div><div class="msg-meta"><time>${escapeHtml(time)}</time>${seenTag}</div></div>`;
   }).join("") || '<div class="chat-empty"><span>👋</span><strong>Start the conversation</strong><p>Say hello and introduce what you’re building.</p></div>';
+  if (typeof efHydrateChatImages === "function") efHydrateChatImages(wrap);
   wrap.scrollTop = wrap.scrollHeight;
 }
 
@@ -2194,7 +2195,12 @@ function appendMessageWithoutFlicker(message) {
   if (message.id) row.dataset.messageId = String(message.id);
   const bubble = document.createElement("div");
   bubble.className = "msg-bubble";
-  bubble.textContent = message.text || "";
+  if (typeof efMsgBodyHtml === "function") {
+    if (typeof efMsgHasPhoto === "function" && efMsgHasPhoto(message)) bubble.classList.add("has-photo");
+    bubble.innerHTML = efMsgBodyHtml(message);
+  } else {
+    bubble.textContent = message.text || "";
+  }
   const meta = document.createElement("div");
   meta.className = "msg-meta";
   const stamp = document.createElement("time");
@@ -2203,6 +2209,7 @@ function appendMessageWithoutFlicker(message) {
   if (seenTag) meta.insertAdjacentHTML("beforeend", seenTag);
   row.append(bubble, meta);
   wrap.appendChild(row);
+  if (typeof efHydrateChatImages === "function") efHydrateChatImages(row);
   wrap.scrollTop = wrap.scrollHeight;
 }
 
@@ -2294,7 +2301,7 @@ async function openInbox() {
   if (convIds.length) {
     const [{ data: unreadRows }, { data: recentMessages }] = await Promise.all([
       efSupabase.from("messages").select("conversation_id").in("conversation_id", convIds).neq("sender_id", currentUser.id).eq("seen", false),
-      efSupabase.from("messages").select("id,conversation_id,sender_id,text,created_at").in("conversation_id", convIds).order("created_at", { ascending: false }).limit(Math.min(500, convIds.length * 30))
+      efSupabase.from("messages").select("*").in("conversation_id", convIds).order("created_at", { ascending: false }).limit(Math.min(500, convIds.length * 30))
     ]);
     (unreadRows || []).forEach(r => { unreadByConv[r.conversation_id] = (unreadByConv[r.conversation_id] || 0) + 1; });
     (recentMessages || []).forEach(m => { if (!latestByConv[m.conversation_id]) latestByConv[m.conversation_id] = m; });
@@ -2307,7 +2314,7 @@ async function openInbox() {
     const info = namesById[otherId] || {};
     const latest = latestByConv[c.id];
     const avatar = info.avatar_url ? `<img src="${escapeHtml(info.avatar_url)}" alt="" loading="lazy">` : `<span>${escapeHtml((info.name || "?").slice(0,1).toUpperCase())}</span>`;
-    const preview = latest ? `${latest.sender_id === currentUser.id ? "You: " : ""}${String(latest.text || "").slice(0, 78)}` : "Start a conversation";
+    const preview = latest ? `${latest.sender_id === currentUser.id ? "You: " : ""}${latest.text ? String(latest.text).slice(0, 78) : (latest.image_path ? "📷 Photo" : "")}` : "Start a conversation";
     const stamp = latest?.created_at || c.created_at;
     return `<button type="button" class="inbox-item${unreadN ? " has-unread" : ""}" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}" aria-label="Open conversation with ${escapeHtml(info.name || "community member")}"><span class="inbox-avatar">${avatar}</span><span class="inbox-copy"><strong>${escapeHtml(info.name || "Community member")}</strong><span class="inbox-preview">${escapeHtml(preview)}</span></span><span class="inbox-trailing"><time>${efRelativeTime(stamp)}</time>${unreadN ? `<span class="notif-badge">${unreadN > 99 ? "99+" : unreadN}</span>` : ""}</span></button>`;
   }).join("") : '<div class="ef-list-empty"><strong>No conversations yet</strong><span>Visit a builder’s profile and tap Message to start your first conversation.</span></div>';
