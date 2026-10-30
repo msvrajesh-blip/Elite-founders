@@ -37,15 +37,17 @@
   };
 
   /* ---------- message body (photo + text) ---------- */
-  window.efMsgHasPhoto=function(m){ return !!(m&&m.image_path&&PATH_OK.test(String(m.image_path))); };
+  window.efMsgHasPhoto=function(m){ return !!(m&&!m.deleted_at&&m.image_path&&PATH_OK.test(String(m.image_path))); };
 
   window.efMsgBodyHtml=function(m){
+    if(m&&m.deleted_at) return '<div class="msg-text msg-deleted">🚫 This message was deleted</div>';
     var h="";
+    if(m&&m.reply_to&&typeof efChatQuoteHtml==="function") h+=efChatQuoteHtml(m.reply_to);
     if(efMsgHasPhoto(m)){
       var p=escapeHtml(String(m.image_path));
       h+='<button type="button" class="msg-photo" data-img-path="'+p+'" aria-label="Open photo"><img alt="Photo" data-img-path="'+p+'"></button>';
     }
-    if(m&&m.text) h+='<div class="msg-text">'+efLinkify(m.text)+'</div>';
+    if(m&&m.text) h+='<div class="msg-text">'+efLinkify(m.text)+(m.edited_at?' <span class="msg-edited">edited</span>':'')+'</div>';
     return h;
   };
 
@@ -119,7 +121,9 @@
     if(!currentConversationId||!currentUser){ toast("Open a chat first"); return; }
     if(!file||!/^image\//i.test(file.type||"")){ toast("Please choose an image"); return; }
     if(file.size>MAX_PICK){ toast("Image is too large (max 15 MB)"); return; }
-    var convId=currentConversationId, userId=currentUser.id;
+    var cm=(typeof efChatComposerMode==="function")?efChatComposerMode():{};
+    if(cm.editId){ toast("Finish or cancel editing first"); return; }
+    var convId=currentConversationId, userId=currentUser.id, replyId=cm.replyId||null;
     var attach=document.getElementById("chatAttachBtn");
     sendingPhoto=true; if(attach){attach.disabled=true; attach.setAttribute("aria-busy","true");}
     toast("Sending photo…");
@@ -128,12 +132,15 @@
       var blob=await compress(file);
       var up=await efSupabase.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
       if(up.error){ toast("Photo upload failed: "+(up.error.message||"storage error")); return; }
-      var ins=await efSupabase.from("messages").insert({conversation_id:convId,sender_id:userId,text:"",image_path:path});
+      var row={conversation_id:convId,sender_id:userId,text:"",image_path:path};
+      if(replyId) row.reply_to=replyId;
+      var ins=await efSupabase.from("messages").insert(row);
       if(ins.error){
         efSupabase.storage.from(BUCKET).remove([path]).catch(function(){});
         toast("Photo could not be sent: "+(ins.error.message||"database error"));
         return;
       }
+      if(replyId&&typeof efChatClearMode==="function") efChatClearMode();
       if(typeof scheduleMessageBadgeRefresh==="function") scheduleMessageBadgeRefresh(0);
     }catch(err){
       console.warn("Photo send failed:",err&&err.message);
