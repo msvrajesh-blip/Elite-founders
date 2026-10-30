@@ -2170,6 +2170,7 @@ let efShowSeenStatus = true;
 function renderMessages(messages) {
   const wrap = document.getElementById("chatMessages");
   if (!wrap) return;
+  if (typeof efChatStoreSet === "function") efChatStoreSet(messages);
   wrap.innerHTML = messages.map(m => {
     const mine = m.sender_id === currentUser?.id;
     const seenTag = mine && m.seen && efShowSeenStatus ? '<span class="msg-seen">Seen</span>' : "";
@@ -2185,6 +2186,7 @@ function appendMessageWithoutFlicker(message) {
   if (!wrap || !message) return;
   // Realtime can echo a message already rendered by another path; avoid duplicates.
   if (message.id && wrap.querySelector(`[data-message-id="${CSS.escape(String(message.id))}"]`)) return;
+  if (typeof efChatStoreOne === "function") efChatStoreOne(message);
   const empty = wrap.querySelector(".chat-empty");
   if (empty) empty.remove();
   const mine = message.sender_id === currentUser?.id;
@@ -2228,6 +2230,10 @@ function subscribeToMessages(convId, otherId) {
         await efSupabase.from("messages").update({ seen: true }).eq("id", payload.new.id);
       }
     })
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `conversation_id=eq.${convId}` }, (payload) => {
+      if (currentConversationId !== convId || !payload?.new) return;
+      if (typeof efChatApplyUpdate === "function") efChatApplyUpdate(payload.new);
+    })
     .subscribe();
 }
 
@@ -2237,14 +2243,23 @@ async function sendMessage() {
   const input = document.getElementById("chatInput");
   const messageText = input.value.trim();
   if (!messageText) return;
+  const mode = typeof efChatComposerMode === "function" ? efChatComposerMode() : {};
   const btn = document.getElementById("sendMessageBtn");
   efSendingMessage = true;
   if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
   try {
-    const { error } = await efSupabase.from("messages").insert({ conversation_id: currentConversationId, sender_id: currentUser.id, text: messageText });
-    if (error) { toast("Message could not be sent. Your text is still here; please try again."); return; }
+    if (mode.editId) {
+      const saved = await efChatSaveEdit(mode.editId, messageText);
+      if (saved && saved.error) { toast("Could not save your edit. Please try again."); return; }
+    } else {
+      const row = { conversation_id: currentConversationId, sender_id: currentUser.id, text: messageText };
+      if (mode.replyId) row.reply_to = mode.replyId;
+      const { error } = await efSupabase.from("messages").insert(row);
+      if (error) { toast("Message could not be sent. Your text is still here; please try again."); return; }
+    }
     // Only clear the composer if the user hasn't typed a newer message while this request was in flight.
     if (input.value.trim() === messageText) input.value = "";
+    if (typeof efChatClearMode === "function") efChatClearMode();
     /* The active realtime subscription renders this INSERT once. Avoid a second
        full message-list render here, which caused the chat to visibly flicker. */
     scheduleMessageBadgeRefresh(0);
@@ -2260,6 +2275,7 @@ async function sendMessage() {
 
 function closeChat() {
   closeModal("chatModal");
+  if (typeof efChatReset === "function") efChatReset();
   if (messagesChannel) {
     efSupabase.removeChannel(messagesChannel);
     messagesChannel = null;
@@ -2314,7 +2330,7 @@ async function openInbox() {
     const info = namesById[otherId] || {};
     const latest = latestByConv[c.id];
     const avatar = info.avatar_url ? `<img src="${escapeHtml(info.avatar_url)}" alt="" loading="lazy">` : `<span>${escapeHtml((info.name || "?").slice(0,1).toUpperCase())}</span>`;
-    const preview = latest ? `${latest.sender_id === currentUser.id ? "You: " : ""}${latest.text ? String(latest.text).slice(0, 78) : (latest.image_path ? "📷 Photo" : "")}` : "Start a conversation";
+    const preview = latest ? `${latest.sender_id === currentUser.id ? "You: " : ""}${latest.deleted_at ? "🚫 Message deleted" : latest.text ? String(latest.text).slice(0, 78) : (latest.image_path ? "📷 Photo" : "")}` : "Start a conversation";
     const stamp = latest?.created_at || c.created_at;
     return `<button type="button" class="inbox-item${unreadN ? " has-unread" : ""}" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}" aria-label="Open conversation with ${escapeHtml(info.name || "community member")}"><span class="inbox-avatar">${avatar}</span><span class="inbox-copy"><strong>${escapeHtml(info.name || "Community member")}</strong><span class="inbox-preview">${escapeHtml(preview)}</span></span><span class="inbox-trailing"><time>${efRelativeTime(stamp)}</time>${unreadN ? `<span class="notif-badge">${unreadN > 99 ? "99+" : unreadN}</span>` : ""}</span></button>`;
   }).join("") : '<div class="ef-list-empty"><strong>No conversations yet</strong><span>Visit a builder’s profile and tap Message to start your first conversation.</span></div>';
