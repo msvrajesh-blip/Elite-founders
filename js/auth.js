@@ -565,6 +565,11 @@ async function finishProfileSetup() {
         return;
       }
 
+      // Analytics is optional and must never block account creation.
+      if (typeof window.efTrackEvent === "function") {
+        window.efTrackEvent("sign_up", data.session?.user?.id || null);
+      }
+
       currentUser = data.session?.user || null;
       if (!data.session) {
         localStorage.setItem("elitefounders_pending_profile", JSON.stringify({ profile, projects }));
@@ -1309,6 +1314,9 @@ async function submitPost() {
     }
 
     const wasEdit = !!editingPostId;
+    if (!wasEdit && typeof window.efTrackFirstEvent === "function") {
+      window.efTrackFirstEvent("first_post", currentUser.id);
+    }
     resetPostForm();
     closeModal("postModal");
     toast(wasEdit ? "Post updated" : "Posted");
@@ -2256,6 +2264,9 @@ async function sendMessage() {
       if (mode.replyId) row.reply_to = mode.replyId;
       const { error } = await efSupabase.from("messages").insert(row);
       if (error) { toast("Message could not be sent. Your text is still here; please try again."); return; }
+      if (typeof window.efTrackFirstEvent === "function") {
+        window.efTrackFirstEvent("first_message", currentUser.id);
+      }
     }
     // Only clear the composer if the user hasn't typed a newer message while this request was in flight.
     if (input.value.trim() === messageText) input.value = "";
