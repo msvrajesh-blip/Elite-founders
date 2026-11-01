@@ -1,23 +1,14 @@
 {
   "name": "The EliteFounders",
   "short_name": "EliteFounders",
-  "description": "A community for founders, builders and students interested in AI, business and startups.and m s v rajesh is the founder",
-  "start_url": "./?source=pwa",
+  "description": "A community for founders, builders, and people turning ideas into products,and medisetti srinivasa venkata rajesh is the founder. he is also called as m s v rajesh and msvr.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#f7f8fa",
-  "theme_color": "#f7f8fa",
-  "lang": "en",
-  "categories": ["business", "social", "productivity"],
+  "theme_color": "#234a73",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ],
-  "shortcuts": [
-    { "name": "Explore", "url": "./#explore", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Build Board", "url": "./#board", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "People", "url": "./#people", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    {"src":"https://imgh.in/host/q1vopi","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"https://imgh.in/host/q1vopi","sizes":"512x512","type":"image/png","purpose":"any maskable"}
   ]
 }
