@@ -1,0 +1,131 @@
+/* EliteFounders Update 3 — install support, browser notifications, founder spotlight, and editorial fallbacks.
+   No database schema changes. Editorial cards are explicitly not member posts. */
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let installPromptEvent = null;
+  let realtimeChannel = null;
+  let lastUserId = null;
+  const notifiedIds = new Set();
+  const SOURCES = [
+    {name:'OpenAI News',url:'https://openai.com/news/',text:'Official announcements, product updates, and research from OpenAI.'},
+    {name:'Google DeepMind',url:'https://deepmind.google/discover/blog/',text:'Research stories and technical updates from Google DeepMind.'},
+    {name:'Anthropic News',url:'https://www.anthropic.com/news',text:'Research, product announcements, and responsible AI updates from Anthropic.'}
+  ];
+  function userId(){ try { return typeof currentUser !== 'undefined' && currentUser ? currentUser.id : null; } catch(_){ return null; } }
+  function storageKey(id){ return 'ef_update3_notifications_' + id; }
+  function isOptedIn(id){ try { return localStorage.getItem(storageKey(id)) === 'yes'; } catch(_){ return false; } }
+  function setOptedIn(id, value){ try { if(value) localStorage.setItem(storageKey(id),'yes'); else localStorage.removeItem(storageKey(id)); } catch(_){} }
+  function injectUI(){
+    const home = $('home');
+    if(home && !$('ef3FounderSpotlight')){
+      const section = document.createElement('section');
+      section.className = 'ef3-founder section'; section.id = 'ef3FounderSpotlight';
+      section.innerHTML = '<div class="section-head"><div><div class="section-title">Founder of the day</div><div class="section-sub">A real member from the EliteFounders community.</div></div><span class="ef3-label">COMMUNITY</span></div><div id="ef3FounderContent" class="ef3-founder-content"><div class="ef3-muted">Loading community profiles…</div></div>';
+      const daily = $('ef2DailyTask');
+      const signals = $('homeSignals')?.closest('.section');
+      if(daily) daily.insertAdjacentElement('afterend', section); else if(signals) signals.insertAdjacentElement('beforebegin',section); else home.appendChild(section);
+    }
+    if(!$('ef3InstallCard')){
+      const card = document.createElement('section'); card.id='ef3InstallCard'; card.className='ef3-tools-card';
+      card.innerHTML='<div class="ef3-tools-copy"><div class="ef3-label">YOUR BUILDER SPACE</div><h3>Keep EliteFounders close</h3><p>Install the app-like experience on your phone and choose whether to receive community alerts.</p></div><div class="ef3-tools-actions"><button type="button" class="ef3-btn primary" id="ef3InstallBtn">Install app</button><button type="button" class="ef3-btn" id="ef3NotifyBtn">Enable notifications</button></div><p class="ef3-status" id="ef3NotifyStatus" aria-live="polite"></p>';
+      const home = $('home'); if(home){ const hero=$('ef2DailyTask')||home.querySelector('.hero'); if(hero)hero.insertAdjacentElement('afterend',card); else home.prepend(card); }
+    }
+  }
+  function renderFounder(){
+    const target=$('ef3FounderContent'); if(!target)return;
+    let list=[]; try { list=(typeof dbPeople!=='undefined'&&Array.isArray(dbPeople)?dbPeople:[]).filter(p=>p&&p.id&&p.name); } catch(_){}
+    if(!list.length){ target.innerHTML='<div class="ef3-muted">The founder spotlight will appear when member profiles are available. No fictional profiles are used.</div>'; return; }
+    const today=new Date(); const dayNumber=Math.floor(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())/86400000);
+    const eligible=list.filter(p=>p.id!==userId());
+    const pool=eligible.length?eligible:list; const p=pool[((dayNumber%pool.length)+pool.length)%pool.length];
+    if(target.dataset.profileId===String(p.id) && target.dataset.day===String(dayNumber)) return;
+    target.dataset.profileId=String(p.id); target.dataset.day=String(dayNumber);
+    const initials=String(p.name||'Founder').split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase();
+    const avatar=p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="" loading="lazy">`:esc(initials);
+    target.innerHTML=`<div class="ef3-founder-person"><div class="ef3-founder-avatar">${avatar}</div><div class="ef3-founder-info"><h3>${esc(p.name||'Founder')}</h3><p>${esc(p.offer||p.role||'Builder')} · ${esc(p.looking_for||p.skills||'Open to building')}</p><span>Selected from existing member profiles</span></div><div class="ef3-founder-actions"><button type="button" class="ef3-btn" data-ef3-profile="${esc(p.id)}">View profile</button><button type="button" class="ef3-btn primary" data-ef3-message="${esc(p.id)}">Message</button></div></div>`;
+  }
+  function renderFallbacks(){
+    const posts=$('homePosts');
+    if(posts && !(typeof dbPosts!=='undefined'&&Array.isArray(dbPosts)&&dbPosts.length) && !posts.querySelector('.ef3-editorial-card')){
+      posts.dataset.ef3EditorialFallback='true';
+      posts.innerHTML=SOURCES.map(s=>`<article class="ef3-editorial-card"><span class="ef3-label">EDITOR'S READING LIST</span><h3>${esc(s.name)}</h3><p>${esc(s.text)}</p><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Read official updates ↗</a></article>`).join('');
+    } else if(posts && typeof dbPosts!=='undefined'&&Array.isArray(dbPosts)&&dbPosts.length){ posts.dataset.ef3EditorialFallback='false'; }
+    const launches=$('homeLaunches');
+    if(launches && !(typeof dbLaunches!=='undefined'&&Array.isArray(dbLaunches)&&dbLaunches.length) && !launches.querySelector('.ef3-editorial-card')){
+      launches.dataset.ef3EditorialFallback='true';
+      launches.innerHTML='<article class="ef3-editorial-card"><span class="ef3-label">LAUNCH INSPIRATION</span><h3>Share your first build</h3><p>It can be a prototype, a useful tool, or a small experiment. Your first launch does not need to be perfect.</p><button type="button" class="ef3-btn primary" data-action="openLaunch">Launch your product</button></article><article class="ef3-editorial-card"><span class="ef3-label">BUILDER NOTE</span><h3>Show the progress, not just the finish</h3><p>Share what you tried, what you learned, and what kind of help would move the project forward.</p><button type="button" class="ef3-btn" data-action="openPost">Share an update</button></article>';
+    } else if(launches && typeof dbLaunches!=='undefined'&&Array.isArray(dbLaunches)&&dbLaunches.length){ launches.dataset.ef3EditorialFallback='false'; }
+  }
+  function updateNotifyUI(){
+    const btn=$('ef3NotifyBtn'),status=$('ef3NotifyStatus'); if(!btn||!status)return;
+    if(!('Notification' in window)){ btn.textContent='Notifications unavailable';btn.disabled=true;status.textContent='This browser does not support notifications. In-app notifications still work.';return; }
+    if(Notification.permission==='denied'){btn.textContent='Notifications blocked';btn.disabled=true;status.textContent='Notifications are blocked in browser settings. You can still use the in-app notification bell.';return;}
+    const id=userId();
+    if(Notification.permission==='granted'&&id&&isOptedIn(id)){btn.textContent='Notifications enabled';status.textContent='Community alerts can appear while EliteFounders is open.';return;}
+    btn.disabled=false;btn.textContent='Enable notifications';status.textContent='Optional. Your browser will ask for permission.';
+  }
+  async function installApp(){
+    if(installPromptEvent){
+      try{installPromptEvent.prompt();const result=await installPromptEvent.userChoice; if(result?.outcome==='accepted'&&typeof toast==='function')toast('EliteFounders installation started.');installPromptEvent=null;$('ef3InstallBtn').textContent='Install app';}
+      catch(_){ if(typeof toast==='function')toast('Use your browser menu and choose Add to Home screen.'); }
+    }else if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches){if(typeof toast==='function')toast('EliteFounders is already installed.');}
+    else if(typeof toast==='function')toast('In your browser menu, choose Install app or Add to Home screen.');
+  }
+  async function enableNotifications(){
+    const id=userId();
+    if(!id){if(typeof openLogin==='function')openLogin();else if(typeof toast==='function')toast('Sign in to enable community alerts.');return;}
+    if(!('Notification' in window)){updateNotifyUI();return;}
+    try{
+      const permission=await Notification.requestPermission();
+      if(permission==='granted'){setOptedIn(id,true);startRealtimeAlerts(id);if(typeof toast==='function')toast('Community alerts enabled while the app is open.');}
+      else if(typeof toast==='function')toast('Notifications were not enabled. You can still use the in-app bell.');
+    }catch(_){if(typeof toast==='function')toast('Could not enable browser notifications.');}
+    updateNotifyUI();
+  }
+  function showBrowserAlert(row){
+    if(!row||!row.id||notifiedIds.has(String(row.id)))return;
+    notifiedIds.add(String(row.id)); if(notifiedIds.size>100)notifiedIds.clear();
+    if(!('Notification' in window)||Notification.permission!=='granted'||!isOptedIn(userId())||document.visibilityState==='visible')return;
+    const type=String(row.type||'community').toLowerCase();
+    const title=type==='message'?'New message on EliteFounders':'Community update on EliteFounders';
+    const body=row.preview|| (type==='message'?'You have a new message.':'Someone interacted with your profile or post.');
+    try{ const n=new Notification(title,{body:String(body).slice(0,140),icon:'https://imgh.in/host/q1vopi',tag:'ef-'+row.id}); n.onclick=()=>{window.focus();if(typeof openNotifications==='function')openNotifications();n.close();}; }catch(_){ }
+  }
+  function startRealtimeAlerts(id){
+    if(!id||!isOptedIn(id)||!('Notification' in window)||Notification.permission!=='granted')return;
+    const db=(typeof efSupabase!=='undefined')?efSupabase:null;if(!db||typeof db.channel!=='function')return;
+    if(realtimeChannel){try{db.removeChannel(realtimeChannel);}catch(_){}realtimeChannel=null;}
+    try{realtimeChannel=db.channel('ef3-alerts-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'recipient_id=eq.'+id},payload=>{const row=payload?.new;if(row&&row.actor_id!==id)showBrowserAlert(row);}).subscribe();}catch(e){console.warn('Update 3 alerts unavailable:',e?.message||e);}
+  }
+  function syncUser(){
+    const id=userId(); if(id===lastUserId){updateNotifyUI();return;}
+    lastUserId=id;
+    if(realtimeChannel&&typeof efSupabase!=='undefined'&&efSupabase){try{efSupabase.removeChannel(realtimeChannel);}catch(_){}realtimeChannel=null;}
+    if(id&&isOptedIn(id)&&('Notification' in window)&&Notification.permission==='granted')startRealtimeAlerts(id);
+    updateNotifyUI();
+  }
+  function bind(){
+    $('ef3InstallBtn')?.addEventListener('click',installApp);
+    $('ef3NotifyBtn')?.addEventListener('click',enableNotifications);
+    document.addEventListener('click',async e=>{
+      const profile=e.target.closest('[data-ef3-profile]');
+      if(profile&&typeof viewProfile==='function'){await viewProfile(profile.getAttribute('data-ef3-profile'));return;}
+      const message=e.target.closest('[data-ef3-message]');
+      if(message&&typeof openChat==='function'){if(!userId()&&typeof openLogin==='function')openLogin();else await openChat(message.getAttribute('data-ef3-message'));}
+    });
+    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPromptEvent=e;const b=$('ef3InstallBtn');if(b)b.textContent='Install app';});
+    window.addEventListener('appinstalled',()=>{installPromptEvent=null;const b=$('ef3InstallBtn');if(b)b.textContent='Installed';if(typeof toast==='function')toast('EliteFounders was installed.');});
+  }
+  function init(){
+    injectUI();bind();renderFounder();renderFallbacks();syncUser();
+    const people=$('peopleGrid');if(people&&window.MutationObserver)new MutationObserver(()=>renderFounder()).observe(people,{childList:true,subtree:true});
+    const launches=$('launchGrid');if(launches&&window.MutationObserver)new MutationObserver(()=>renderFallbacks()).observe(launches,{childList:true});
+    const homePosts=$('homePosts');if(homePosts&&window.MutationObserver)new MutationObserver(()=>renderFallbacks()).observe(homePosts,{childList:true});
+    const homeLaunches=$('homeLaunches');if(homeLaunches&&window.MutationObserver)new MutationObserver(()=>renderFallbacks()).observe(homeLaunches,{childList:true});
+    window.setInterval(()=>{syncUser();},5000);
+    if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Update 3 service worker registration skipped:',e?.message||e));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
