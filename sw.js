@@ -1,59 +1,22 @@
-/* EliteFounders service worker
-   - Network-first for the app files (you always get the latest when online)
-   - Falls back to the cached copy when offline
-   - Never touches Supabase / API traffic */
-const VERSION = "ef-v1";
-const SHELL = [
-  "./", "index.html", "css/styles.css",
-  "js/data.js", "js/render.js", "js/auth.js", "js/badges.js", "js/main.js", "js/pwa.js",
-  "manifest.webmanifest",
-  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"
-];
-
-self.addEventListener("install", event => {
-  event.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+/* Lightweight offline shell for EliteFounders. Network-first keeps deployed code fresh. */
+const EF_SW_CACHE = 'elitefounders-shell-v3';
+const EF_SW_ASSETS = ['./', './index.html', './css/styles.css', './css/update2.css', './css/update3.css', './js/data.js', './js/render.js', './js/auth.js', './js/main.js', './js/update2.js', './js/update3.js', './manifest.webmanifest'];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(EF_SW_CACHE).then(cache => cache.addAll(EF_SW_ASSETS.map(path => new Request(path, {cache:'reload'}))).catch(() => {})).then(() => self.skipWaiting()));
 });
-
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('elitefounders-shell-') && key !== EF_SW_CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
-
-self.addEventListener("fetch", event => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-
-  // Pinned Supabase library from the CDN: cache so the app can start offline
-  if (url.origin !== self.location.origin) {
-    if (url.hostname === "cdn.jsdelivr.net") {
-      event.respondWith(
-        caches.match(req).then(hit => hit || fetch(req).then(res => {
-          const copy = res.clone();
-          caches.open(VERSION).then(c => c.put(req, copy));
-          return res;
-        }))
-      );
-    }
-    return; // everything else (Supabase API, images) goes straight to the network
-  }
-
-  event.respondWith(
-    fetch(req)
-      .then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(VERSION).then(c => c.put(req, copy));
-        }
-        return res;
-      })
-      .catch(() =>
-        caches.match(req, { ignoreSearch: true }).then(hit =>
-          hit || (req.mode === "navigate" ? caches.match("index.html") : Response.error())
-        )
-      )
-  );
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(fetch(request).then(response => {
+    if (response && response.ok) { const copy=response.clone(); caches.open(EF_SW_CACHE).then(cache=>cache.put(request,copy)); }
+    return response;
+  }).catch(async () => {
+    const cached=await caches.match(request);
+    if(cached)return cached;
+    if(request.mode==='navigate')return caches.match('./index.html');
+    throw new Error('Offline and no cached response');
+  }));
 });
