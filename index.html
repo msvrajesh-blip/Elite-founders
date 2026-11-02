@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f8fa">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://npsavcypmxmluoivcufg.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://imgh.in">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EliteFounders">
@@ -36,14 +40,42 @@
   }
 }
 </script>
-<link rel="stylesheet" href="css/styles.css">
-<link rel="stylesheet" href="css/update2.css">
-<link rel="stylesheet" href="css/update3.css">
+<link rel="stylesheet" href="css/styles.css?v=9">
+<link rel="stylesheet" href="css/update2.css?v=9">
+<link rel="stylesheet" href="css/update3.css?v=9">
+<link rel="stylesheet" href="css/update4.css?v=9">
+<style id="efLoaderCss">
+#loadingScreen{position:fixed;inset:0;z-index:300;background:#f7f8fa;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity .22s ease}
+.ef-ld{display:grid;justify-items:center;gap:20px;padding:24px;text-align:center}
+.ef-ld-mark{width:92px;height:92px;filter:drop-shadow(0 14px 26px rgba(35,74,115,.22))}
+.ef-ld-mark rect{transform-box:fill-box;transform-origin:left center}
+.ef-ld-spine{transform-origin:center top!important;animation:efLdSpine 1.9s cubic-bezier(.65,0,.35,1) infinite}
+.ef-ld-b1,.ef-ld-b2,.ef-ld-b3{animation:efLdBar 1.9s cubic-bezier(.65,0,.35,1) infinite}
+.ef-ld-b2{animation-delay:.14s}.ef-ld-b3{animation-delay:.28s}
+.ef-ld-word{font-family:Georgia,"Times New Roman",serif;font-size:21px;font-weight:500;letter-spacing:.2px;color:#17202a;line-height:1.1}
+.ef-ld-sub{margin-top:7px;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#697381;font-weight:650}
+.ef-ld-track{width:132px;height:2px;border-radius:2px;background:#e1e5ea;overflow:hidden;position:relative}
+.ef-ld-track i{position:absolute;top:0;bottom:0;left:0;width:42%;border-radius:2px;background:linear-gradient(90deg,rgba(35,74,115,0),#234a73,rgba(35,74,115,0));animation:efLdSlide 1.35s ease-in-out infinite}
+@keyframes efLdBar{0%{transform:scaleX(0)}34%,76%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+@keyframes efLdSpine{0%{transform:scaleY(0)}28%,80%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+@keyframes efLdSlide{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
+@media(prefers-reduced-motion:reduce){.ef-ld-spine,.ef-ld-b1,.ef-ld-b2,.ef-ld-b3,.ef-ld-track i{animation:none}.ef-ld-track i{width:100%;background:#234a73;opacity:.35}}
+</style>
 </head>
 <body>
-<div id="loadingScreen" style="position:fixed;inset:0;z-index:200;background:#f7f8fa;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px">
-  <div style="width:36px;height:36px;border:3px solid #e1e5ea;border-top-color:#234a73;border-radius:50%;animation:spin .8s linear infinite"></div>
-  <div style="font-size:13px;color:#697381">Loading EliteFounders...</div>
+<div id="loadingScreen" role="status" aria-live="polite" aria-label="Loading The EliteFounders">
+  <div class="ef-ld">
+    <svg class="ef-ld-mark" viewBox="0 0 96 96" aria-hidden="true">
+      <defs><linearGradient id="efLdG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6194"/><stop offset="1" stop-color="#16324f"/></linearGradient></defs>
+      <rect x="4" y="4" width="88" height="88" rx="25" fill="url(#efLdG)" style="transform:none"/>
+      <rect class="ef-ld-spine" x="27" y="26" width="9" height="44" rx="4.5" fill="#fff"/>
+      <rect class="ef-ld-b1" x="27" y="26" width="42" height="9" rx="4.5" fill="#fff"/>
+      <rect class="ef-ld-b2" x="27" y="43.5" width="31" height="9" rx="4.5" fill="#a9c6e3"/>
+      <rect class="ef-ld-b3" x="27" y="61" width="42" height="9" rx="4.5" fill="#fff"/>
+    </svg>
+    <div><div class="ef-ld-word">The EliteFounders</div><div class="ef-ld-sub">Where builders meet</div></div>
+    <div class="ef-ld-track" aria-hidden="true"><i></i></div>
+  </div>
 </div>
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 
@@ -63,7 +95,7 @@
   </nav>
   <div class="drawer-section">Community</div>
   <nav class="drawer-nav">
-    <button data-page="profile">My Profile</button><button data-page="promote">Promote your company</button><button data-page="about">About</button><button data-page="privacy">Privacy Policy</button><button data-page="terms">Terms & Conditions</button><button data-page="cookies">Cookies Policy</button>
+    <button data-page="profile">My Profile</button><button type="button" data-action="ef-settings">Settings</button><button data-page="promote">Promote your company</button><button data-page="about">About</button><button data-page="privacy">Privacy Policy</button><button data-page="terms">Terms & Conditions</button><button data-page="cookies">Cookies Policy</button>
   </nav>
 </aside>
 
@@ -72,8 +104,8 @@
   <button class="menu-btn" data-action="openMenu" aria-label="Open menu"><span class="hamb"><i></i><i></i><i></i></span></button>
   <div class="brand"><button class="brand-logo-wrap" type="button" data-action="page-home" aria-label="Go to home"><img class="brand-logo" src="https://imgh.in/host/q1vopi" alt="The EliteFounders logo"></button><div class="brand-name">The EliteFounders</div></div>
   <div class="header-spacer"></div>
-  <button class="btn icon-btn notif-btn" data-action="open-notifications" id="notifBtn" aria-label="Notifications">🔔<span class="notif-badge" id="notifBadge" style="display:none"></span></button>
-  <button class="btn icon-btn notif-btn" data-action="open-inbox" id="msgBtn" aria-label="Messages">💬<span class="notif-badge" id="msgBadge" style="display:none"></span></button>
+  <button class="btn icon-btn notif-btn" data-action="open-notifications" id="notifBtn" aria-label="Notifications"><svg class="ef4-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="notif-badge" id="notifBadge" style="display:none"></span></button>
+  <button class="btn icon-btn notif-btn" data-action="open-inbox" id="msgBtn" aria-label="Messages"><svg class="ef4-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span class="notif-badge" id="msgBadge" style="display:none"></span></button>
   <button class="header-link" data-action="page-promote">For companies</button>
   <button type="button" class="header-join" data-action="openLogin">Join / Login</button>
  </div>
@@ -175,6 +207,11 @@
    <div class="card-label">Cookies & local storage</div>
    <h3>How we keep you signed in</h3>
    <p>EliteFounders uses browser storage (such as local storage) to keep you signed in between visits and to remember basic app state. We do not use cookies for advertising or third-party tracking. Google Sign-In may set its own cookies as part of the login process, governed by Google's own privacy policy.</p>
+ </div>
+ <div class="profile-detail-card" style="margin-top:14px">
+   <div class="card-label">Usage statistics</div>
+   <h3>How we measure what works</h3>
+   <p>To understand how many people visit and which features help, we record a few simple events in our own database, such as a visit, a sign-up, a first post or a first message. These events use a random ID stored in your browser and, if you are signed in, your account ID. They never include the text of your posts or messages, and we do not share them with advertisers or third-party analytics companies. Browsers that send a "Do Not Track" signal are not counted.</p>
  </div>
  <div class="profile-detail-card" style="margin-top:14px">
    <div class="card-label">Your choices</div>
@@ -332,7 +369,7 @@
 </section>
 </main>
 
-<div class="modal" id="loginModal"><div class="modal-box auth-box"><div class="modal-head"><div><b>Welcome to The EliteFounders</b><div class="auth-sub">Join the community of builders and founders.</div></div><button class="close" data-action="close-login">×</button></div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or continue with email</span></div><div class="form-grid"><div class="field full"><label>Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"></div></div><button class="btn primary auth-submit" data-action="email-login">Sign in</button><div class="auth-create">Don't have an account? <button data-action="openSignup">Create a new account</button></div></div></div>
+<div class="modal" id="loginModal"><div class="modal-box auth-box"><div class="modal-head"><div><b>Welcome to The EliteFounders</b><div class="auth-sub">Join the community of builders and founders.</div></div><button class="close" data-action="close-login">×</button></div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or continue with email</span></div><div class="form-grid"><div class="field full"><label>Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"></div></div><div class="ef4-forgot"><button type="button" data-ef4="forgot">Forgot password?</button></div><button class="btn primary auth-submit" data-action="email-login">Sign in</button><div class="auth-create">Don't have an account? <button data-action="openSignup">Create a new account</button></div></div></div>
 <div class="modal" id="signupModal"><div class="modal-box auth-box"><div class="modal-head"><div><b id="signupTitle">Create your account</b><div class="auth-sub" id="signupSub">Set up your founder profile.</div></div><button class="close" data-action="close-signup">×</button></div><div class="setup-step active" id="setupAccount"><div class="step-indicator">Step 1 of 2 · Account</div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or create with email</span></div><div class="form-grid"><div class="field full"><label>Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="signupPassword" type="password" autocomplete="new-password" placeholder="Create a password"></div></div><div class="setup-actions"><button class="btn" data-action="close-signup">Cancel</button><button class="btn primary" data-action="next-profile">Continue</button></div><div class="auth-create">Already have an account? <button data-action="openLogin">Sign in</button></div></div><div class="setup-step" id="setupProfile"><div class="step-indicator">Step 2 of 2 · Profile</div><div class="field full"><label>Full name</label><input id="signupName" autocomplete="name" placeholder="Your name"></div><div class="field full" id="accountEmailField" style="display:none"><label>Account email (used to sign in)</label><input id="signupAccountEmail" type="email" autocomplete="email" placeholder="you@example.com"><div style="font-size:10px;color:var(--muted);margin-top:4px">Changing this sends a confirmation link to your new email — the change only applies once you click it.</div></div><div class="field full"><label>Profile photo <span style="color:#9aa2ac">(optional)</span></label><div class="photo-picker"><div class="photo-preview" id="setupPhotoPreview">Photo</div><div><div style="font-size:12px;font-weight:650">Add a photo so people can recognize you</div><div style="font-size:10px;color:var(--muted);margin-top:3px">You can skip this and add one later.</div><div class="photo-actions"><label class="btn small" for="profilePhotoInput">Choose photo</label><button type="button" class="skip-link" data-action="skip-photo">Skip photo</button><input id="profilePhotoInput" type="file" accept="image/*" style="display:none" ></div></div></div></div><div class="form-grid" style="margin-top:13px"><div class="field full"><label>Tagline</label><input id="signupTagline" placeholder="e.g. Founder · Builder · AI Enthusiast"></div><div class="field full"><label>Location <span style="color:#9aa2ac">(optional)</span></label><input id="signupLocation" placeholder="e.g. Hyderabad, India"></div><div class="field full"><label>Instagram <span style="color:#9aa2ac">(optional)</span></label><input id="signupInstagram" placeholder="@yourhandle or full link"></div><div class="field full"><label>Contact email <span style="color:#9aa2ac">(optional — shown publicly so people can reach you)</span></label><input id="signupContactEmail" type="email" placeholder="you@example.com"></div><div class="field full"><label>About / bio</label><textarea id="signupBio" placeholder="A short bio about you and what you're working on"></textarea></div><div class="field full"><label>What can you offer?</label><textarea id="signupOffer" placeholder="Skills, experience, resources, services or knowledge you can bring"></textarea></div><div class="field full"><label>What are you looking for?</label><textarea id="signupLooking" placeholder="Co-founders, developers, designers, ideas, feedback, opportunities..."></textarea></div><div class="field full"><label>Projects you have built</label><div class="project-inputs" id="projectInputs"><div class="project-row-full"><div class="project-row"><input class="project-icon" placeholder="🚀" maxlength="4"><input class="project-name" placeholder="Project name"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)"><input class="project-tags" placeholder="Tags, comma separated"><select class="project-status"><option value="Building">Building</option><option value="Launched">Launched</option></select></div></div></div><button type="button" class="add-project" data-action="add-project">+ Add another project</button></div></div><div class="setup-actions"><button class="btn" data-action="back-account">Back</button><button class="btn primary" data-action="finish-profile">Create profile</button></div></div></div></div><div class="modal" id="promoModal"><div class="modal-box"><div class="modal-head"><div><b>Request a feature</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Send the details and the team can review them.</div></div><button class="close" data-action="close-promo">×</button></div><div class="form-grid"><div class="field"><label>Company</label><input id="promoCompany" placeholder="Company name"></div><div class="field"><label>Website</label><input id="promoWebsite" placeholder="https://"></div><div class="field full"><label>Description</label><textarea id="promoDesc" placeholder="Tell us briefly about your company or product"></textarea></div><div class="field full"><label>Contact</label><input id="promoContact" placeholder="Instagram / email"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-promo">Submit request</button></div></div>
 <div class="modal" id="launchModal"><div class="modal-box"><div class="modal-head"><div><b>Launch your product</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Share what you built with the community.</div></div><button class="close" data-action="close-launch">×</button></div><div class="form-grid"><div class="field full"><label>Product image <span style="color:#9aa2ac">(optional)</span></label><div class="photo-picker"><div class="photo-preview" id="launchPhotoPreview" style="border-radius:10px;width:70px;height:70px">Image</div><div><div style="font-size:12px;font-weight:650">Add a screenshot or cover image</div><div class="photo-actions"><label class="btn small" for="launchImageInput">Choose image</label><button type="button" class="skip-link" data-action="skip-launch-photo">Remove</button><input id="launchImageInput" type="file" accept="image/*" style="display:none"></div></div></div></div><div class="field full"><label>Product name</label><input id="launchTitle" placeholder="Product name"></div><div class="field full"><label>Category</label><input id="launchCategory" placeholder="e.g. Productivity, AI, Design"></div><div class="field full"><label>Description</label><textarea id="launchDescription" placeholder="What does it do? Who is it for?"></textarea></div><div class="field full"><label>Link</label><input id="launchUrl" placeholder="https://"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-launch">Publish launch</button></div></div>
 
@@ -344,7 +381,7 @@
 
 <div class="modal" id="postModal"><div class="modal-box"><div class="modal-head"><div><b>Create a post</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Share a photo with the community.</div></div><button class="close" data-action="close-post">×</button></div><div class="form-grid"><div class="field full"><label>Photo</label><div class="photo-picker"><div class="photo-preview" id="postPhotoPreview" style="border-radius:10px;width:70px;height:70px">Image</div><div><div style="font-size:12px;font-weight:650">Choose a photo to share</div><div class="photo-actions"><label class="btn small" for="postImageInput">Choose photo</label><input id="postImageInput" type="file" accept="image/*" style="display:none"></div></div></div></div><div class="field full"><label>Caption <span style="color:#9aa2ac">(optional)</span></label><textarea id="postCaption" placeholder="Write a caption..."></textarea></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-post">Post</button></div></div>
 
-<div class="modal" id="notificationsModal" aria-label="Notifications"><div class="modal-box ef-notifications-box"><div class="modal-head"><div><b>Notifications</b><div class="ef-modal-subtitle">Updates from your founder community</div></div><button class="close" data-action="close-notifications" aria-label="Close notifications">×</button></div><div id="notificationsList" class="ef-notifications-list" aria-live="polite"></div></div></div>
+<div class="modal ef-page" id="notificationsModal" aria-label="Notifications"><div class="modal-box ef-notifications-box ef-page-box"><div class="modal-head ef-page-head"><button class="close" data-action="close-notifications" aria-label="Back">×</button><div class="ef-page-title"><b>Notifications</b><div class="ef-modal-subtitle">Updates from your founder community</div></div></div><div id="ef4AlertPrompt" class="ef4-alert" hidden></div><div id="notificationsList" class="ef-notifications-list" aria-live="polite"></div></div></div>
 
 <div class="modal ef-chat-modal" id="chatModal" aria-label="Direct messages"><div class="modal-box ef-chat-box">
   <div class="modal-head ef-chat-head">
@@ -368,7 +405,7 @@
   </div>
 </div></div>
 
-<div class="modal" id="inboxModal" aria-label="Messages"><div class="modal-box ef-inbox-box"><div class="modal-head"><div><b>Messages</b><div class="ef-modal-subtitle">Your conversations with builders</div></div><button class="close" data-action="close-inbox" aria-label="Close messages">×</button></div><div id="inboxList" class="ef-inbox-list" aria-live="polite"></div></div></div>
+<div class="modal ef-page" id="inboxModal" aria-label="Messages"><div class="modal-box ef-inbox-box ef-page-box"><div class="modal-head ef-page-head"><button class="close" data-action="close-inbox" aria-label="Back">×</button><div class="ef-page-title"><b>Messages</b><div class="ef-modal-subtitle">Your conversations with builders</div></div></div><label class="ef4-search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="ef4MsgSearch" type="search" placeholder="Search builders to message" autocomplete="off" aria-label="Search builders to message"></label><div id="inboxList" class="ef-inbox-list" aria-live="polite"></div></div></div>
 
 
 <nav class="ef-liquid-tabbar" id="efLiquidTabbar" aria-label="Main navigation">
@@ -407,20 +444,22 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<script src="js/data.js"></script>
-<script src="js/render.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/badges.js"></script>
-<script src="js/main.js"></script>
-<script src="js/pwa.js"></script>
-<script src="js/extras.js"></script>
-<script src="js/challenge.js"></script>
-<script src="js/verified.js"></script>
-<script src="js/create-sheet.js"></script>
-<script src="js/chat-media.js"></script>
-<script src="js/chat-actions.js"></script>
-<script src="js/post-preview.js"></script>
-<script src="js/update2.js"></script>
-<script src="js/update3.js"></script>
+<script src="js/data.js?v=9"></script>
+<script src="js/render.js?v=9"></script>
+<script src="js/auth.js?v=9"></script>
+<script src="js/badges.js?v=9"></script>
+<script src="js/analytics.js?v=9"></script>
+<script src="js/main.js?v=9"></script>
+<script src="js/pwa.js?v=9"></script>
+<script src="js/extras.js?v=9"></script>
+<script src="js/challenge.js?v=9"></script>
+<script src="js/verified.js?v=9"></script>
+<script src="js/create-sheet.js?v=9"></script>
+<script src="js/chat-media.js?v=9"></script>
+<script src="js/chat-actions.js?v=9"></script>
+<script src="js/post-preview.js?v=9"></script>
+<script src="js/update2.js?v=9"></script>
+<script src="js/update3.js?v=9"></script>
+<script src="js/update4.js?v=9"></script>
 </body>
 </html>
