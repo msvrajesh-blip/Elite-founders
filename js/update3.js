@@ -27,11 +27,6 @@
       const signals = $('homeSignals')?.closest('.section');
       if(daily) daily.insertAdjacentElement('afterend', section); else if(signals) signals.insertAdjacentElement('beforebegin',section); else home.appendChild(section);
     }
-    if(!$('ef3InstallCard')){
-      const card = document.createElement('section'); card.id='ef3InstallCard'; card.className='ef3-tools-card';
-      card.innerHTML='<div class="ef3-tools-copy"><div class="ef3-label">YOUR BUILDER SPACE</div><h3>Keep EliteFounders close</h3><p>Install the app-like experience on your phone and choose whether to receive community alerts.</p></div><div class="ef3-tools-actions"><button type="button" class="ef3-btn primary" id="ef3InstallBtn">Install app</button><button type="button" class="ef3-btn" id="ef3NotifyBtn">Enable notifications</button></div><p class="ef3-status" id="ef3NotifyStatus" aria-live="polite"></p>';
-      const home = $('home'); if(home){ const hero=$('ef2DailyTask')||home.querySelector('.hero'); if(hero)hero.insertAdjacentElement('afterend',card); else home.prepend(card); }
-    }
   }
   function renderFounder(){
     const target=$('ef3FounderContent'); if(!target)return;
@@ -48,27 +43,33 @@
   }
   function renderFallbacks(){
     const posts=$('homePosts');
-    if(posts && !(typeof dbPosts!=='undefined'&&Array.isArray(dbPosts)&&dbPosts.length) && !posts.querySelector('.ef3-editorial-card')){
+    if(posts && posts.dataset.hasLoaded==='true' && !(typeof dbPosts!=='undefined'&&Array.isArray(dbPosts)&&dbPosts.length) && !posts.querySelector('.ef3-editorial-card')){
       posts.dataset.ef3EditorialFallback='true';
       posts.innerHTML=SOURCES.map(s=>`<article class="ef3-editorial-card"><span class="ef3-label">EDITOR'S READING LIST</span><h3>${esc(s.name)}</h3><p>${esc(s.text)}</p><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Read official updates ↗</a></article>`).join('');
     } else if(posts && typeof dbPosts!=='undefined'&&Array.isArray(dbPosts)&&dbPosts.length){ posts.dataset.ef3EditorialFallback='false'; }
     const launches=$('homeLaunches');
-    if(launches && !(typeof dbLaunches!=='undefined'&&Array.isArray(dbLaunches)&&dbLaunches.length) && !launches.querySelector('.ef3-editorial-card')){
+    if(launches && launches.dataset.hasLoaded==='true' && !(typeof dbLaunches!=='undefined'&&Array.isArray(dbLaunches)&&dbLaunches.length) && !launches.querySelector('.ef3-editorial-card')){
       launches.dataset.ef3EditorialFallback='true';
       launches.innerHTML='<article class="ef3-editorial-card"><span class="ef3-label">LAUNCH INSPIRATION</span><h3>Share your first build</h3><p>It can be a prototype, a useful tool, or a small experiment. Your first launch does not need to be perfect.</p><button type="button" class="ef3-btn primary" data-action="openLaunch">Launch your product</button></article><article class="ef3-editorial-card"><span class="ef3-label">BUILDER NOTE</span><h3>Show the progress, not just the finish</h3><p>Share what you tried, what you learned, and what kind of help would move the project forward.</p><button type="button" class="ef3-btn" data-action="openPost">Share an update</button></article>';
     } else if(launches && typeof dbLaunches!=='undefined'&&Array.isArray(dbLaunches)&&dbLaunches.length){ launches.dataset.ef3EditorialFallback='false'; }
   }
   function updateNotifyUI(){
-    const btn=$('ef3NotifyBtn'),status=$('ef3NotifyStatus'); if(!btn||!status)return;
-    if(!('Notification' in window)){ btn.textContent='Notifications unavailable';btn.disabled=true;status.textContent='This browser does not support notifications. In-app notifications still work.';return; }
-    if(Notification.permission==='denied'){btn.textContent='Notifications blocked';btn.disabled=true;status.textContent='Notifications are blocked in browser settings. You can still use the in-app notification bell.';return;}
+    const btns=document.querySelectorAll('[data-ef3="notify"]'), notes=document.querySelectorAll('[data-ef3="notify-status"]');
+    const set=(label,note,disabled)=>{ btns.forEach(b=>{b.textContent=label;b.disabled=!!disabled;}); notes.forEach(n=>{n.textContent=note;}); document.documentElement.setAttribute('data-ef-notify',disabled&&label!=='Enabled'?'off':(label==='Enabled'?'on':'ask')); };
+    if(!('Notification' in window)){ set('Not available','This browser does not support notifications. In-app notifications still work.',true); return; }
+    if(Notification.permission==='denied'){ set('Blocked','Notifications are blocked in your browser settings. The in-app bell still works.',true); return; }
     const id=userId();
-    if(Notification.permission==='granted'&&id&&isOptedIn(id)){btn.textContent='Notifications enabled';status.textContent='Community alerts can appear while EliteFounders is open.';return;}
-    btn.disabled=false;btn.textContent='Enable notifications';status.textContent='Optional. Your browser will ask for permission.';
+    if(Notification.permission==='granted'&&id&&isOptedIn(id)){ set('Enabled','Alerts can appear while EliteFounders is open.',true); return; }
+    set('Enable','Optional. Your browser will ask for permission.',false);
+  }
+  function updateInstallUI(){
+    const standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+    document.querySelectorAll('[data-ef3="install"]').forEach(b=>{ b.textContent=standalone?'Installed':'Install'; b.disabled=!!standalone; });
+    document.querySelectorAll('[data-ef3="install-status"]').forEach(n=>{ n.textContent=standalone?'You are using the installed app.':(installPromptEvent?'Add EliteFounders to your home screen.':'Use your browser menu: Install app or Add to Home screen.'); });
   }
   async function installApp(){
     if(installPromptEvent){
-      try{installPromptEvent.prompt();const result=await installPromptEvent.userChoice; if(result?.outcome==='accepted'&&typeof toast==='function')toast('EliteFounders installation started.');installPromptEvent=null;$('ef3InstallBtn').textContent='Install app';}
+      try{installPromptEvent.prompt();const result=await installPromptEvent.userChoice; if(result?.outcome==='accepted'&&typeof toast==='function')toast('EliteFounders installation started.');installPromptEvent=null;updateInstallUI();}
       catch(_){ if(typeof toast==='function')toast('Use your browser menu and choose Add to Home screen.'); }
     }else if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches){if(typeof toast==='function')toast('EliteFounders is already installed.');}
     else if(typeof toast==='function')toast('In your browser menu, choose Install app or Add to Home screen.');
@@ -107,19 +108,20 @@
     updateNotifyUI();
   }
   function bind(){
-    $('ef3InstallBtn')?.addEventListener('click',installApp);
-    $('ef3NotifyBtn')?.addEventListener('click',enableNotifications);
     document.addEventListener('click',async e=>{
+      if(e.target.closest('[data-ef3="install"]')){installApp();return;}
+      if(e.target.closest('[data-ef3="notify"]')){enableNotifications();return;}
       const profile=e.target.closest('[data-ef3-profile]');
       if(profile&&typeof viewProfile==='function'){await viewProfile(profile.getAttribute('data-ef3-profile'));return;}
       const message=e.target.closest('[data-ef3-message]');
       if(message&&typeof openChat==='function'){if(!userId()&&typeof openLogin==='function')openLogin();else await openChat(message.getAttribute('data-ef3-message'));}
     });
-    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPromptEvent=e;const b=$('ef3InstallBtn');if(b)b.textContent='Install app';});
-    window.addEventListener('appinstalled',()=>{installPromptEvent=null;const b=$('ef3InstallBtn');if(b)b.textContent='Installed';if(typeof toast==='function')toast('EliteFounders was installed.');});
+    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPromptEvent=e;updateInstallUI();});
+    window.addEventListener('appinstalled',()=>{installPromptEvent=null;updateInstallUI();if(typeof toast==='function')toast('EliteFounders was installed.');});
   }
   function init(){
-    injectUI();bind();renderFounder();renderFallbacks();syncUser();
+    injectUI();bind();renderFounder();renderFallbacks();syncUser();updateInstallUI();
+    window.efInstallApp=installApp;window.efEnableNotifications=enableNotifications;window.efRenderFallbacks=renderFallbacks;window.efRenderFounder=renderFounder;window.efRefreshAlertUI=function(){updateNotifyUI();updateInstallUI();};
     const people=$('peopleGrid');if(people&&window.MutationObserver)new MutationObserver(()=>renderFounder()).observe(people,{childList:true,subtree:true});
     const launches=$('launchGrid');if(launches&&window.MutationObserver)new MutationObserver(()=>renderFallbacks()).observe(launches,{childList:true});
     const homePosts=$('homePosts');if(homePosts&&window.MutationObserver)new MutationObserver(()=>renderFallbacks()).observe(homePosts,{childList:true});
