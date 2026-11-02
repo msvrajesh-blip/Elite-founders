@@ -504,20 +504,35 @@ safeSetupFilters();
    ========================================================= */
 
 (async()=>{
-  try{
-    if(typeof initAuth==="function"){ await initAuth(); }
-  }catch(err){
-    console.error("EliteFounders auth init failed:", err);
-    toast("Authentication could not be initialized.");
-  }
+  const uidNow=()=>{ try{ return (typeof currentUser!=="undefined" && currentUser) ? currentUser.id : null; }catch(_){ return null; } };
+  let feedUser=null;
 
-  try{
-    if(typeof loadCommunityData==="function"){ await loadCommunityData(); }
-  }catch(err){
-    console.error("EliteFounders community load failed:", err);
-  }
+  /* Sign-in check and the community feed now load AT THE SAME TIME (before: one after the other). */
+  const authP=(async()=>{
+    try{
+      if(typeof initAuth==="function"){ await initAuth(); }
+    }catch(err){
+      console.error("EliteFounders auth init failed:", err);
+      toast("Authentication could not be initialized.");
+    }
+  })();
+  const feedP=(async()=>{
+    try{
+      if(typeof loadCommunityData==="function"){ await loadCommunityData(); feedUser=uidNow(); }
+    }catch(err){
+      console.error("EliteFounders community load failed:", err);
+    }
+  })();
 
+  await authP;
+  /* The feed shows skeleton cards while it loads, so the splash no longer waits for it. */
   if(window.__EFStatus){ window.__EFStatus.ready(); }
+  await feedP;
+
+  /* If the feed finished before we knew who is signed in, load it once more so liked hearts are right. */
+  if(uidNow() && feedUser!==uidNow()){
+    try{ await loadCommunityData(); }catch(err){ console.error("EliteFounders community reload failed:", err); }
+  }
 })();
 
 // Safety net: never leave users stuck on the loading screen on a slow connection
