@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "online.elitefounders.twa",
+        "sha256_cert_fingerprints": ["19:30:82:32:2E:48:50:DA:7D:3C:C2:AD:6F:DB:CA:58:D4:B4:29:CF:59:1E:79:D9:C4:45:EE:8C:46:59:03:A3"]
+      }
+    }]
