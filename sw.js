@@ -11,7 +11,7 @@ const EF_ASSETS = [
   './js/data.js?v=9', './js/render.js?v=9', './js/auth.js?v=9', './js/analytics.js?v=9', './js/main.js?v=9',
   './js/extras.js?v=9', './js/challenge.js?v=9', './js/verified.js?v=9', './js/create-sheet.js?v=9',
   './js/chat-media.js?v=9', './js/chat-actions.js?v=9', './js/post-preview.js?v=9',
-  './js/update2.js?v=9', './js/update3.js?v=9', './js/update4.js?v=9', './manifest.webmanifest', './icon-192.png', './icon-512.png'
+  './js/update2.js?v=9', './js/update3.js?v=9', './js/update4.js?v=9', './manifest.json', './icon-192.png', './icon-512.png'
 ];
 
 self.addEventListener('install', event => {
