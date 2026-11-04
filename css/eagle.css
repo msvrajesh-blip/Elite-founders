@@ -57,8 +57,12 @@ html.eg-lock,html.eg-lock body{overflow:hidden!important;overscroll-behavior:non
 .eg-avatar svg{width:25px;height:25px;display:block}
 .eg-title{min-width:0;flex:1;line-height:1.2}
 .eg-title b{display:block;font-family:Georgia,"Times New Roman",serif;font-size:21px;font-weight:600;letter-spacing:-.2px}
-.eg-title span{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--eg-muted);margin-top:2px}
-.eg-title span:before{content:"";width:7px;height:7px;border-radius:50%;background:#2fa36b;flex:none}
+.eg-title span{display:block;font-size:11px;color:var(--eg-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eg-title span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#2fa36b;margin-right:6px;vertical-align:1px}
+.eg-sound .eg-vol-off{display:none}
+.eg-sound.off .eg-vol-on{display:none}
+.eg-sound.off .eg-vol-off{display:block}
+.eg-sound.off{color:var(--eg-muted)}
 .eg-theme .eg-sun{display:none}
 .eg-page[data-theme="dark"] .eg-theme .eg-sun{display:block}
 .eg-page[data-theme="dark"] .eg-theme .eg-moon{display:none}
