@@ -20,17 +20,27 @@
     offlineScreen.style.display = "none";
   }
 
+  let hideTimer = null, hideTimer2 = null;
+  /* Keep the intro animation on screen long enough to finish its first beat (no half-played flash on fast loads). */
+  const MIN_LOADER_MS = 750;
+
   function hideLoadingScreen(){
-    if(!loadingScreen) return;
-    loadingScreen.style.opacity = "0";
-    loadingScreen.style.pointerEvents = "none";
-    setTimeout(()=>{ if(loadingScreen){ loadingScreen.style.display = "none"; } },220);
+    if(!loadingScreen || hideTimer) return;
+    const wait = Math.max(0, MIN_LOADER_MS - (window.performance ? performance.now() : MIN_LOADER_MS));
+    hideTimer = setTimeout(()=>{
+      hideTimer = null;
+      loadingScreen.classList.add("is-leaving");
+      loadingScreen.style.pointerEvents = "none";
+      hideTimer2 = setTimeout(()=>{ hideTimer2 = null; if(loadingScreen){ loadingScreen.style.display = "none"; } },460);
+    }, wait);
   }
 
   function showLoadingScreen(){
     if(!loadingScreen) return;
+    clearTimeout(hideTimer); clearTimeout(hideTimer2); hideTimer = hideTimer2 = null;
+    loadingScreen.classList.remove("is-leaving");
     loadingScreen.style.display = "flex";
-    loadingScreen.style.opacity = "1";
+    loadingScreen.style.opacity = "";
     loadingScreen.style.pointerEvents = "auto";
   }
 
@@ -540,22 +550,31 @@ setTimeout(()=>{ if(window.__EFStatus){ window.__EFStatus.ready(); } },8000);
 
 /* Keep the direct-message composer inside the visible Android/iOS keyboard viewport. */
 (function setupChatVisualViewport(){
+  /* Android (Chrome / the installed app) now resizes the page itself when the keyboard opens
+     (viewport meta: interactive-widget=resizes-content), so the chat just fills the screen and no script
+     has to change its height. That script was the main cause of the chat flickering on Android.
+     iPhone/iPad still need it, so it stays for them, but throttled to one update per frame. */
+  const isAndroid = /Android/i.test(navigator.userAgent || '');
+  if (isAndroid) { document.documentElement.classList.add('ef-android'); return; }
+  let last = 0, queued = false;
   const applyChatViewport = () => {
-    const modal = document.getElementById('chatModal');
-    if (!modal || !window.visualViewport) return;
-    const height = Math.max(260, Math.round(window.visualViewport.height));
-    modal.style.setProperty('--ef-available-height', height + 'px');
-    if (modal.classList.contains('show') && document.activeElement?.id === 'chatInput') {
-      requestAnimationFrame(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const modal = document.getElementById('chatModal');
+      if (!modal || !window.visualViewport) return;
+      const height = Math.max(260, Math.round(window.visualViewport.height));
+      if (Math.abs(height - last) < 2) return;
+      last = height;
+      modal.style.setProperty('--ef-available-height', height + 'px');
+      if (modal.classList.contains('show') && document.activeElement?.id === 'chatInput') {
         const messages = document.getElementById('chatMessages');
         if (messages) messages.scrollTop = messages.scrollHeight;
-      });
-    }
+      }
+    });
   };
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', applyChatViewport, { passive: true });
-    window.visualViewport.addEventListener('scroll', applyChatViewport, { passive: true });
-  }
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', applyChatViewport, { passive: true });
   window.addEventListener('resize', applyChatViewport, { passive: true });
   document.addEventListener('focusin', e => { if (e.target?.id === 'chatInput') setTimeout(applyChatViewport, 80); });
   applyChatViewport();
