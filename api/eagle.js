@@ -2,8 +2,12 @@
    Your Gemini key lives ONLY here, as the environment variable GEMINI_API_KEY.
    It is never sent to the browser. */
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
+/* Models are tried in this order. If Google retires one (404), Eagle moves to the next and remembers the one that works.
+   To force a specific model, set GEMINI_MODEL in Vercel. */
+const MODELS = [process.env.GEMINI_MODEL, "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]
+  .filter(Boolean).filter((m, i, a) => a.indexOf(m) === i);
+let workingModel = null;
+const endpointFor = m => "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent";
 
 const SYSTEM_PROMPT = [
   "You are Eagle, the AI assistant inside The EliteFounders, a community app where founders and builders share launches, ideas, tools and startup news, and meet each other.",
@@ -77,30 +81,40 @@ module.exports = async function handler(req, res) {
   const contents = clean(body && body.messages);
   if (!contents) return res.status(400).json({ error: "Please send a message (up to 4000 characters)." });
 
-  const payload = {
-    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-    contents,
-    generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
+  const buildPayload = model => {
+    const payload = {
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      contents,
+      generationConfig: { temperature: 0.7, maxOutputTokens: 4096 }
+    };
+    if (/2\.5-flash/.test(model)) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };  /* faster replies */
+    return JSON.stringify(payload);
   };
-  if (/2\.5-flash/.test(MODEL)) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };  /* faster replies */
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 25000);
   try {
-    const r = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify(payload),
-      signal: ctrl.signal
-    });
-    const data = await r.json().catch(() => ({}));
+    const order = workingModel ? [workingModel].concat(MODELS.filter(m => m !== workingModel)) : MODELS;
+    let r = null, data = {}, used = null;
+    for (const model of order) {
+      r = await fetch(endpointFor(model), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: buildPayload(model),
+        signal: ctrl.signal
+      });
+      data = await r.json().catch(() => ({}));
+      if (r.ok) { used = model; workingModel = model; break; }
+      console.error("Eagle: Gemini error", r.status, "model=" + model, data && data.error && data.error.message);
+      if (r.status === 404 && model === workingModel) workingModel = null;
+      if (r.status !== 404) break;          /* only a missing/retired model moves on to the next one */
+    }
     if (!r.ok) {
-      console.error("Eagle: Gemini error", r.status, data && data.error && data.error.message);
       if (r.status === 429) return res.status(503).json({ error: "Eagle is very busy right now. Try again in a moment." });
       return res.status(502).json({ error: "Eagle couldn't answer right now. Please try again." });
     }
     const cand = data.candidates && data.candidates[0];
-    const text = cand && cand.content && cand.content.parts ? cand.content.parts.map(p => p.text || "").join("").trim() : "";
+    const text = cand && cand.content && cand.content.parts ? cand.content.parts.filter(p => !p.thought).map(p => p.text || "").join("").trim() : "";
     if (!text) {
       const blocked = (data.promptFeedback && data.promptFeedback.blockReason) || (cand && cand.finishReason === "SAFETY");
       return res.status(200).json({ reply: blocked ? "I can't help with that one. Ask me something else about building or growing your project." : "I didn't get an answer that time. Please try again." });
