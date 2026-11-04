@@ -3,15 +3,15 @@
    - Versioned CSS/JS/icons (the ?v=NN in index.html): cache first, so repeat visits start almost instantly.
    - Everything else same-origin: network first, cache as fallback.
    Bump EF_VERSION together with the ?v= number in index.html whenever you deploy changes. */
-const EF_VERSION = 'v9';
+const EF_VERSION = 'v10';
 const EF_CACHE = 'elitefounders-shell-' + EF_VERSION;
 const EF_ASSETS = [
   './', './index.html',
-  './css/styles.css?v=9', './css/update2.css?v=9', './css/update3.css?v=9', './css/update4.css?v=9',
-  './js/data.js?v=9', './js/render.js?v=9', './js/auth.js?v=9', './js/analytics.js?v=9', './js/main.js?v=9',
-  './js/extras.js?v=9', './js/challenge.js?v=9', './js/verified.js?v=9', './js/create-sheet.js?v=9',
-  './js/chat-media.js?v=9', './js/chat-actions.js?v=9', './js/post-preview.js?v=9',
-  './js/update2.js?v=9', './js/update3.js?v=9', './js/update4.js?v=9', './manifest.json', './icon-192.png', './icon-512.png'
+  './css/styles.css?v=10', './css/update2.css?v=10', './css/update3.css?v=10', './css/update4.css?v=10', './css/update5.css?v=10',
+  './js/data.js?v=10', './js/render.js?v=10', './js/auth.js?v=10', './js/analytics.js?v=10', './js/main.js?v=10',
+  './js/extras.js?v=10', './js/challenge.js?v=10', './js/verified.js?v=10', './js/create-sheet.js?v=10',
+  './js/chat-media.js?v=10', './js/chat-actions.js?v=10', './js/post-preview.js?v=10',
+  './js/update2.js?v=10', './js/update3.js?v=10', './js/update4.js?v=10', './js/update5.js?v=10', './js/badges.js?v=10', './js/pwa.js?v=10', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
