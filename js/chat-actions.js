@@ -95,6 +95,15 @@
   };
 
   /* ---------- delete ---------- */
+  function doDeleteForMe(m){
+    if(!m||m.id==null)return;
+    var key="ef-hidden-messages-"+meId()+"-"+(typeof currentConversationId!=="undefined"?currentConversationId:"");
+    var ids=[];try{ids=JSON.parse(localStorage.getItem(key)||"[]");}catch(e){}
+    if(!ids.includes(String(m.id)))ids.push(String(m.id));
+    try{localStorage.setItem(key,JSON.stringify(ids));}catch(e){}
+    var row=document.querySelector('.msg-row[data-message-id="'+CSS.escape(String(m.id))+'"]');if(row)row.remove();
+    closeMenu();toast("Message deleted from your view");
+  }
   async function doDelete(m){
     if(!m||m.sender_id!==meId()) return;
     var r=await efSupabase.from("messages").update({deleted_at:new Date().toISOString(),text:"",image_path:null}).eq("id",m.id).eq("sender_id",meId()).select().maybeSingle();
@@ -165,9 +174,15 @@
     var mine=m.sender_id===meId(), acts=[["reply","Reply"]];
     if(m.text) acts.push(["copy","Copy text"]);
     if(mine&&m.text&&!m.image_path) acts.push(["edit","Edit"]);
-    if(mine) acts.push(["delete","Delete","danger"]);
+    if(mine) acts.push(["unsend","Unsend","danger"]);
+    acts.push(["delete","Delete for me","danger"]);
     acts.push(["cancel","Cancel","muted"]);
     setActions(acts,snippetOf(m));
+    var rect=bubble.getBoundingClientRect(), sheet=menu.querySelector(".ef-msg-sheet");
+    var width=Math.min(300,window.innerWidth-24);
+    sheet.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12))+"px";
+    sheet.style.top=Math.max(12,Math.min(rect.top-125,window.innerHeight-190))+"px";
+    sheet.style.bottom="auto"; sheet.style.position="fixed";
     menu.classList.add("show"); menuOpenedAt=Date.now();
   }
   function closeMenu(){ if(menu) menu.classList.remove("show"); clearSelected(); }
@@ -177,10 +192,11 @@
     if(a==="reply"){ closeMenu(); return startReply(m); }
     if(a==="edit"){ closeMenu(); return startEdit(m); }
     if(a==="copy"){ closeMenu(); return copyText(m.text||""); }
-    if(a==="delete"){
-      setActions([["confirm-delete","Delete for everyone","danger"],["cancel","Cancel","muted"]],"Delete this message for everyone? This can't be undone.");
+    if(a==="unsend"){
+      setActions([["confirm-delete","Unsend for everyone","danger"],["cancel","Cancel","muted"]],"Remove this message for everyone? This can't be undone.");
       return;
     }
+    if(a==="delete"){ closeMenu(); return doDeleteForMe(m); }
     if(a==="confirm-delete"){ closeMenu(); return doDelete(m); }
   }
   function copyText(t){
