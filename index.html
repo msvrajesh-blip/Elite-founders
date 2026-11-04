@@ -1,511 +1,158 @@
-<!doctype html>
+```html
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#f7f8fa">
-<link rel="manifest" href="/manifest.json">
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});});}</script>
-<link rel="preconnect" href="https://npsavcypmxmluoivcufg.supabase.co" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link rel="preconnect" href="https://imgh.in">
-<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="EliteFounders">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>The EliteFounders</title>
-<meta name="description" content="The EliteFounders is a community for founders, builders and students interested in AI, business and startups. Share ideas, launch products, find co-founders and connect with like-minded people.">
-<link rel="canonical" href="https://www.elitefounders.online/">
-<link rel="icon" type="image/png" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta property="og:title" content="The EliteFounders">
-<meta property="og:description" content="Ideas become something bigger. The EliteFounders is a place to discover technology, explore new ideas, find builders and see what people are creating.">
-<meta property="og:image" content="https://imgh.in/host/q1vopi">
-<meta property="og:url" content="https://www.elitefounders.online">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  "name": "The EliteFounders",
-  "url": "https://www.elitefounders.online",
-  "logo": "https://imgh.in/host/q1vopi",
-  "founder": {
-    "@type": "Person",
-    "name": "Srinivasa Venkata Rajesh",
-    "jobTitle": "Founder, CEO & Developer",
-    "url": "https://www.elitefounders.online",
-    "sameAs": [
-      "https://instagram.com/m_s_v_r_"
-    ]
-  }
-}
-</script>
-<link rel="stylesheet" href="css/styles.css?v=11">
-<link rel="stylesheet" href="css/update2.css?v=11">
-<link rel="stylesheet" href="css/update3.css?v=11">
-<link rel="stylesheet" href="css/update4.css?v=11">
-<link rel="stylesheet" href="css/update5.css?v=11">
-<link rel="stylesheet" href="css/eagle.css?v=13">
-<style id="efLoaderCss">
-#loadingScreen{position:fixed;inset:0;z-index:300;background:#f7f8fa;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:1;transition:opacity .22s ease}
-#loadingScreen::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 50% 42%,#fff 0%,rgba(255,255,255,0) 52%);opacity:.9;animation:efLdGlow 3.2s ease-in-out infinite}
-.ef-ld{position:relative;display:grid;justify-items:center;gap:0;padding:24px;text-align:center}
-.ef-ld-stage{width:230px;height:230px;margin-bottom:6px}
-.ef-ld-svg{width:100%;height:100%;overflow:visible}
-.ef-ld-svg *{transform-box:fill-box;transform-origin:center}
-.ef-ld-tile{animation:efLdPop .8s cubic-bezier(.2,1.35,.35,1) both;filter:drop-shadow(0 18px 28px rgba(18,48,77,.28))}
-.ef-ld-glyph{fill:none;stroke:#fff;stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:efLdDraw .55s cubic-bezier(.65,0,.35,1) both}
-.ef-ld-glyph.g-e{animation-delay:.42s}
-.ef-ld-glyph.g-f{animation-delay:.66s}
-.ef-ld-gold{fill:none;stroke:url(#efLdGold);stroke-width:4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:efLdDraw .5s cubic-bezier(.65,0,.35,1) 1.05s both}
-.ef-ld-sheen{fill:url(#efLdSheenG);animation:efLdSheen 2.8s cubic-bezier(.5,0,.3,1) 1.5s infinite;transform-box:view-box}
-.ef-ld-ring{fill:none;stroke:#234a73;stroke-width:1.2;opacity:0;animation:efLdRing 2.8s cubic-bezier(.2,.6,.3,1) 1.1s infinite}
-.ef-ld-ring.r2{animation-delay:2.5s}
-.ef-ld-orbit{opacity:0;animation:efLdIn .7s ease 1.1s forwards,efLdSpin 14s linear 1.1s infinite;transform-origin:110px 110px;transform-box:view-box}
-.ef-ld-net{fill:rgba(35,74,115,.05);stroke:rgba(35,74,115,.28);stroke-width:1;stroke-dasharray:3 5;stroke-linejoin:round}
-.ef-ld-node{fill:#234a73;animation:efLdNode 1.8s ease-in-out infinite}
-.ef-ld-node.n2{fill:#c9a24b;animation-delay:.6s}
-.ef-ld-node.n3{animation-delay:1.2s}
-.ef-ld-word{display:flex;justify-content:center;font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:500;letter-spacing:.2px;color:#17202a;line-height:1.1;min-height:26px}
-.ef-ld-word span{display:inline-block;opacity:0;transform:translateY(14px);animation:efLdRise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(1s + var(--i) * .035s)}
-.ef-ld-sub{margin-top:10px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#697381;font-weight:650;opacity:0;animation:efLdSub 1s ease 1.7s both}
-.ef-ld-track{width:140px;height:2px;margin-top:22px;border-radius:2px;background:#e3e7ec;overflow:hidden;position:relative;opacity:0;animation:efLdIn .5s ease 1.5s forwards}
-.ef-ld-track i{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:2px;background:linear-gradient(90deg,rgba(35,74,115,0),#234a73 55%,#c9a24b);animation:efLdSlide 1.3s cubic-bezier(.6,0,.4,1) infinite}
-@keyframes efLdPop{0%{transform:scale(.55) rotate(-8deg);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
-@keyframes efLdDraw{to{stroke-dashoffset:0}}
-@keyframes efLdSheen{0%{transform:translateX(-140px) rotate(18deg)}55%,100%{transform:translateX(150px) rotate(18deg)}}
-@keyframes efLdRing{0%{transform:scale(.9);opacity:.45}100%{transform:scale(2.05);opacity:0}}
-@keyframes efLdIn{to{opacity:1}}
-@keyframes efLdSpin{to{transform:rotate(360deg)}}
-@keyframes efLdNode{0%,100%{transform:scale(1)}50%{transform:scale(1.55)}}
-@keyframes efLdRise{to{opacity:1;transform:none}}
-@keyframes efLdSub{0%{opacity:0;letter-spacing:.1em}100%{opacity:1;letter-spacing:.3em}}
-@keyframes efLdSlide{0%{transform:translateX(-105%)}100%{transform:translateX(290%)}}
-@keyframes efLdGlow{0%,100%{opacity:.55}50%{opacity:1}}
-@media(prefers-reduced-motion:reduce){#loadingScreen::before,.ef-ld-sheen,.ef-ld-ring,.ef-ld-orbit,.ef-ld-node,.ef-ld-track i{animation:none}.ef-ld-tile,.ef-ld-glyph,.ef-ld-gold,.ef-ld-word span,.ef-ld-sub,.ef-ld-track{animation:none;opacity:1;transform:none;stroke-dashoffset:0}.ef-ld-orbit{opacity:1}.ef-ld-track i{width:100%;opacity:.3}}
-</style>
-<link rel="stylesheet" href="css/founder-networks.css?v=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elite Founders - Founder Networks</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/founder-networks.css">
+  <link rel="stylesheet" href="css/eagle.css">
+  <link rel="stylesheet" href="css/update2.css">
+  <link rel="stylesheet" href="css/update3.css">
+  <link rel="stylesheet" href="css/update4.css">
+  <link rel="stylesheet" href="css/update5.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#111827">
 </head>
-<body>
-<div id="loadingScreen" role="status" aria-live="polite" aria-label="Loading The EliteFounders">
-  <div class="ef-ld">
-    <div class="ef-ld-stage">
-      <svg class="ef-ld-svg" viewBox="0 0 220 220" aria-hidden="true">
-        <defs>
-          <linearGradient id="efLdTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6194"/><stop offset="1" stop-color="#10294a"/></linearGradient>
-          <linearGradient id="efLdGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9a24b"/><stop offset="1" stop-color="#f3dc92"/></linearGradient>
-          <linearGradient id="efLdSheenG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-          <clipPath id="efLdClip"><rect x="62" y="62" width="96" height="96" rx="27"/></clipPath>
-        </defs>
-        <circle class="ef-ld-ring" cx="110" cy="110" r="50"/>
-        <circle class="ef-ld-ring r2" cx="110" cy="110" r="50"/>
-        <g class="ef-ld-orbit">
-          <polygon class="ef-ld-net" points="110,20 188,155 32,155"/>
-          <circle class="ef-ld-node n1" cx="110" cy="20" r="5"/>
-          <circle class="ef-ld-node n2" cx="188" cy="155" r="5"/>
-          <circle class="ef-ld-node n3" cx="32" cy="155" r="5"/>
-        </g>
-        <g class="ef-ld-tile">
-          <rect x="62" y="62" width="96" height="96" rx="27" fill="url(#efLdTile)"/>
-          <path class="ef-ld-glyph g-e" pathLength="1" d="M101 86H85V122H101M85 104H98"/>
-          <path class="ef-ld-glyph g-f" pathLength="1" d="M135 86H119V122M119 104H132"/>
-          <path class="ef-ld-gold" pathLength="1" d="M85 136H135"/>
-          <g clip-path="url(#efLdClip)"><rect class="ef-ld-sheen" x="40" y="40" width="46" height="140"/></g>
-        </g>
-      </svg>
-    </div>
-    <div class="ef-ld-word" aria-hidden="true"><span style="--i:0">T</span><span style="--i:1">h</span><span style="--i:2">e</span><span style="--i:3">&nbsp;</span><span style="--i:4">E</span><span style="--i:5">l</span><span style="--i:6">i</span><span style="--i:7">t</span><span style="--i:8">e</span><span style="--i:9">F</span><span style="--i:10">o</span><span style="--i:11">u</span><span style="--i:12">n</span><span style="--i:13">d</span><span style="--i:14">e</span><span style="--i:15">r</span><span style="--i:16">s</span></div>
-    <div class="ef-ld-sub">Where builders meet</div>
-    <div class="ef-ld-track" aria-hidden="true"><i></i></div>
-  </div>
-</div>
-<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-
-<div id="offlineScreen" style="position:fixed;inset:0;z-index:199;background:#f7f8fa;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;padding:20px">
-  <div style="font-size:40px">📡</div>
-  <div style="font-family:Georgia,serif;font-size:20px;font-weight:500">No internet connection</div>
-  <div style="font-size:13px;color:#697381">Check your connection and we'll reconnect automatically.</div>
-  <button id="retryButton" class="btn primary" type="button">Try again</button>
-</div>
-
-<div class="drawer-backdrop" id="backdrop" data-action="closeMenu"></div>
-<aside class="drawer" id="drawer">
-  <div class="drawer-head"><div class="brand"><button class="brand-logo-wrap" type="button" data-action="page-home" aria-label="Go to home"><img class="brand-logo" src="https://imgh.in/host/q1vopi" alt="The EliteFounders logo"></button><div class="brand-name">The EliteFounders</div></div><button class="close" data-action="closeMenu">×</button></div>
-  <div class="drawer-section">Explore</div>
-  <nav class="drawer-nav">
-    <button data-page="home">Home</button><button data-page="explore">Explore</button><button data-page="board">Build Board</button><button data-page="launches">Launches</button><button data-page="people">People</button>
-  </nav>
-  <div class="drawer-section">Community</div>
-  <nav class="drawer-nav">
-    <button data-page="profile">My Profile</button><button type="button" data-action="ef-settings">Settings</button><button type="button" data-ef-toggle-theme="1">☾ Dark theme</button><button data-page="promote">Promote your company</button><button data-page="about">About</button><button data-page="privacy">Privacy Policy</button><button data-page="terms">Terms & Conditions</button><button data-page="cookies">Cookies Policy</button>
-  </nav>
-</aside>
-
-<header class="topbar">
- <div class="topbar-inner">
-  <button class="menu-btn" data-action="openMenu" aria-label="Open menu"><span class="hamb"><i></i><i></i><i></i></span></button>
-  <div class="brand"><button class="brand-logo-wrap" type="button" data-action="page-home" aria-label="Go to home"><img class="brand-logo" src="https://imgh.in/host/q1vopi" alt="The EliteFounders logo"></button><div class="brand-name">The EliteFounders</div></div>
-  <div class="header-spacer"></div>
-  <button class="btn icon-btn notif-btn" data-action="open-notifications" id="notifBtn" aria-label="Notifications"><svg class="ef4-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="notif-badge" id="notifBadge" style="display:none"></span></button>
-  <button class="btn icon-btn notif-btn" data-action="open-inbox" id="msgBtn" aria-label="Messages"><svg class="ef4-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span class="notif-badge" id="msgBadge" style="display:none"></span></button>
-  <button class="header-link" data-action="page-promote">For companies</button>
-  <button type="button" class="header-join" data-action="openLogin">Join / Login</button>
- </div>
-</header>
-
-<main>
-<section class="page active" id="home">
- <div class="hero">
-  <div><div class="kicker">The founder community</div><h1>Ideas become<br><em>something bigger.</em></h1><p>The EliteFounders is a place to discover technology, explore new ideas, find builders and see what people are creating.</p><div class="hero-actions"><button class="btn primary" data-action="page-explore">Explore</button><button class="btn" data-action="page-board">View Build Board</button><button class="btn" data-action="page-launches">View launches</button></div></div>
-  <div class="hero-note"><strong>Discover what builders are working on.</strong><p>Curated technology updates, early projects, startup ideas and people worth knowing — in one focused place.</p></div>
- </div>
- <div class="section"><div class="section-head"><div><div class="section-title">From the community</div><div class="section-sub">A few things worth your attention.</div></div><button class="text-link" data-action="page-explore">See everything →</button></div><div class="grid" id="homeSignals"></div></div>
- <div class="section"><div class="section-head"><div><div class="section-title">Community posts</div><div class="section-sub">What builders are sharing.</div></div><button class="text-link" data-action="page-explore">Explore posts →</button></div><div class="horizontal-rail" id="homePosts" aria-label="Community posts"></div></div>
- <div class="section"><div class="section-head"><div><div class="section-title">Founder launches</div><div class="section-sub">Products and experiments shared by members.</div></div><button class="text-link" data-action="page-launches">See launches →</button></div><div class="horizontal-rail" id="homeLaunches" aria-label="Founder launches"></div></div>
- <div class="section"><div class="section-head"><div><div class="section-title">Ideas to build</div><div class="section-sub">Ideas looking for people.</div></div><button class="text-link" data-action="page-board">Open board →</button></div><div class="horizontal-rail" id="homeIdeas"></div></div>
- <div class="section"><div class="section-head"><div><div class="section-title">Meet builders</div><div class="section-sub">People creating and collaborating.</div></div><button class="text-link" data-action="page-people">Meet everyone →</button></div><div class="horizontal-rail" id="homePeople"></div></div>
-</section>
-
-<section class="page" id="explore">
- <div class="page-head">
-  <div class="kicker">Discover</div><h1>Explore</h1><p>Ideas, startup news and tools shared by the community — all in one feed.</p>
-  <div class="hero-actions" style="margin-top:16px"><button class="btn small" data-action="openPost">+ Post</button><button class="btn small" data-action="openIdea">+ Idea</button><button class="btn small" data-action="openStartup">+ Startup</button><button class="btn small" data-action="openTool">+ Tool</button></div>
- </div>
- <div class="toolbar"><div class="search"><input id="exploreSearch" placeholder="Search..." data-input-action="explore-search"></div><div class="filters" id="exploreFilters"></div></div>
- <div class="grid" id="exploreGrid"></div>
-</section>
-
-<section class="page" id="board"><div class="page-head"><div class="kicker">Build</div><h1>Build Board</h1><p>A focused place for ideas, collaboration opportunities and people looking to build something.</p></div><div class="toolbar"><div class="filters" id="boardFilters"><button class="filter active" data-board-filter="All">All</button><button class="filter" data-board-filter="Idea">Ideas</button><button class="filter" data-board-filter="Looking for builders">Looking for builders</button><button class="filter" data-board-filter="Co-founders">Co-founders</button></div></div><div class="grid" id="boardGrid"></div></section>
-
-<section class="page" id="launches"><div class="page-head"><div class="kicker">Showcase</div><h1>Launches</h1><p>Explore products, experiments and projects created by members.</p><button class="btn primary" data-action="openLaunch" style="margin-top:16px">Launch your product</button></div><div class="grid" id="launchGrid" style="margin-top:25px"></div></section>
-
-<section class="page" id="people"><div class="page-head"><div class="kicker">Network</div><h1>People</h1><p>Meet founders, developers, designers and curious builders.</p></div><div class="toolbar"><div class="search"><input id="peopleSearch" placeholder="Search people..." data-input-action="people-search"></div></div><div class="grid" id="peopleGrid"></div></section>
-
-<section class="page" id="promote"><div class="ef-under-construction" role="status"><span class="ef-construction-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 12h6M9 16h6"/></svg></span><span><strong>Under construction</strong><small>Company promotion and featured listings are still being improved. Some options may be limited while this area is in development.</small></span></div><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" data-action="openPromo">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
-
-<section class="page" id="about">
- <div class="page-head">
-  <div class="kicker">About us</div>
-  <h1>Built by a founder, for founders.</h1>
-  <p>The story behind EliteFounders, and who it's built for.</p>
- </div>
-
- <div class="founder-card-pro">
-   <div class="founder-card-inner">
-     <div class="founder-text">
-       <div class="founder-role">Founder · CEO · Developer</div>
-       <h2>Srinivasa Venkata Rajesh</h2>
-       <p>A student building EliteFounders from the ground up — from the idea, to the design, to the database powering it. Still early, still growing, and built in the open.</p>
-     </div>
-     <div class="founder-photo-wrap"><div class="profile-photo-pro founder-photo"><span>R</span></div></div>
-   </div>
- </div>
-
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Our story</div>
-   <h3>Why EliteFounders exists</h3>
-   <p>I'm a student with a deep interest in startups, technology and building things from the ground up. Along the way, I kept running into the same problem — and kept hearing it from others too: talented, ambitious people working on AI, business and startup ideas, but with no easy way to find co-founders, early collaborators, or even just people who understand what they're trying to build.</p>
-   <p style="margin-top:12px">EliteFounders was built to close that gap. It's a focused space for people who are serious about building — whether that means sharing an idea that needs a technical co-founder, showing off something you've already launched, or simply connecting with people working on similar problems.</p>
- </div>
-
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Who it's for</div>
-   <h3>Builders, not spectators</h3>
-   <p>EliteFounders is for people interested in AI, business and startups — students, first-time founders, indie hackers and anyone struggling to hire, find a co-founder, or simply get their idea in front of the right people. If you're building something, or want to, this is a place to be seen and to find others doing the same.</p>
- </div>
-
- <div class="contact-section-pro">
-   <h3>Get in touch</h3>
-   <div class="contact-row-pro">
-     <a class="btn small" href="mailto:msvrajesh2010@gmail.com"><span class="brand-ico ico-email"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Email</a>
-     <a class="btn small" href="https://instagram.com/m_s_v_r_" target="_blank" rel="noopener"><span class="brand-ico ico-instagram"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg></span>Instagram</a>
-   </div>
- </div>
-</section>
-
-<section class="page" id="privacy">
- <div class="page-head">
-  <div class="kicker">Legal</div>
-  <h1>Privacy Policy</h1>
-  <p>Last updated: September 2026. This explains what information EliteFounders collects, how it's used, and your choices.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:28px">
-   <div class="card-label">Information we collect</div>
-   <h3>What you share with us</h3>
-   <p>When you create an account, we collect your name, email address, and password (handled securely by our authentication provider, Supabase — we never see or store your raw password). If you sign in with Google, we receive your name and email from Google.</p>
-   <p style="margin-top:12px">You may also choose to add a profile photo, bio, tagline, Instagram handle, contact email, location, and details about projects, ideas, startup news, tools, posts, or products you launch on the platform. All of this is optional and under your control — you decide what to share.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">How we use your information</div>
-   <h3>Purpose of collection</h3>
-   <p>We use your information to operate your account, display your public profile and posts to other members, and let other founders connect with you through the contact details you choose to share. We do not sell your personal information to third parties, and we do not use your data for advertising.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Third-party services</div>
-   <h3>Who processes your data</h3>
-   <p>EliteFounders is built on Supabase, which provides our database, file storage, authentication (including Google Sign-In), and real-time messaging. Your account data, uploaded photos, posted content, and private messages are stored on Supabase's infrastructure. Supabase acts as our data processor and maintains its own security and privacy practices.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Cookies & local storage</div>
-   <h3>How we keep you signed in</h3>
-   <p>EliteFounders uses browser storage (such as local storage) to keep you signed in between visits and to remember basic app state. We do not use cookies for advertising or third-party tracking. Google Sign-In may set its own cookies as part of the login process, governed by Google's own privacy policy.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Usage statistics</div>
-   <h3>How we measure what works</h3>
-   <p>To understand how many people visit and which features help, we record a few simple events in our own database, such as a visit, a sign-up, a first post or a first message. These events use a random ID stored in your browser and, if you are signed in, your account ID. They never include the text of your posts or messages, and we do not share them with advertisers or third-party analytics companies. Browsers that send a "Do Not Track" signal are not counted.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Your choices</div>
-   <h3>Access, updates & deletion</h3>
-   <p>You can update or remove most of your information at any time from your profile's Edit page — including your bio, photo, projects, and public contact details. You can also control whether others see your "seen" status in chats. If you'd like your account and associated data fully deleted, contact us using the details on our About page and we'll process your request.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Children's privacy</div>
-   <h3>Age requirement</h3>
-   <p>EliteFounders is intended for founders, builders, and students old enough to independently manage an online account and communicate with other users. It is not directed at young children, and we do not knowingly collect data from children under 13.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Changes to this policy</div>
-   <h3>Staying up to date</h3>
-   <p>We may update this policy as EliteFounders grows and adds new features. Material changes will be reflected with an updated "last updated" date at the top of this page.</p>
- </div>
- <div class="contact-section-pro">
-   <h3>Questions about your data?</h3>
-   <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Reach out using the contact details on our About page.</p>
-   <div class="contact-row-pro"><button class="btn small" onclick="showPage('about')">Go to About</button></div>
- </div>
-</section>
-
-<section class="page" id="terms">
- <div class="page-head">
-  <div class="kicker">Legal</div>
-  <h1>Terms & Conditions</h1>
-  <p>Last updated: September 2026. By using EliteFounders, you agree to these terms.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:28px">
-   <div class="card-label">Your account</div>
-   <h3>Creating and using an account</h3>
-   <p>You must provide accurate information when creating an account, and you're responsible for keeping your login credentials secure. You must be old enough to independently manage an online account and communicate with other users. One person may not maintain multiple accounts to mislead the community.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Your content</div>
-   <h3>What you post</h3>
-   <p>You retain ownership of everything you post — your profile, projects, ideas, startup news, tools, launches, posts, comments, messages, and any images you upload. By posting, you grant EliteFounders a license to display that content on the platform so other members can see it. You're solely responsible for the accuracy and legality of what you post.</p>
-   <p style="margin-top:12px">You must have the right to post any content you share, including images. Do not post anything that infringes someone else's intellectual property, is false or misleading, or that you don't have permission to share.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Acceptable use</div>
-   <h3>Community guidelines</h3>
-   <p>EliteFounders is a space for genuine founders, builders, and students. You agree not to: harass, impersonate, or abuse other members (including in private messages); post spam, scams, or unrelated advertising; misrepresent your identity or achievements; or attempt to manipulate engagement (likes, comments, follows) in bad faith. We may remove content, restrict messaging, or suspend accounts that violate these guidelines, at our discretion.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Blue tick &amp; Trust tag</div>
-   <h3>How the blue tick and Trust tag work</h3>
-   <p>The blue tick is earned by completing the daily task (sharing one update on the platform). It lasts 24 hours from your latest update and is removed after that until you complete the task again. It can also be given manually at our discretion. The Trust tag is shown under a member's username when they have launched a product and several other members have liked it. Neither is an endorsement of any individual, business, or claim made on the platform.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">No warranty</div>
-   <h3>Service provided "as is"</h3>
-   <p>EliteFounders is provided as-is, without warranties of any kind. We do not guarantee the accuracy of user-submitted content, and we're not responsible for outcomes of connections, collaborations, or conversations made through the platform. Interactions between members are the members' own responsibility.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Limitation of liability</div>
-   <h3>Our responsibility</h3>
-   <p>To the fullest extent permitted by law, EliteFounders and its founder are not liable for any indirect, incidental, or consequential damages arising from your use of the platform, including business decisions made based on content you find here.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Termination</div>
-   <h3>Ending an account</h3>
-   <p>You may stop using EliteFounders and request account deletion at any time. We reserve the right to suspend or terminate accounts that violate these terms or our community guidelines.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Changes to these terms</div>
-   <h3>Staying up to date</h3>
-   <p>We may update these terms as EliteFounders grows. Continued use of the platform after changes means you accept the updated terms. Material changes will update the "last updated" date above.</p>
- </div>
- <div class="contact-section-pro">
-   <h3>Questions about these terms?</h3>
-   <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Reach out using the contact details on our About page.</p>
-   <div class="contact-row-pro"><button class="btn small" onclick="showPage('about')">Go to About</button></div>
- </div>
-</section>
-
-<section class="page" id="cookies">
- <div class="page-head">
-  <div class="kicker">Legal</div>
-  <h1>Cookies Policy</h1>
-  <p>Last updated: September 2026. This explains how EliteFounders uses cookies and similar browser storage.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:28px">
-   <div class="card-label">What we use</div>
-   <h3>Browser storage, not advertising cookies</h3>
-   <p>EliteFounders uses browser local storage (not traditional tracking cookies) to keep you signed in between visits and to temporarily remember pending signup details if you're verifying your email. We do not use cookies to track you across other websites, and we do not use cookies for advertising purposes.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Third-party cookies</div>
-   <h3>Google Sign-In</h3>
-   <p>If you sign in with Google, Google's own authentication service may set cookies as part of that login flow. These are governed by Google's privacy and cookie policies, not ours, and are used only to complete the sign-in process securely.</p>
- </div>
- <div class="profile-detail-card" style="margin-top:14px">
-   <div class="card-label">Your choices</div>
-   <h3>Managing storage</h3>
-   <p>You can clear your browser's local storage and cookies at any time through your browser settings. Doing so will simply sign you out of EliteFounders — it won't delete your account or your posted content.</p>
- </div>
- <div class="contact-section-pro">
-   <h3>Questions about cookies?</h3>
-   <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Reach out using the contact details on our About page.</p>
-   <div class="contact-row-pro"><button class="btn small" onclick="showPage('about')">Go to About</button></div>
- </div>
-</section>
-
-<section class="page" id="profile">
-<div class="profile-cover" id="profileCover">
-  <label class="btn small cover-upload-btn" id="coverUploadBtn" for="coverPhotoInput" style="display:none">📷 Add Cover Photo</label>
-  <input id="coverPhotoInput" type="file" accept="image/*" style="display:none">
-</div>
-
-<div class="profile-box-pro" id="profileBox">
- <div class="profile-top-pro">
-  <div class="profile-photo-pro" id="profilePhoto"><span>EF</span></div>
-  <div class="profile-id">
-   <h2 id="profileName">Your Founder Profile</h2>
-   <div class="profile-handle" id="profileHandle"></div>
-   <div class="profile-tagline" id="profileTagline"></div>
-   <p id="profileHeadline" class="profile-bio-line profile-empty">Create an account to build your profile.</p>
-   <div class="connect-row" id="profileConnect"></div>
-   <div class="profile-meta-row" id="profileMetaRow"></div>
-  </div>
-  <div class="profile-actions" id="profileActionsTop">
-    <button class="btn edit-profile-btn" data-action="editProfile">✎ Edit Profile</button>
-  </div>
- </div>
- <div class="profile-stats-row">
-  <div class="stat-pro"><span class="stat-num" id="statProjects">0</span><span class="stat-label">Projects</span></div>
-  <div class="stat-pro"><span class="stat-num" id="statFollowers">0</span><span class="stat-label">Followers</span></div>
-  <div class="stat-pro"><span class="stat-num" id="statFollowing">0</span><span class="stat-label">Following</span></div>
-  <div class="stat-pro"><span class="stat-num" id="statLikes">0</span><span class="stat-label">Likes</span></div>
- </div>
- <div class="follow-action" id="followActionWrap" style="display:none">
-   <button class="btn primary" id="followBtn" data-action="toggle-follow">Follow</button>
-   <button class="btn" id="messageBtn" data-action="open-chat-btn">Message</button>
- </div>
-</div>
-
-<div class="highlight-row">
-  <div class="highlight-card" data-action="editProfile"><div class="highlight-ico">🚀</div><h4>What I Build</h4><p id="highlightOffer" class="profile-empty">Add your skills, experience or resources.</p></div>
-  <div class="highlight-card" data-action="editProfile"><div class="highlight-ico">🤝</div><h4>Looking For</h4><p id="highlightLooking" class="profile-empty">Add the people, skills or opportunities you want.</p></div>
-  <div class="highlight-card" data-action="editProfile"><div class="highlight-ico">💡</div><h4>About</h4><p id="highlightBio" class="profile-empty">Add a short bio.</p></div>
-</div>
-
-<div class="profile-detail-card building-card-pro" id="buildingCard" style="display:none"><div class="card-label">Currently Building</div><div class="building-row"><div><h3 id="buildingTitle"></h3><p id="buildingDesc" class="profile-empty"></p></div><span class="status-pill" id="buildingStatus">Building</span></div></div>
-
-<div class="profile-tabs" id="profileTabs">
-  <button class="profile-tab active" data-tab="posts">Posts</button>
-  <button class="profile-tab" data-tab="projects">Projects</button>
-  <button class="profile-tab" data-tab="ideas">Ideas</button>
-  <button class="profile-tab" data-tab="launches">Launches</button>
-  <button class="profile-tab" data-tab="liked">Liked</button>
-</div>
-<div class="grid" id="profileTabContent" style="margin-top:16px"></div>
-</section>
-</main>
-
-<div class="modal" id="loginModal"><div class="modal-box auth-box"><div class="modal-head"><div><b>Welcome to The EliteFounders</b><div class="auth-sub">Join the community of builders and founders.</div></div><button class="close" data-action="close-login">×</button></div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or continue with email</span></div><div class="form-grid"><div class="field full"><label>Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"></div></div><div class="ef4-forgot"><button type="button" data-ef4="forgot">Forgot password?</button></div><button class="btn primary auth-submit" data-action="email-login">Sign in</button><div class="auth-create">Don't have an account? <button data-action="openSignup">Create a new account</button></div></div></div>
-<div class="modal" id="signupModal"><div class="modal-box auth-box"><div class="modal-head"><div><b id="signupTitle">Create your account</b><div class="auth-sub" id="signupSub">Set up your founder profile.</div></div><button class="close" data-action="close-signup">×</button></div><div class="setup-step active" id="setupAccount"><div class="step-indicator">Step 1 of 2 · Account</div><button class="google-btn" data-action="google"><span class="google-g">G</span>Continue with Google</button><div class="auth-divider"><span>or create with email</span></div><div class="form-grid"><div class="field full"><label>Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field full"><label>Password</label><input id="signupPassword" type="password" autocomplete="new-password" placeholder="Create a password"></div></div><div class="setup-actions"><button class="btn" data-action="close-signup">Cancel</button><button class="btn primary" data-action="next-profile">Continue</button></div><div class="auth-create">Already have an account? <button data-action="openLogin">Sign in</button></div></div><div class="setup-step" id="setupProfile"><div class="step-indicator">Step 2 of 2 · Profile</div><div class="field full"><label>Full name</label><input id="signupName" autocomplete="name" placeholder="Your name"></div><div class="field full" id="accountEmailField" style="display:none"><label>Account email (used to sign in)</label><input id="signupAccountEmail" type="email" autocomplete="email" placeholder="you@example.com"><div style="font-size:10px;color:var(--muted);margin-top:4px">Changing this sends a confirmation link to your new email — the change only applies once you click it.</div></div><div class="field full"><label>Profile photo <span style="color:#9aa2ac">(optional)</span></label><div class="photo-picker"><div class="photo-preview" id="setupPhotoPreview">Photo</div><div><div style="font-size:12px;font-weight:650">Add a photo so people can recognize you</div><div style="font-size:10px;color:var(--muted);margin-top:3px">You can skip this and add one later.</div><div class="photo-actions"><label class="btn small" for="profilePhotoInput">Choose photo</label><button type="button" class="skip-link" data-action="skip-photo">Skip photo</button><input id="profilePhotoInput" type="file" accept="image/*" style="display:none" ></div></div></div></div><div class="form-grid" style="margin-top:13px"><div class="field full"><label>Tagline</label><input id="signupTagline" placeholder="e.g. Founder · Builder · AI Enthusiast"></div><div class="field full"><label>Location <span style="color:#9aa2ac">(optional)</span></label><input id="signupLocation" placeholder="e.g. Hyderabad, India"></div><div class="field full"><label>Instagram <span style="color:#9aa2ac">(optional)</span></label><input id="signupInstagram" placeholder="@yourhandle or full link"></div><div class="field full"><label>Contact email <span style="color:#9aa2ac">(optional — shown publicly so people can reach you)</span></label><input id="signupContactEmail" type="email" placeholder="you@example.com"></div><div class="field full"><label>About / bio</label><textarea id="signupBio" placeholder="A short bio about you and what you're working on"></textarea></div><div class="field full"><label>What can you offer?</label><textarea id="signupOffer" placeholder="Skills, experience, resources, services or knowledge you can bring"></textarea></div><div class="field full"><label>What are you looking for?</label><textarea id="signupLooking" placeholder="Co-founders, developers, designers, ideas, feedback, opportunities..."></textarea></div><div class="field full"><label>Projects you have built</label><div class="project-inputs" id="projectInputs"><div class="project-row-full"><div class="project-row"><input class="project-icon" placeholder="🚀" maxlength="4"><input class="project-name" placeholder="Project name"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)"><input class="project-tags" placeholder="Tags, comma separated"><select class="project-status"><option value="Building">Building</option><option value="Launched">Launched</option></select></div></div></div><button type="button" class="add-project" data-action="add-project">+ Add another project</button></div></div><div class="setup-actions"><button class="btn" data-action="back-account">Back</button><button class="btn primary" data-action="finish-profile">Create profile</button></div></div></div></div><div class="modal" id="promoModal"><div class="modal-box"><div class="modal-head"><div><b>Request a feature</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Send the details and the team can review them.</div></div><button class="close" data-action="close-promo">×</button></div><div class="form-grid"><div class="field"><label>Company</label><input id="promoCompany" placeholder="Company name"></div><div class="field"><label>Website</label><input id="promoWebsite" placeholder="https://"></div><div class="field full"><label>Description</label><textarea id="promoDesc" placeholder="Tell us briefly about your company or product"></textarea></div><div class="field full"><label>Contact</label><input id="promoContact" placeholder="Instagram / email"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-promo">Submit request</button></div></div>
-<div class="modal" id="launchModal"><div class="modal-box"><div class="modal-head"><div><b>Launch your product</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Share what you built with the community.</div></div><button class="close" data-action="close-launch">×</button></div><div class="form-grid"><div class="field full"><label>Product image <span style="color:#9aa2ac">(optional)</span></label><div class="photo-picker"><div class="photo-preview" id="launchPhotoPreview" style="border-radius:10px;width:70px;height:70px">Image</div><div><div style="font-size:12px;font-weight:650">Add a screenshot or cover image</div><div class="photo-actions"><label class="btn small" for="launchImageInput">Choose image</label><button type="button" class="skip-link" data-action="skip-launch-photo">Remove</button><input id="launchImageInput" type="file" accept="image/*" style="display:none"></div></div></div></div><div class="field full"><label>Product name</label><input id="launchTitle" placeholder="Product name"></div><div class="field full"><label>Category</label><input id="launchCategory" placeholder="e.g. Productivity, AI, Design"></div><div class="field full"><label>Description</label><textarea id="launchDescription" placeholder="What does it do? Who is it for?"></textarea></div><div class="field full"><label>Link</label><input id="launchUrl" placeholder="https://"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-launch">Publish launch</button></div></div>
-
-<div class="modal" id="ideaModal"><div class="modal-box"><div class="modal-head"><div><b>Post an idea</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Share an idea, or say what you're looking for.</div></div><button class="close" data-action="close-idea">×</button></div><div class="form-grid"><div class="field full"><label>Title</label><input id="ideaTitle" placeholder="Idea title"></div><div class="field full"><label>Type</label><select id="ideaCategory"><option value="Idea">Idea</option><option value="Looking for builders">Looking for builders</option><option value="Co-founders">Co-founder</option></select></div><div class="field full"><label>Description</label><textarea id="ideaDescription" placeholder="Explain the idea and what you need"></textarea></div><div class="field full"><label>Skills / tags</label><input id="ideaSkills" placeholder="e.g. AI, Design, Marketing"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-idea">Post idea</button></div></div>
-
-<div class="modal" id="startupModal"><div class="modal-box"><div class="modal-head"><div><b>Share startup news</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Funding, launches, milestones — share it with the community.</div></div><button class="close" data-action="close-startup">×</button></div><div class="form-grid"><div class="field full"><label>Title</label><input id="startupTitle" placeholder="e.g. Acme raised $10k seed round"></div><div class="field full"><label>Details</label><textarea id="startupDescription" placeholder="Tell the story — what happened, who's involved"></textarea></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-startup">Post news</button></div></div>
-
-<div class="modal" id="toolModal"><div class="modal-box"><div class="modal-head"><div><b>Share a tool</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Add a tool you use or recommend — yours or anyone else's.</div></div><button class="close" data-action="close-tool">×</button></div><div class="form-grid"><div class="field full"><label>Tool name</label><input id="toolName" placeholder="Tool name"></div><div class="field full"><label>Category</label><select id="toolCategory"><option value="Productivity">Productivity</option><option value="AI">AI</option><option value="Design">Design</option><option value="Marketing">Marketing</option><option value="Developer Tools">Developer Tools</option><option value="Other">Other</option></select></div><div class="field full"><label>Description</label><textarea id="toolDescription" placeholder="What does it do, why is it useful"></textarea></div><div class="field full"><label>Link</label><input id="toolUrl" placeholder="https://"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-tool">Post tool</button></div></div>
-
-<div class="modal" id="postModal"><div class="modal-box"><div class="modal-head"><div><b>Create a post</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Share a photo with the community.</div></div><button class="close" data-action="close-post">×</button></div><div class="form-grid"><div class="field full"><label>Photo</label><div class="photo-picker"><div class="photo-preview" id="postPhotoPreview" style="border-radius:10px;width:70px;height:70px">Image</div><div><div style="font-size:12px;font-weight:650">Choose a photo to share</div><div class="photo-actions"><label class="btn small" for="postImageInput">Choose photo</label><input id="postImageInput" type="file" accept="image/*" style="display:none"></div></div></div></div><div class="field full"><label>Caption <span style="color:#9aa2ac">(optional)</span></label><textarea id="postCaption" placeholder="Write a caption..."></textarea></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-post">Post</button></div></div>
-
-<div class="modal ef-page" id="notificationsModal" aria-label="Notifications"><div class="modal-box ef-notifications-box ef-page-box"><div class="modal-head ef-page-head"><button class="close" data-action="close-notifications" aria-label="Back">×</button><div class="ef-page-title"><b>Notifications</b><div class="ef-modal-subtitle">Updates from your founder community</div></div></div><div id="ef4AlertPrompt" class="ef4-alert" hidden></div><div id="notificationsList" class="ef-notifications-list" aria-live="polite"></div></div></div>
-
-<div class="modal ef-chat-modal" id="chatModal" aria-label="Direct messages"><div class="modal-box ef-chat-box">
-  <div class="modal-head ef-chat-head">
-    <div style="display:flex;align-items:center;gap:10px">
-      <div class="post-avatar" id="chatPhotoDisplay" style="width:34px;height:34px"></div>
-      <div><b id="chatPersonName" style="font-size:15px">Chat</b>
-        <label style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);margin-top:2px">
-          <input type="checkbox" id="seenToggle" data-action="toggle-seen-status"> Show seen status
-        </label>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col font-sans antialiased">
+  <!-- Navigation Header -->
+  <header class="sticky top-0 z-50 bg-gray-900/90 backdrop-blur border-b border-gray-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <a href="/" class="flex items-center space-x-2">
+          <img src="icon-192.png" alt="Elite Founders Logo" class="h-8 w-8 rounded-lg">
+          <span class="font-bold text-lg tracking-tight text-white">Elite Founders</span>
+        </a>
+      </div>
+      <nav class="hidden md:flex items-center space-x-6">
+        <a href="#feed" class="text-gray-300 hover:text-white transition-colors">Feed</a>
+        <a href="#networks" class="text-white font-medium border-b-2 border-indigo-500 pb-1">Networks</a>
+        <a href="#challenges" class="text-gray-300 hover:text-white transition-colors">Challenges</a>
+        <a href="#eagle" class="text-gray-300 hover:text-white transition-colors">Eagle AI</a>
+      </nav>
+      <div class="flex items-center space-x-4" id="auth-container">
+        <!-- Auth state injected dynamically by js/auth.js -->
+        <button id="btn-login" class="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors">Log In</button>
+        <button id="btn-signup" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors">Join Elite</button>
       </div>
     </div>
-    <button class="close" data-action="close-chat">×</button>
-    <input type="hidden" id="chatOtherId">
-  </div>
-  <div id="chatMessages" aria-live="polite"></div>
-  <div class="ef-chat-composer">
-    <input type="file" id="chatPhotoInput" accept="image/*" hidden>
-    <button type="button" class="ef-chat-attach" id="chatAttachBtn" aria-label="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></button>
-    <input id="chatInput" aria-label="Message" autocomplete="off" placeholder="Write a message…">
-    <button class="btn primary small" data-action="send-message" id="sendMessageBtn"><span class="plane-wrap"><svg class="plane-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></span><span class="send-label">Send</span></button>
-  </div>
-</div></div>
+  </header>
 
-<div class="modal ef-page" id="inboxModal" aria-label="Messages"><div class="modal-box ef-inbox-box ef-page-box"><div class="modal-head ef-page-head"><button class="close" data-action="close-inbox" aria-label="Back">×</button><div class="ef-page-title"><b>Messages</b><div class="ef-modal-subtitle">Your conversations with builders</div></div></div><label class="ef4-search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="ef4MsgSearch" type="search" placeholder="Search builders to message" autocomplete="off" aria-label="Search builders to message"></label><div id="inboxList" class="ef-inbox-list" aria-live="polite"></div></div></div>
+  <!-- Main Content Layout -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <!-- Left Sidebar: Filter Networks & Profile Summary -->
+    <aside class="lg:col-span-3 space-y-6">
+      <div class="bg-gray-800/50 rounded-xl p-5 border border-gray-700/50">
+        <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Founder Hubs</h2>
+        <ul class="space-y-2" id="network-category-filters">
+          <li>
+            <button data-category="all" class="w-full text-left px-3 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium">All Networks</button>
+          </li>
+          <li>
+            <button data-category="vc-backed" class="w-full text-left px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-700/50 text-sm font-medium transition-colors">VC-Backed</button>
+          </li>
+          <li>
+            <button data-category="bootstrapped" class="w-full text-left px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-700/50 text-sm font-medium transition-colors">Bootstrapped</button>
+          </li>
+          <li>
+            <button data-category="ai-tech" class="w-full text-left px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-700/50 text-sm font-medium transition-colors">AI & Tech Founders</button>
+          </li>
+          <li>
+            <button data-category="y-combinator" class="w-full text-left px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-700/50 text-sm font-medium transition-colors">YC Alumni</button>
+          </li>
+        </ul>
+      </div>
 
+      <!-- Verified Badge Status -->
+      <div id="verified-status-card" class="bg-gray-800/50 rounded-xl p-5 border border-gray-700/50">
+        <h3 class="text-sm font-semibold text-gray-300 mb-2">Founder Verification</h3>
+        <p class="text-xs text-gray-400 mb-4">Get verified to unlock high-signal peer groups and investor access.</p>
+        <button id="btn-verify-now" class="w-full text-center px-4 py-2 text-xs font-semibold text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/10 rounded-lg transition-colors">
+          Apply for Verification
+        </button>
+      </div>
+    </aside>
 
-<nav class="ef-liquid-tabbar" id="efLiquidTabbar" aria-label="Main navigation">
-  <button type="button" class="ef-tab" data-bottom-tab="home" data-action="page-home" aria-label="Home" aria-current="page">
-    <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span class="ef-tab-label">Home</span>
-  </button>
-  <button type="button" class="ef-tab" data-bottom-tab="explore" data-action="page-explore" aria-label="Explore">
-    <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2.2 5.2-5.2 2.2 2.2-5.2z"/></svg></span><span class="ef-tab-label">Explore</span>
-  </button>
-  <button type="button" class="ef-tab ef-tab-create" data-bottom-tab="post" data-action="open-create-sheet" aria-label="Create" aria-haspopup="dialog">
-    <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="ef-tab-label">Post</span>
-  </button>
-  <button type="button" class="ef-tab" data-bottom-tab="search" data-action="page-people" aria-label="People">
-    <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></span><span class="ef-tab-label">People</span>
-  </button>
-  <button type="button" class="ef-tab" data-bottom-tab="profile" data-action="my-profile" aria-label="My profile">
-    <span class="ef-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.8-3.5 3.5-5.5 7.5-5.5s6.7 2 7.5 5.5"/></svg></span><span class="ef-tab-label">Profile</span>
-  </button>
-</nav>
+    <!-- Center Column: Network Feed & Discussion Board -->
+    <section class="lg:col-span-6 space-y-6">
+      <!-- Create Post / Chatboard Box -->
+      <div class="bg-gray-800/80 rounded-xl p-4 border border-gray-700/60 shadow-lg">
+        <div class="flex items-start space-x-3">
+          <div class="w-10 h-10 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-sm" id="user-avatar-placeholder">
+            EF
+          </div>
+          <div class="flex-1">
+            <textarea id="chat-input" rows="3" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 resize-none" placeholder="Share an update, ask for feedback, or post an insight..."></textarea>
 
-<div class="ef-sheet-backdrop" id="efSheetBackdrop" data-sheet="close"></div>
-<div class="ef-create-sheet" id="efCreateSheet" role="dialog" aria-modal="true" aria-labelledby="efSheetTitle" aria-hidden="true">
-  <div class="ef-sheet-grabber" aria-hidden="true"></div>
-  <div class="ef-sheet-head"><b id="efSheetTitle">Create</b><span>What do you want to share?</span></div>
-  <div class="ef-sheet-grid">
-    <button type="button" class="ef-sheet-opt" data-action="openPost"><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="15" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="m8 6 1.3-2h5.4L16 6"/></svg></span><span class="ef-sheet-label">Post</span></button>
-    <button type="button" class="ef-sheet-opt" data-action="openLaunch"><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15c3.8-1.7 6.3-5.6 6.8-11-5.4.5-9.3 3-11 6.8L5 14l5 1z"/><path d="m8 16-3 3M5 12l-2 1 1 4 4 1 1-2M12 19l1-2 4-1 1 4-2 1"/></svg></span><span class="ef-sheet-label">Launch</span></button>
-    <button type="button" class="ef-sheet-opt" data-action="openStartup" data-prefill="AI news: "><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8 12h.01M16 12h.01M9 16h6M2 12h2M20 12h2"/></svg></span><span class="ef-sheet-label">AI news</span></button>
-    <button type="button" class="ef-sheet-opt" data-action="openStartup"><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4v4H7zM14 8h3M14 11h3M7 16h10"/></svg></span><span class="ef-sheet-label">Startup news</span></button>
-    <button type="button" class="ef-sheet-opt" data-action="openIdea"><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.8.6-1.2 1.4-1.3 2.5H9.8c-.1-1.1-.5-1.9-1.3-2.5z"/></svg></span><span class="ef-sheet-label">Idea</span></button>
-    <button type="button" class="ef-sheet-opt" data-action="openTool"><span class="ef-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18M10 13v2h4v-2"/></svg></span><span class="ef-sheet-label">Tool</span></button>
-  </div>
-  <button type="button" class="ef-sheet-cancel" data-sheet="close">Cancel</button>
-</div>
+            <!-- Attachment Previews -->
+            <div id="attachment-preview-container" class="mt-2 hidden flex items-center space-x-2"></div>
 
-<div class="toast" id="toast"></div>
+            <!-- Action Toolbar (Emoji toolbar removed) -->
+            <div class="mt-3 flex items-center justify-between border-t border-gray-700/40 pt-3">
+              <div class="flex items-center space-x-3 text-gray-400">
+                <!-- Image Attachment Button Only (Emoji button removed) -->
+                <button type="button" id="btn-attach-image" class="hover:text-indigo-400 text-gray-400 transition-colors p-1 rounded hover:bg-gray-700/50" title="Attach Image">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 002-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                  </svg>
+                </button>
+                <input type="file" id="file-input-image" accept="image/*" class="hidden">
+              </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<script src="js/data.js?v=11"></script>
-<script src="js/render.js?v=11"></script>
-<script src="js/auth.js?v=12"></script>
-<script src="js/badges.js?v=11"></script>
-<script src="js/analytics.js?v=11"></script>
-<script src="js/main.js?v=11"></script>
-<script src="js/pwa.js?v=11"></script>
-<script src="js/extras.js?v=11"></script>
-<script src="js/challenge.js?v=11"></script>
-<script src="js/verified.js?v=11"></script>
-<script src="js/create-sheet.js?v=11"></script>
-<script src="js/chat-media.js?v=11"></script>
-<script src="js/chat-actions.js?v=12"></script>
-<script src="js/post-preview.js?v=11"></script>
-<script src="js/update2.js?v=11"></script>
-<script src="js/update3.js?v=11"></script>
-<script src="js/update4.js?v=11"></script>
-<script src="js/update5.js?v=11"></script>
-<script src="js/eagle.js?v=13"></script>
-<script src="js/founder-networks.js?v=1"></script>
+              <button id="btn-post-submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors">
+                Publish Post
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feed Containers -->
+      <div id="feed-container" class="space-y-4">
+        <!-- Posts rendered dynamically via js/render.js and js/founder-networks.js -->
+        <div class="animate-pulse bg-gray-800/40 h-32 rounded-xl border border-gray-800"></div>
+      </div>
+    </section>
+
+    <!-- Right Sidebar: Eagle Assistant & Active Networks -->
+    <aside class="lg:col-span-3 space-y-6">
+      <div class="bg-gray-800/50 rounded-xl p-5 border border-gray-700/50">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-gray-300">Eagle AI Copilot</h3>
+          <span class="w-2 h-2 rounded-full bg-green-500 animate-ping"></span>
+        </div>
+        <p class="text-xs text-gray-400 mb-4">Get AI feedback on pitch decks, networking suggestions, and growth strategies.</p>
+        <button id="btn-open-eagle" class="w-full py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-semibold rounded-lg hover:from-indigo-500 hover:to-purple-500 transition-colors shadow">
+          Launch Eagle Assistant
+        </button>
+      </div>
+
+      <div class="bg-gray-800/50 rounded-xl p-5 border border-gray-700/50">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Trending Networks</h3>
+        <div id="trending-networks-list" class="space-y-3">
+          <!-- Dynamic rendering -->
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Debug & App Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/verified.js"></script>
+  <script src="js/badges.js"></script>
+  <script src="js/chat-actions.js"></script>
+  <script src="js/chat-media.js"></script>
+  <script src="js/post-preview.js"></script>
+  <script src="js/founder-networks.js"></script>
+  <script src="js/eagle.js"></script>
+  <script src="js/challenge.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
+```
