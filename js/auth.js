@@ -2189,11 +2189,25 @@ function renderMessages(messages) {
   wrap.scrollTop = wrap.scrollHeight;
 }
 
-function appendMessageWithoutFlicker(message) {
+function appendMessageWithoutFlicker(message, isPending) {
   const wrap = document.getElementById("chatMessages");
   if (!wrap || !message) return;
   // Realtime can echo a message already rendered by another path; avoid duplicates.
   if (message.id && wrap.querySelector(`[data-message-id="${CSS.escape(String(message.id))}"]`)) return;
+  // Our own message coming back from the server: turn the instant (pending) bubble into the real one
+  // instead of drawing a second bubble. This is what keeps sending smooth.
+  if (!isPending && message.sender_id === currentUser?.id) {
+    const pend = wrap.querySelector(".msg-pending");
+    if (pend && pend.dataset.pendingText === String(message.text || "")) {
+      pend.classList.remove("msg-pending");
+      delete pend.dataset.pendingText;
+      if (message.id) pend.dataset.messageId = String(message.id);
+      if (typeof efChatStoreOne === "function") efChatStoreOne(message);
+      const stamp = pend.querySelector(".msg-meta time");
+      if (stamp && message.created_at) stamp.textContent = new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      return;
+    }
+  }
   if (typeof efChatStoreOne === "function") efChatStoreOne(message);
   const empty = wrap.querySelector(".chat-empty");
   if (empty) empty.remove();
@@ -2221,6 +2235,16 @@ function appendMessageWithoutFlicker(message) {
   wrap.appendChild(row);
   if (typeof efHydrateChatImages === "function") efHydrateChatImages(row);
   wrap.scrollTop = wrap.scrollHeight;
+}
+
+/* Shows the message instantly while it is being sent (greyed until the server confirms). */
+function efChatAddPending(text, replyId) {
+  const wrap = document.getElementById("chatMessages");
+  if (!wrap || !currentUser) return null;
+  appendMessageWithoutFlicker({ sender_id: currentUser.id, text, reply_to: replyId || null, created_at: new Date().toISOString(), seen: false }, true);
+  const row = wrap.lastElementChild;
+  if (row) { row.classList.add("msg-pending"); row.dataset.pendingText = text; }
+  return row;
 }
 
 function subscribeToMessages(convId, otherId) {
@@ -2253,8 +2277,12 @@ async function sendMessage() {
   if (!messageText) return;
   const mode = typeof efChatComposerMode === "function" ? efChatComposerMode() : {};
   const btn = document.getElementById("sendMessageBtn");
+  const wasFocused = document.activeElement === input;
+  const convAtSend = currentConversationId;
+  let pendingRow = null;
   efSendingMessage = true;
-  if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
+  /* The button is no longer disabled while sending (that made it flash). efSendingMessage already blocks double sends. */
+  if (btn) { btn.setAttribute("aria-busy", "true"); }
   try {
     if (mode.editId) {
       const saved = await efChatSaveEdit(mode.editId, messageText);
@@ -2262,8 +2290,26 @@ async function sendMessage() {
     } else {
       const row = { conversation_id: currentConversationId, sender_id: currentUser.id, text: messageText };
       if (mode.replyId) row.reply_to = mode.replyId;
+      pendingRow = efChatAddPending(messageText, mode.replyId);
+      /* clear the box right away so the bubble and the empty composer change in the same frame */
+      if (input.value.trim() === messageText) input.value = "";
       const { error } = await efSupabase.from("messages").insert(row);
-      if (error) { toast("Message could not be sent. Your text is still here; please try again."); return; }
+      if (error) {
+        if (pendingRow) pendingRow.remove();
+        if (!input.value) input.value = messageText;
+        toast("Message could not be sent. Your text is still here; please try again.");
+        return;
+      }
+      if (pendingRow) {
+        /* safety net: if the realtime echo never arrives, reconcile once instead of leaving a grey bubble */
+        setTimeout(() => {
+          if (pendingRow.isConnected && pendingRow.classList.contains("msg-pending")) {
+            pendingRow.classList.remove("msg-pending");
+            const other = document.getElementById("chatOtherId")?.value;
+            if (currentConversationId === convAtSend && other) loadMessages(convAtSend, other);
+          }
+        }, 6000);
+      }
       if (typeof window.efTrackFirstEvent === "function") {
         window.efTrackFirstEvent("first_message", currentUser.id);
       }
@@ -2276,11 +2322,14 @@ async function sendMessage() {
     scheduleMessageBadgeRefresh(0);
   } catch (err) {
     console.warn("Message send failed:", err);
+    if (pendingRow && pendingRow.classList.contains("msg-pending")) pendingRow.remove();
     toast("Message could not be sent. Your text is still here; please try again.");
   } finally {
     efSendingMessage = false;
-    if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
-    input?.focus({ preventScroll: true });
+    if (btn) { btn.removeAttribute("aria-busy"); }
+    /* Only refocus if the box lost focus. Re-focusing a box that already has focus (or one the person
+       closed on purpose) is what made the keyboard close and reopen on every send. */
+    if (wasFocused && input && document.activeElement !== input) input.focus({ preventScroll: true });
   }
 }
 
