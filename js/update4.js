@@ -180,7 +180,16 @@
     if (b) { b.textContent = n > 99 ? "99+" : String(n); b.style.display = n > 0 ? "flex" : "none"; }
     if (btn) btn.setAttribute("aria-label", n ? "Messages, " + n + " unread" : "Messages");
   }
-  function paintMessages() { paintBadge(); renderStrip(); if ($("inboxModal") && $("inboxModal").classList.contains("show")) renderInbox(); }
+  function chatIsOpen() { var m = $("chatModal"); return !!(m && m.classList.contains("show")); }
+  function paintMessages() {
+    paintBadge();
+    /* While a chat is open, do not redraw the Home strip / Messages list underneath it (extra work = jank).
+       They are redrawn as soon as the chat closes. */
+    if (chatIsOpen()) { TH.dirty = true; return; }
+    TH.dirty = false;
+    renderStrip();
+    if ($("inboxModal") && $("inboxModal").classList.contains("show")) renderInbox();
+  }
 
   /* ---- Home strip: profiles with messages, like Instagram ---- */
   function renderStrip() {
@@ -227,17 +236,28 @@
     } else {
       html = TH.list.map(threadRow).join("");
     }
-    var top = list.scrollTop; list.innerHTML = html; if (top) list.scrollTop = top;
+    if (list.__efSig === html && list.firstElementChild && !list.querySelector(".ef-list-loading")) return; /* nothing changed: do not touch the DOM */
+    var top = list.scrollTop; list.innerHTML = html; list.__efSig = html; if (top) list.scrollTop = top;
   }
   window.openInbox = async function () {
     if (!db()) { if (typeof requireSupabase === "function") requireSupabase(); return; }
     if (!me()) { say("Please sign in to view messages"); if (typeof openLogin === "function") openLogin(); return; }
     IB.q = ""; var inp = $("ef4MsgSearch"); if (inp) inp.value = "";
+    var il = $("inboxList"); if (il) il.__efSig = null;
     renderInbox();
     await refreshThreads(!TH.loaded || Date.now() - TH.at > 3000);
     renderInbox();
   };
-  window.refreshMessageBadge = function () { return refreshThreads(true); };
+  var badgeTimer = null;
+  window.refreshMessageBadge = function () {
+    /* While chatting, batch the background refreshes (sent + seen + echo events) into one. */
+    if (chatIsOpen()) {
+      clearTimeout(badgeTimer);
+      badgeTimer = setTimeout(function () { refreshThreads(true); }, 1500);
+      return Promise.resolve(TH.list);
+    }
+    return refreshThreads(true);
+  };
 
   /* ---- Chat opens instantly (name + photo from cache), data loads in parallel ---- */
   var chatTok = 0, SEEN = { uid: null, ready: false, val: true };
@@ -284,7 +304,7 @@
     if (tok !== chatTok) return;
     subscribeToMessages(convId, otherId);
   };
-  wrap("closeChat", function () { setTimeout(function () { refreshThreads(true); }, 250); }, function () { chatTok++; });
+  wrap("closeChat", function () { setTimeout(function () { if (TH.dirty) paintMessages(); refreshThreads(true); }, 120); }, function () { chatTok++; });
   wrap("toggleSeenStatus", function () { SEEN.ready = false; });
 
   /* =========================================================
