@@ -2179,7 +2179,8 @@ function renderMessages(messages) {
   const wrap = document.getElementById("chatMessages");
   if (!wrap) return;
   if (typeof efChatStoreSet === "function") efChatStoreSet(messages);
-  wrap.innerHTML = messages.map(m => {
+  let hidden=[];try{hidden=JSON.parse(localStorage.getItem("ef-hidden-messages-"+currentUser?.id+"-"+currentConversationId)||"[]");}catch(e){}
+  wrap.innerHTML = messages.filter(m=>!hidden.includes(String(m.id))).map(m => {
     const mine = m.sender_id === currentUser?.id;
     const seenTag = mine && m.seen && efShowSeenStatus ? '<span class="msg-seen">Seen</span>' : "";
     const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -2215,7 +2216,7 @@ function appendMessageWithoutFlicker(message, isPending) {
   const seenTag = mine && message.seen && efShowSeenStatus ? '<span class="msg-seen">Seen</span>' : "";
   const time = message.created_at ? new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   const row = document.createElement("div");
-  row.className = `msg-row ${mine ? "msg-mine" : "msg-theirs"}`;
+  row.className = `msg-row msg-arrive ${mine ? "msg-mine" : "msg-theirs"}`;
   if (message.id) row.dataset.messageId = String(message.id);
   const bubble = document.createElement("div");
   bubble.className = "msg-bubble";
@@ -2266,9 +2267,23 @@ function subscribeToMessages(convId, otherId) {
       if (currentConversationId !== convId || !payload?.new) return;
       if (typeof efChatApplyUpdate === "function") efChatApplyUpdate(payload.new);
     })
+    .on("broadcast", { event: "typing" }, (payload) => {
+      if(currentConversationId!==convId || payload.payload?.user===currentUser?.id) return;
+      const el=efEnsureDirectTyping(); if(el){el.textContent=(payload.payload?.name||"Founder")+" is typing…";clearTimeout(window.__efDirectTypingOff);window.__efDirectTypingOff=setTimeout(()=>{el.textContent="";},1700);}
+    })
     .subscribe();
+  efBindDirectTyping();
 }
 
+let efDirectTypingLast=0;
+function efEnsureDirectTyping(){
+  const composer=document.querySelector("#chatModal .ef-chat-composer");if(!composer)return null;
+  let el=document.getElementById("efDirectTyping");if(!el){el=document.createElement("div");el.id="efDirectTyping";el.className="efn-typing";composer.parentNode.insertBefore(el,composer);}return el;
+}
+function efBindDirectTyping(){
+  const input=document.getElementById("chatInput");if(!input||input.dataset.typingBound)return;input.dataset.typingBound="1";efEnsureDirectTyping();
+  input.addEventListener("input",()=>{if(!messagesChannel||!currentConversationId||!currentUser)return;const now=Date.now();if(now-efDirectTypingLast<900)return;efDirectTypingLast=now;messagesChannel.send({type:"broadcast",event:"typing",payload:{user:currentUser.id,name:currentUser.user_metadata?.name||"A founder"}});});
+}
 let efSendingMessage = false;
 async function sendMessage() {
   if (!requireSupabase() || !currentConversationId || !currentUser || efSendingMessage) return;
