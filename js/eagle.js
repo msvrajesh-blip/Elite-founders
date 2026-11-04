@@ -11,7 +11,7 @@
   window.__efEagle = true;
 
   var API = "/api/eagle";
-  var K_CHAT = "ef_eagle_chat_v1", K_THEME = "ef_eagle_theme";
+  var K_CHAT = "ef_eagle_chat_v1", K_THEME = "ef_eagle_theme", K_SOUND = "ef_eagle_sound";
   var MAX_KEEP = 24;
   var root = document.documentElement;
 
@@ -20,6 +20,7 @@
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
     moon: '<svg class="eg-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
     sun: '<svg class="eg-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    vol: '<svg class="eg-vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="eg-vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     send: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg>'
   };
@@ -70,6 +71,57 @@
     return out.join("");
   }
 
+
+  /* ---------- eagle screech (made with the Web Audio API, so there is no sound file to download) ---------- */
+  var actx = null;
+  function soundOn() { return store(true, K_SOUND) !== "off"; }
+  function unlockAudio() {   /* must run inside a tap, so the later reply is allowed to play */
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === "suspended") actx.resume();
+    } catch (e) {}
+  }
+  function synth(ctx, dest, t0) {
+    function voice(start, dur, f0, f1, f2, level, vib) {
+      var o = ctx.createOscillator(), o2 = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), g2 = ctx.createGain();
+      o.type = "sawtooth"; o2.type = "square";
+      [o, o2].forEach(function (x, i) {
+        var k = i ? 1.5 : 1;
+        x.frequency.setValueAtTime(f0 * k, start);
+        x.frequency.exponentialRampToValueAtTime(f1 * k, start + dur * 0.28);
+        x.frequency.exponentialRampToValueAtTime(f2 * k, start + dur);
+      });
+      if (vib) {
+        var l = ctx.createOscillator(), lg = ctx.createGain();
+        l.frequency.value = 34; lg.gain.value = vib;
+        l.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+        l.start(start); l.stop(start + dur + 0.05);
+      }
+      bp.type = "bandpass"; bp.frequency.value = 2900; bp.Q.value = 0.9;
+      g2.gain.value = 0.35;
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(level, start + 0.035);
+      g.gain.setValueAtTime(level, start + dur * 0.55);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      o.connect(bp); o2.connect(g2); g2.connect(bp); bp.connect(g); g.connect(dest);
+      o.start(start); o2.start(start); o.stop(start + dur + 0.05); o2.stop(start + dur + 0.05);
+    }
+    voice(t0, 0.78, 2300, 3700, 2000, 0.26, 70);          /* the long "keeeeeee" */
+    voice(t0 + 0.9, 0.08, 3300, 3500, 2500, 0.2, 0);       /* kik */
+    voice(t0 + 1.02, 0.08, 3300, 3500, 2500, 0.18, 0);     /* kik */
+    voice(t0 + 1.14, 0.1, 3200, 3400, 2300, 0.16, 0);      /* kik */
+  }
+  function screech() {
+    if (!soundOn() || !actx) return;
+    try {
+      if (actx.state === "suspended") actx.resume();
+      var master = actx.createGain(); master.gain.value = 0.6; master.connect(actx.destination);
+      synth(actx, master, actx.currentTime + 0.03);
+    } catch (e) {}
+  }
+  window.__egSynth = synth;
+
   /* ---------- state ---------- */
   var chat = [];            /* [{role:"user"|"model", text}] */
   var busy = false, built = false, pageEl, msgsEl, inputEl, sendEl;
@@ -100,8 +152,9 @@
         '<div class="eg-head">' +
           '<button type="button" class="eg-iconbtn" id="egBack" aria-label="Close Eagle">' + ICON.back + '</button>' +
           '<div class="eg-avatar" aria-hidden="true">' + EAGLE_SVG + '</div>' +
-          '<div class="eg-title"><b>Eagle</b><span>AI assistant for founders</span></div>' +
+          '<div class="eg-title"><b>Eagle</b><span>AI for founders</span></div>' +
           '<button type="button" class="eg-iconbtn" id="egNew" aria-label="New chat">' + ICON.plus + '</button>' +
+          '<button type="button" class="eg-iconbtn eg-sound" id="egSound" aria-label="Sound on" aria-pressed="true">' + ICON.vol + '</button>' +
           '<button type="button" class="eg-iconbtn eg-theme" id="egTheme" aria-label="Switch theme">' + ICON.moon + ICON.sun + '</button>' +
         '</div>' +
         '<div class="eg-msgs" id="egMsgs" aria-live="polite"></div>' +
@@ -120,6 +173,12 @@
       var t = pageEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
       store(false, K_THEME, t); applyTheme(t);
     });
+    function paintSound() { var on = soundOn(), b = $("egSound"); b.classList.toggle("off", !on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.setAttribute("aria-label", on ? "Sound on. Tap to mute" : "Sound off. Tap to turn on"); }
+    $("egSound").addEventListener("click", function () {
+      var on = !soundOn(); store(false, K_SOUND, on ? "on" : "off"); paintSound();
+      if (on) { unlockAudio(); screech(); }
+    });
+    paintSound();
     sendEl.addEventListener("pointerdown", function (e) { e.preventDefault(); }); /* keep the keyboard open */
     sendEl.addEventListener("click", function () { send(); });
     inputEl.addEventListener("input", function () { grow(); sendEl.disabled = busy || !inputEl.value.trim(); });
@@ -193,10 +252,12 @@
     busy = false; sendEl.disabled = !inputEl.value.trim();
     msgsEl.insertAdjacentHTML("beforeend", rowHTML(chat[chat.length - 1], chat.length - 1));
     toBottom();
+    if (reply && isOpen()) screech();
   }
 
   function send(text) {
     if (busy) return;
+    unlockAudio();
     var v = String(text != null ? text : inputEl.value).trim();
     if (!v) return;
     if (!chat.length) msgsEl.innerHTML = "";
@@ -208,6 +269,7 @@
   }
   function retry() {
     if (busy) return;
+    unlockAudio();
     var last = chat[chat.length - 1];
     if (last && last.error) { chat.pop(); render(); ask(); }
   }
