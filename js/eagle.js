@@ -131,6 +131,7 @@
   function theme() {
     var t = store(true, K_THEME);
     if (t === "dark" || t === "light") return t;
+    if (root.getAttribute("data-theme") === "dark") return "dark";
     return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
   var themeMeta = null, prevThemeColor = null;
