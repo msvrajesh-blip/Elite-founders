@@ -173,3 +173,16 @@ html[data-theme="dark"] .nw-danger{background:#3a1f1f;color:#ff9a94}
 html[data-theme="dark"] .nw-danger.armed{background:#e0453e;color:#fff}
 html[data-theme="dark"] .nm-row.mine .nm-bubble{background:#2c5d93}
 html[data-theme="dark"] .nw-ava-lock{background:#18212b;border-color:#2a3644}
+
+/* ---------- photo button + photos in messages ---------- */
+.nw-attach{flex:none;width:42px;height:44px;border:0;background:transparent;color:var(--muted,#697381);display:grid;place-items:center;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s ease,transform .15s ease}
+.nw-attach:active{transform:scale(.9);color:var(--accent,#234a73)}
+.nw-attach svg{width:24px;height:24px;display:block}
+.nm-img{display:block;width:240px;max-width:100%;height:auto;min-height:90px;border-radius:13px;background:var(--surface-soft,#eef1f5);object-fit:cover;cursor:zoom-in;margin:0 0 2px;-webkit-touch-callout:none}
+.nm-img[src]{min-height:0}
+.nm-img.fail{min-height:90px;cursor:default;opacity:.5}
+.nm-img:not([src]){background:linear-gradient(90deg,var(--surface-soft,#eef1f5) 25%,var(--line,#e1e5ea) 50%,var(--surface-soft,#eef1f5) 75%);background-size:200% 100%;animation:nwShim 1.2s infinite linear}
+.nm-bubble:has(.nm-img){padding:5px}
+.nm-bubble:has(.nm-img) .nm-text{padding:6px 8px 3px}
+.nm-bubble:has(.nm-img) .nm-quote{margin:4px 4px 6px}
+.nm-pending .nm-img{opacity:.75}
