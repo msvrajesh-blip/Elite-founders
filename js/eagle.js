@@ -184,8 +184,7 @@
     sendEl.addEventListener("click", function () { send(); });
     inputEl.addEventListener("input", function () { grow(); sendEl.disabled = busy || !inputEl.value.trim(); });
     inputEl.addEventListener("keydown", function (e) {
-      var touch = window.matchMedia && matchMedia("(pointer:coarse)").matches;
-      if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); send(); }
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
     });
     msgsEl.addEventListener("click", function (e) {
       var chip = e.target.closest(".eg-chip"); if (chip) { send(chip.dataset.q); return; }
