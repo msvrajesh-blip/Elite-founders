@@ -1,6 +1,6 @@
 /* =========================================================
    CHAT ACTIONS
-   - Long-press (or right-click) a message: Reply / Copy / Edit / Delete
+   - Long-press (or right-click) a message: floating menu with Reply / Copy / Edit / Unsend / Delete; swipe a message to reply
    - Reply: quoted message shown above the reply; tap the quote to jump to it
    - Edit: your own text messages, shows "edited"
    - Delete: your own messages (text or photo), shows "This message was deleted"
@@ -63,7 +63,7 @@
   }
   window.efChatComposerMode=function(){ return {editId:mode.editId,replyId:mode.replyId}; };
   window.efChatClearMode=function(){ clearMode(true); };
-  window.efChatReset=function(){ closeMenu(); clearMode(true); };
+  window.efChatReset=function(){ closeMenu(); clearMode(true); try{ var c=document.querySelector(".ef-chat-composer"); if(c&&c.__ckEmoji) c.__ckEmoji.close(); }catch(e){} };
 
   function startReply(m){
     var input=document.getElementById("chatInput");
@@ -95,15 +95,6 @@
   };
 
   /* ---------- delete ---------- */
-  function doDeleteForMe(m){
-    if(!m||m.id==null)return;
-    var key="ef-hidden-messages-"+meId()+"-"+(typeof currentConversationId!=="undefined"?currentConversationId:"");
-    var ids=[];try{ids=JSON.parse(localStorage.getItem(key)||"[]");}catch(e){}
-    if(!ids.includes(String(m.id)))ids.push(String(m.id));
-    try{localStorage.setItem(key,JSON.stringify(ids));}catch(e){}
-    var row=document.querySelector('.msg-row[data-message-id="'+CSS.escape(String(m.id))+'"]');if(row)row.remove();
-    closeMenu();toast("Message deleted from your view");
-  }
   async function doDelete(m){
     if(!m||m.sender_id!==meId()) return;
     var r=await efSupabase.from("messages").update({deleted_at:new Date().toISOString(),text:"",image_path:null}).eq("id",m.id).eq("sender_id",meId()).select().maybeSingle();
@@ -142,104 +133,56 @@
     }
   };
 
-  /* ---------- action menu (bottom sheet) ---------- */
-  function buildMenu(){
-    if(menu) return;
-    menu=document.createElement("div");
-    menu.id="efMsgMenu"; menu.className="ef-msg-menu";
-    menu.setAttribute("role","dialog"); menu.setAttribute("aria-modal","true"); menu.setAttribute("aria-label","Message options");
-    menu.innerHTML='<div class="ef-msg-sheet"><div class="ef-msg-preview"></div><div class="ef-msg-actions"></div></div>';
-    document.body.appendChild(menu);
-    menu.addEventListener("click",function(e){
-      if(e.target===menu){ if(Date.now()-menuOpenedAt>500) closeMenu(); return; }
-      var b=e.target.closest("[data-mm]"); if(b) runAction(b.getAttribute("data-mm"));
-    });
-  }
-  function setActions(list,previewText){
-    menu.querySelector(".ef-msg-preview").textContent=previewText;
-    var box=menu.querySelector(".ef-msg-actions"); box.innerHTML="";
-    list.forEach(function(a){
-      var b=document.createElement("button");
-      b.type="button"; b.className="ef-msg-btn"+(a[2]?" "+a[2]:""); b.setAttribute("data-mm",a[0]); b.textContent=a[1];
-      box.appendChild(b);
-    });
-  }
-  function clearSelected(){ if(selectedBubble){ selectedBubble.classList.remove("msg-selected"); selectedBubble=null; } }
-  function openMenu(bubble){
-    var row=bubble.closest(".msg-row"), id=row&&row.dataset.messageId;
-    var m=id&&store.get(String(id));
-    if(!m||m.deleted_at) return;
-    buildMenu(); current=m;
-    clearSelected(); selectedBubble=bubble; bubble.classList.add("msg-selected");
-    var mine=m.sender_id===meId(), acts=[["reply","Reply"]];
-    if(m.text) acts.push(["copy","Copy text"]);
-    if(mine&&m.text&&!m.image_path) acts.push(["edit","Edit"]);
-    if(mine) acts.push(["unsend","Unsend","danger"]);
-    acts.push(["delete","Delete for me","danger"]);
-    acts.push(["cancel","Cancel","muted"]);
-    setActions(acts,snippetOf(m));
-    var rect=bubble.getBoundingClientRect(), sheet=menu.querySelector(".ef-msg-sheet");
-    var width=Math.min(300,window.innerWidth-24);
-    sheet.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12))+"px";
-    sheet.style.top=Math.max(12,Math.min(rect.top-125,window.innerHeight-190))+"px";
-    sheet.style.bottom="auto"; sheet.style.position="fixed";
-    menu.classList.add("show"); menuOpenedAt=Date.now();
-  }
-  function closeMenu(){ if(menu) menu.classList.remove("show"); clearSelected(); }
-  function runAction(a){
-    var m=current; if(!m) return closeMenu();
-    if(a==="cancel") return closeMenu();
-    if(a==="reply"){ closeMenu(); return startReply(m); }
-    if(a==="edit"){ closeMenu(); return startEdit(m); }
-    if(a==="copy"){ closeMenu(); return copyText(m.text||""); }
-    if(a==="unsend"){
-      setActions([["confirm-delete","Unsend for everyone","danger"],["cancel","Cancel","muted"]],"Remove this message for everyone? This can't be undone.");
-      return;
-    }
-    if(a==="delete"){ closeMenu(); return doDeleteForMe(m); }
-    if(a==="confirm-delete"){ closeMenu(); return doDelete(m); }
-  }
-  function copyText(t){
-    function fallback(){
-      var ta=document.createElement("textarea"); ta.value=t; ta.style.cssText="position:fixed;opacity:0;top:0;left:0";
-      document.body.appendChild(ta); ta.select();
-      try{ document.execCommand("copy"); toast("Copied"); }catch(e){ toast("Could not copy"); }
-      ta.remove();
-    }
-    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast("Copied"); },fallback);
-    else fallback();
+  /* ---------- message menu: Instagram-style floating menu (see chatkit.js) ---------- */
+  function closeMenu(){ if(window.efChatKit) window.efChatKit.closePopover(true); }
+  function chatCfg(){
+    return {
+      rowSel:".msg-row", bubbleSel:".msg-bubble", scroller:document.getElementById("chatMessages"),
+      getMessage:function(row){ var id=row&&row.dataset&&row.dataset.messageId; return id?(store.get(String(id))||null):null; },
+      isMine:function(m){ return m.sender_id===meId(); },
+      actionsFor:function(m){
+        if(!m||m.deleted_at) return [];
+        var mine=m.sender_id===meId(), a=[{id:"reply",label:"Reply",icon:"reply"}];
+        if(m.text) a.push({id:"copy",label:"Copy",icon:"copy"});
+        if(mine&&m.text&&!m.image_path) a.push({id:"edit",label:"Edit",icon:"edit"});
+        if(mine) a.push({id:"unsend",label:"Unsend",icon:"unsend",danger:true,confirm:"Unsend this message for everyone? This can't be undone."});
+        a.push({id:"delete",label:"Delete",icon:"trash",danger:true});
+        return a;
+      },
+      onAction:function(id,m,row){
+        if(id==="reply") return startReply(m);
+        if(id==="edit") return startEdit(m);
+        if(id==="copy") return window.efChatKit.copy(m.text||"");
+        if(id==="unsend") return doDelete(m);
+        if(id==="delete"){                       /* delete for me only: hidden on this device */
+          window.efChatKit.hide(m.id);
+          if(row){ row.style.transition="opacity .2s ease, transform .2s ease"; row.style.opacity="0"; row.style.transform="scale(.96)"; setTimeout(function(){ row.classList.add("ck-hidden"); row.style.cssText=""; },200); }
+          if(mode.replyId&&String(mode.replyId)===String(m.id)) clearMode(true);
+          toast("Deleted for you");
+        }
+      },
+      onReply:function(m){ if(m&&!m.deleted_at) startReply(m); }
+    };
   }
 
-  /* ---------- long-press detection ---------- */
-  function bubbleFrom(t){ return t&&t.closest?t.closest("#chatMessages .msg-bubble"):null; }
-  document.addEventListener("touchstart",function(e){
-    var b=bubbleFrom(e.target); if(!b||!e.touches||e.touches.length!==1) return;
-    var t=e.touches[0]; lpStart={x:t.clientX,y:t.clientY};
-    clearTimeout(lpTimer);
-    lpTimer=setTimeout(function(){
-      lpTimer=null; suppressUntil=Date.now()+800; openMenu(b);
-      try{ if(navigator.vibrate) navigator.vibrate(12); }catch(_){}
-    },LONG_PRESS_MS);
-  },{passive:true});
-  document.addEventListener("touchmove",function(e){
-    if(!lpTimer||!e.touches||!e.touches[0]||!lpStart) return;
-    var t=e.touches[0];
-    if(Math.abs(t.clientX-lpStart.x)>10||Math.abs(t.clientY-lpStart.y)>10){ clearTimeout(lpTimer); lpTimer=null; }
-  },{passive:true});
-  ["touchend","touchcancel"].forEach(function(n){
-    document.addEventListener(n,function(){ if(lpTimer){ clearTimeout(lpTimer); lpTimer=null; } },{passive:true});
-  });
-  // mouse right-click / browsers that fire contextmenu on long-press
-  document.addEventListener("contextmenu",function(e){
-    var b=bubbleFrom(e.target); if(!b) return;
-    e.preventDefault();
-    if(Date.now()<suppressUntil) return;
-    suppressUntil=Date.now()+800; openMenu(b);
-  });
-  // swallow the tap that follows a long-press (so a photo/link doesn't also open)
-  document.addEventListener("click",function(e){
-    if(Date.now()<suppressUntil&&bubbleFrom(e.target)){ e.preventDefault(); e.stopImmediatePropagation(); }
-  },true);
+  /* ---------- redraw only what changed (no flicker when the list is refreshed) ---------- */
+  window.efChatSync=function(wrap,messages){
+    try{
+      var rows=wrap.querySelectorAll(".msg-row[data-message-id]"); if(!rows.length||!messages||!messages.length) return false;
+      var domIds=[]; rows.forEach(function(r){ domIds.push(r.dataset.messageId); });
+      var incoming=messages.map(function(m){ return String(m.id); }), domSet={}, inSet={};
+      domIds.forEach(function(i){ domSet[i]=1; }); incoming.forEach(function(i){ inSet[i]=1; });
+      var i, last=-1;
+      for(i=0;i<domIds.length;i++){ if(!inSet[domIds[i]]) return false; var ix=incoming.indexOf(domIds[i]); if(ix<last) return false; last=ix; }
+      for(i=0;i<incoming.length;i++){ if(!domSet[incoming[i]]&&i<last) return false; }
+      messages.forEach(function(m){
+        if(domSet[String(m.id)]) window.efChatApplyUpdate(m);
+        else if(typeof appendMessageWithoutFlicker==="function") appendMessageWithoutFlicker(m);
+      });
+      window.efChatStoreSet(messages);
+      return true;
+    }catch(e){ return false; }
+  };
 
   /* ---------- tap a quote -> jump to the original ---------- */
   document.addEventListener("click",function(e){
@@ -252,8 +195,39 @@
     setTimeout(function(){ row.classList.remove("msg-flash"); },1400);
   });
 
-  // Esc closes the menu first (without closing the chat behind it)
-  document.addEventListener("keydown",function(e){
-    if(e.key==="Escape"&&menu&&menu.classList.contains("show")){ e.stopImmediatePropagation(); closeMenu(); }
-  },true);
+  /* ---------- wire up the shared chat kit: menu, swipe-reply, emoji, typing ---------- */
+  function initKit(){
+    var K=window.efChatKit, wrap=document.getElementById("chatMessages"); if(!K||!wrap) return;
+    K.bind(wrap,chatCfg());
+    var comp=document.querySelector(".ef-chat-composer"), input=document.getElementById("chatInput");
+    if(comp&&input){
+      K.attachEmoji({composer:comp,input:input,host:comp.parentNode,before:comp.nextSibling,btnBefore:input});
+      input.addEventListener("input",function(){ if(input.value.trim()) K.typing.ping(); else K.typing.stop(); });
+      input.addEventListener("blur",function(){ K.typing.stop(); });
+      document.addEventListener("click",function(e){ if(e.target.closest&&e.target.closest("#sendMessageBtn")) K.typing.stop(); },true);
+      document.addEventListener("keypress",function(e){ if(e.target===input&&e.key==="Enter") K.typing.stop(); },true);
+    }
+    var modal=document.getElementById("chatModal"), joined=null;
+    function myName(){ try{ return (currentUser.user_metadata&&currentUser.user_metadata.name)||"Someone"; }catch(e){ return "Someone"; } }
+    function sync(){
+      if(!modal) return;
+      var open=modal.classList.contains("show"), cid=null;
+      try{ cid=(typeof currentConversationId!=="undefined")?currentConversationId:null; }catch(e){}
+      if(open&&cid){
+        if(joined!==cid){
+          joined=cid;
+          K.typing.join("dm-"+cid,{id:meId(),name:myName(),avatar:""},function(list){
+            var img=document.querySelector("#chatPhotoDisplay img"), nm=otherName();
+            K.typing.render(wrap,list.length?[{id:list[0].id,name:nm,avatar:img?img.getAttribute("src"):""}]:[],false);
+          });
+          K.typing.stickLast(wrap);
+        }
+      } else if(joined){
+        joined=null; K.typing.leave(); K.typing.render(wrap,[],false);
+        var em=comp&&comp.__ckEmoji; if(em) em.close();
+      }
+    }
+    if(modal){ new MutationObserver(sync).observe(modal,{attributes:true,attributeFilter:["class"]}); setInterval(function(){ if(modal.classList.contains("show")||joined) sync(); },600); }
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",initKit); else initKit();
 })();
