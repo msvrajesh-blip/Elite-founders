@@ -1,0 +1,85 @@
+/* =========================================================
+   ChatKit styles: smooth rows, floating message menu, swipe-to-reply, emoji picker, typing dots.
+   Works in light and dark (uses the site colour variables).
+   ========================================================= */
+
+/* ---------- smoothness: nothing re-animates unless it is really new ---------- */
+#chatMessages{contain:layout style;overflow-anchor:none;scroll-behavior:auto}
+#chatMessages .msg-row{animation:none;touch-action:pan-y;position:relative;will-change:auto}
+#chatMessages .msg-row.msg-mine{transform-origin:100% 100%}
+#chatMessages .msg-row.msg-theirs{transform-origin:0 100%}
+.ck-in{animation:ckIn .3s cubic-bezier(.2,.9,.3,1) both!important}
+@keyframes ckIn{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+#chatMessages .msg-bubble,.nm-bubble{transition:opacity .25s ease}
+#chatMessages .msg-pending .msg-bubble{opacity:.7}
+.ck-hidden{display:none!important}
+/* the blurred page behind the chat repaints on every keyboard frame, which causes flicker on phones */
+#chatModal{backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(max-width:640px){#chatModal{background:var(--bg)}}
+#chatMessages .msg-bubble,.nm-bubble{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.msg-bubble.msg-selected{outline:0}
+
+/* ---------- floating message menu ---------- */
+.ck-pop{position:fixed;inset:0;z-index:520;touch-action:none}
+.ck-pop-bg{position:absolute;inset:0;background:rgba(10,16,24,.42);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);opacity:0;transition:opacity .18s ease}
+.ck-pop.in .ck-pop-bg{opacity:1}
+.ck-pop.out .ck-pop-bg{opacity:0}
+.ck-pop-row{position:fixed!important;max-width:none!important;margin:0!important;animation:none!important;pointer-events:none;display:block!important;transform:scale(1);transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+.ck-pop.in .ck-pop-row{transform:scale(1.035)}
+.ck-pop.out .ck-pop-row{transform:scale(1);transition-duration:.12s}
+.ck-pop-row .msg-bubble,.ck-pop-row .nm-bubble{box-shadow:0 14px 40px rgba(0,0,0,.28);max-width:100%}
+.ck-menu{position:fixed;min-width:208px;max-width:min(260px,calc(100vw - 24px));background:var(--surface,#fff);color:var(--ink,#17202a);border:1px solid var(--line,#e1e5ea);border-radius:18px;padding:6px;box-shadow:0 18px 50px rgba(0,0,0,.32);opacity:0;transform:scale(.82);transition:transform .24s cubic-bezier(.34,1.56,.64,1),opacity .14s ease}
+.ck-pop.in .ck-menu{opacity:1;transform:scale(1)}
+.ck-pop.out .ck-menu{opacity:0;transform:scale(.9);transition-duration:.12s}
+.ck-item{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:14.5px;font-weight:600;text-align:left;padding:12px 13px;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ck-item:active{background:var(--surface-soft,#f1f3f6)}
+.ck-item+.ck-item{margin-top:1px}
+.ck-ico{width:20px;height:20px;display:grid;place-items:center;flex:none}
+.ck-ico svg{width:19px;height:19px;display:block}
+.ck-item.danger{color:#e0453e}
+.ck-confirm{padding:10px 10px 8px}
+.ck-confirm p{font-size:13.5px;line-height:1.45;margin:2px 2px 12px;font-weight:600}
+.ck-confirm-btns{display:flex;gap:8px}
+.ck-btn{flex:1;border:0;border-radius:12px;padding:11px 10px;font:inherit;font-size:13.5px;font-weight:750;background:var(--surface-soft,#f1f3f6);color:var(--ink,#17202a);cursor:pointer}
+.ck-btn.danger{background:#e0453e;color:#fff}
+
+/* ---------- swipe to reply ---------- */
+.ck-swipe-ico{position:absolute;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;display:grid;place-items:center;background:var(--surface-soft,#eef1f5);color:var(--muted,#6a7584);opacity:0;pointer-events:none;transition:background .12s ease,color .12s ease}
+.ck-swipe-ico svg{width:17px;height:17px;display:block}
+.ck-swipe-ico.left{left:-44px}.ck-swipe-ico.right{right:-44px}
+.ck-swipe-ico.ready{background:var(--accent,#234a73);color:#fff}
+
+/* ---------- typing dots (same as Eagle) ---------- */
+.ck-typing-row{display:flex;align-items:flex-end;gap:8px;max-width:82%;margin-top:2px;animation:ckIn .22s cubic-bezier(.2,.9,.3,1) both;flex:none}
+.ck-typing-row.out{opacity:0;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease}
+.ck-typing-ava{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--accent-soft,#eaf0f6);color:var(--accent,#234a73);font-size:11px;font-weight:800}
+.ck-typing-ava img{width:100%;height:100%;object-fit:cover;display:block}
+.ck-typing-col{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ck-typing-bub{display:inline-flex;gap:5px;align-items:center;padding:12px 14px;border-radius:18px;border-bottom-left-radius:5px;background:var(--surface-soft,#eef1f5);border:1px solid var(--line,#e1e5ea);width:max-content}
+.ck-typing-bub i{width:7px;height:7px;border-radius:50%;background:var(--muted,#6a7584);animation:ckDot 1.1s infinite ease-in-out}
+.ck-typing-bub i:nth-child(2){animation-delay:.16s}.ck-typing-bub i:nth-child(3){animation-delay:.32s}
+.ck-typing-name{font-size:10.5px;color:var(--muted,#6a7584);margin-left:4px;white-space:nowrap}
+@keyframes ckDot{0%,70%,100%{transform:translateY(0);opacity:.45}35%{transform:translateY(-5px);opacity:1}}
+
+/* ---------- emoji picker ---------- */
+.ck-emoji-btn{flex:none;width:40px;height:44px;border:0;background:transparent;color:var(--muted,#6a7584);display:grid;place-items:center;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s ease,transform .15s ease}
+.ck-emoji-btn:active{transform:scale(.9)}
+.ck-emoji-btn[aria-expanded=true]{color:var(--accent,#234a73)}
+.ck-emoji-btn svg{width:23px;height:23px;display:block}
+.ck-emoji{flex:none;height:0;overflow:hidden;background:var(--surface,#fff);border-top:0 solid var(--line,#e1e5ea);transition:height .24s cubic-bezier(.2,.9,.3,1)}
+.ck-emoji.open{height:252px;border-top-width:1px}
+.ck-emoji-tabs{display:flex;gap:2px;padding:6px 8px 4px;overflow-x:auto;scrollbar-width:none}
+.ck-emoji-tabs::-webkit-scrollbar{display:none}
+.ck-emoji-tabs button{flex:none;width:38px;height:34px;border:0;border-radius:10px;background:transparent;font-size:19px;cursor:pointer;opacity:.55;transition:opacity .15s ease,background .15s ease}
+.ck-emoji-tabs button.on{opacity:1;background:var(--surface-soft,#eef1f5)}
+.ck-emoji-grid{height:202px;overflow-y:auto;padding:4px 8px 10px;display:grid;grid-template-columns:repeat(8,1fr);align-content:start;gap:2px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ck-em{border:0;background:transparent;font-size:25px;line-height:1;height:40px;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.ck-em:active{background:var(--surface-soft,#eef1f5);transform:scale(1.15)}
+@media(max-width:380px){.ck-emoji-grid{grid-template-columns:repeat(7,1fr)}}
+@media (prefers-reduced-motion:reduce){.ck-in,.ck-typing-row,.ck-pop-row,.ck-menu,.ck-emoji{animation:none!important;transition:none!important}.ck-typing-bub i{animation:none;opacity:.7}}
+
+/* dark: the lifted bubble keeps its colours; shadows stay strong */
+html[data-theme="dark"] .ck-menu{background:#18212b;border-color:#2a3644}
+html[data-theme="dark"] .ck-item:active,html[data-theme="dark"] .ck-btn{background:#232f3b}
+html[data-theme="dark"] .ck-btn.danger{background:#e0453e}
+html[data-theme="dark"] .ck-emoji-tabs button.on{background:#232f3b}
