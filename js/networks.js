@@ -1,0 +1,750 @@
+/* =========================================================
+   EliteFounders - FOUNDER NETWORKS (group chats)
+   - PUBLIC network : anyone can read the chat, join, then chat.
+   - PRIVATE network: only members can see / chat; people join by invitation.
+   Needs the one-time SQL in supabase/founder-networks.sql.
+   Additive: uses only its own tables and its own screens.
+   ========================================================= */
+(function () {
+  "use strict";
+  if (window.__efNetworks) return; window.__efNetworks = true;
+  var K = window.efChatKit;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function db() { try { return efSupabase || null; } catch (e) { return null; } }
+  function me() { try { return currentUser || null; } catch (e) { return null; } }
+  function say(t) { try { toast(t); } catch (e) {} }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
+  }
+  function isSetupError(err) {
+    var m = String((err && (err.message || err.details)) || ""), c = String((err && err.code) || "");
+    return /42P01|PGRST205|PGRST202|42883/.test(c) || /does not exist|schema cache|Could not find the/i.test(m);
+  }
+  var SETUP_MSG = "Founder Networks needs a one-time database setup. Run supabase/founder-networks.sql in Supabase.";
+  var root = document.documentElement;
+
+  var ICON = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    net: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M15.5 14.4c2.6-.2 4.6 1.2 5.5 4"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+  };
+
+  /* ---------- state ---------- */
+  var S = { tab: "discover", q: "", joined: new Set(), cur: null, member: false, role: null, msgs: new Map(), order: [], chan: null,
+            reply: null, edit: null, oldest: null, hasMore: false, invCount: 0 };
+  var P = {};   /* profile cache */
+  var built = false, listEl, tabsEl, chatEl, msgsEl, inputEl, sendEl, joinBar, composerEl, bannerEl;
+
+  async function loadProfiles(ids) {
+    var need = Array.from(new Set(ids)).filter(function (id) { return id && !P[id]; });
+    if (!need.length || !db()) return;
+    var r = await db().from("profiles").select("id,name,avatar_url").in("id", need);
+    (r.data || []).forEach(function (p) { P[p.id] = p; });
+    need.forEach(function (id) { if (!P[id]) P[id] = { id: id, name: "Member" }; });
+  }
+  function nameOf(id) { var u = me(); if (u && id === u.id) return "You"; return (P[id] && P[id].name) || "Member"; }
+  function personAva(id) {
+    var p = P[id] || {};
+    return p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="" loading="lazy">' : esc(String(p.name || "?").slice(0, 1).toUpperCase());
+  }
+  function netAva(n) {
+    var h = 0, s = String(n.name || "?"); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return '<span class="nw-ava" style="background:linear-gradient(135deg,hsl(' + h + ',48%,34%),hsl(' + ((h + 40) % 360) + ',52%,46%))">' + esc(s.trim().slice(0, 1).toUpperCase()) +
+      (n.type === "private" ? '<i class="nw-ava-lock">' + ICON.lock + "</i>" : "") + "</span>";
+  }
+  function time(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }
+  function ago(ts) {
+    var d = (Date.now() - new Date(ts).getTime()) / 1000;
+    if (d < 60) return "now"; if (d < 3600) return Math.floor(d / 60) + "m"; if (d < 86400) return Math.floor(d / 3600) + "h";
+    if (d < 604800) return Math.floor(d / 86400) + "d"; return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+  function readAt(id) { try { return localStorage.getItem("ef_nw_read_" + id) || ""; } catch (e) { return ""; } }
+  function markRead(id) { try { localStorage.setItem("ef_nw_read_" + id, new Date().toISOString()); } catch (e) {} }
+  function snippet(m) { if (!m) return "Original message unavailable"; if (m.deleted_at) return "🚫 Message deleted"; return String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 90) || "…"; }
+
+  /* =========================================================
+     BUILD SCREENS (once)
+     ========================================================= */
+  function build() {
+    if (built) return; built = true;
+    var page = document.createElement("div");
+    page.className = "nw-page"; page.id = "efNet"; page.setAttribute("role", "dialog"); page.setAttribute("aria-label", "Founder Networks");
+    page.innerHTML =
+      '<div class="nw-shell">' +
+        '<div class="nw-head"><button type="button" class="nw-ib" data-nw="close" aria-label="Back">' + ICON.back + '</button>' +
+          '<div class="nw-title"><b>Founder Networks</b><span>Group chats for builders</span></div>' +
+          '<button type="button" class="nw-create-btn" data-nw="create">' + ICON.plus + '<span>Create</span></button></div>' +
+        '<div class="nw-tabs" id="nwTabs"><button type="button" data-tab="discover" class="on">Discover</button><button type="button" data-tab="mine">My networks</button><button type="button" data-tab="invites">Invites<i class="nw-badge" hidden></i></button></div>' +
+        '<div class="nw-search" id="nwSearch"><input id="nwQ" type="search" placeholder="Search public networks" autocomplete="off" aria-label="Search networks"></div>' +
+        '<div class="nw-list" id="nwList" aria-live="polite"></div>' +
+      '</div>';
+    document.body.appendChild(page);
+    listEl = $("nwList"); tabsEl = $("nwTabs");
+
+    var chat = document.createElement("div");
+    chat.className = "nw-chat"; chat.id = "efNetChat"; chat.setAttribute("role", "dialog"); chat.setAttribute("aria-label", "Network chat");
+    chat.innerHTML =
+      '<div class="nw-shell">' +
+        '<div class="nw-chead"><button type="button" class="nw-ib" data-nw="chat-back" aria-label="Back">' + ICON.back + '</button>' +
+          '<button type="button" class="nw-ctitle" data-nw="info" aria-label="Network info"><span id="nwCAva"></span><span class="nw-ctext"><b id="nwCName"></b><small id="nwCMeta"></small></span></button>' +
+          '<button type="button" class="nw-ib" data-nw="info" aria-label="Network info">' + ICON.info + '</button></div>' +
+        '<div class="nw-msgs" id="nwMsgs" aria-live="polite"></div>' +
+        '<div class="nw-banner" id="nwBanner" hidden><div class="nw-banner-text"><b></b><span></span></div><button type="button" class="nw-banner-x" aria-label="Cancel">' + ICON.x + '</button></div>' +
+        '<div class="nw-composer" id="nwComposer">' +
+          '<textarea id="nwInput" rows="1" maxlength="4000" placeholder="Message the network…" aria-label="Message" enterkeyhint="send"></textarea>' +
+          '<button type="button" class="nw-send" id="nwSend" aria-label="Send" disabled>' + ICON.send + '</button>' +
+        '</div>' +
+        '<div class="nw-joinbar" id="nwJoin" hidden><span id="nwJoinText">Join this network to chat</span><button type="button" class="nw-join-btn" data-nw="join-current">Join</button></div>' +
+      '</div>';
+    document.body.appendChild(chat);
+    chatEl = chat; msgsEl = $("nwMsgs"); inputEl = $("nwInput"); sendEl = $("nwSend"); composerEl = $("nwComposer"); joinBar = $("nwJoin"); bannerEl = $("nwBanner");
+
+    /* page events */
+    page.addEventListener("click", onPageClick);
+    page.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("nw-card")) openFromCard(e.target); });
+    $("nwQ").addEventListener("input", debounce(function () { S.q = $("nwQ").value; if (S.tab === "discover") loadTab(); }, 280));
+    tabsEl.addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) setTab(b.getAttribute("data-tab")); });
+
+    /* chat events */
+    chat.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-nw]");
+      if (a) { var k = a.getAttribute("data-nw"); if (k === "chat-back") closeChat(); else if (k === "info") openInfo(); else if (k === "join-current") joinCurrent(); return; }
+      var q = e.target.closest(".nm-quote"); if (q) jumpTo(q.getAttribute("data-reply-id"));
+      var more = e.target.closest("[data-more]"); if (more) loadEarlier();
+    });
+    bannerEl.querySelector("button").addEventListener("click", function () { clearMode(true); });
+    sendEl.addEventListener("pointerdown", function (e) { e.preventDefault(); });   /* keep the keyboard open */
+    sendEl.addEventListener("click", function () { send(); });
+    inputEl.addEventListener("input", function () {
+      grow(); sendEl.disabled = !inputEl.value.trim();
+      if (S.member) { if (inputEl.value.trim()) K.typing.ping(); else K.typing.stop(); }
+    });
+    inputEl.addEventListener("blur", function () { K.typing.stop(); });
+    inputEl.addEventListener("keydown", function (e) {
+      var touch = window.matchMedia && matchMedia("(pointer:coarse)").matches;
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); send(); }
+    });
+    K.attachEmoji({ composer: composerEl, input: inputEl, host: composerEl.parentNode, before: composerEl.nextSibling, btnBefore: inputEl });
+
+    K.bind(msgsEl, {
+      rowSel: ".nm-row", bubbleSel: ".nm-bubble", scroller: msgsEl,
+      getMessage: function (row) { return S.msgs.get(row.dataset.messageId) || null; },
+      isMine: function (m) { var u = me(); return !!u && m.sender_id === u.id; },
+      actionsFor: function (m) {
+        if (!m || m.deleted_at || m._pending) return [];
+        var u = me(), mine = !!u && m.sender_id === u.id, a = [];
+        if (S.member) a.push({ id: "reply", label: "Reply", icon: "reply" });
+        if (m.text) a.push({ id: "copy", label: "Copy", icon: "copy" });
+        if (mine && m.text) a.push({ id: "edit", label: "Edit", icon: "edit" });
+        if (mine) a.push({ id: "unsend", label: "Unsend", icon: "unsend", danger: true, confirm: "Unsend this message for everyone? This can't be undone." });
+        if (!mine && S.role === "owner") a.push({ id: "remove", label: "Remove message", icon: "trash", danger: true, confirm: "Remove this message for everyone in the network?" });
+        a.push({ id: "delete", label: "Delete", icon: "trash", danger: true });
+        return a;
+      },
+      onAction: onMsgAction,
+      onReply: function (m) { if (S.member && !m.deleted_at && !m._pending) startReply(m); }
+    });
+    K.typing.stickLast(msgsEl);
+
+    /* keyboard-aware height (iPhone does not shrink the page by itself) */
+    if (window.visualViewport) {
+      var fit = function () {
+        if (!chatEl.classList.contains("show")) return;
+        chatEl.style.height = window.visualViewport.height + "px"; chatEl.style.top = window.visualViewport.offsetTop + "px";
+      };
+      window.visualViewport.addEventListener("resize", fit, { passive: true });
+      window.visualViewport.addEventListener("scroll", fit, { passive: true });
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      if ($("nwDialog")) closeDialog(); else if (chatEl.classList.contains("show")) closeChat(); else if (page.classList.contains("show")) closeList();
+    });
+    window.addEventListener("popstate", function () { if ($("nwDialog")) closeDialog(); else if (chatEl.classList.contains("show")) closeChat(); else if (page.classList.contains("show")) closeList(); });
+  }
+  function debounce(fn, ms) { var t; return function () { clearTimeout(t); t = setTimeout(fn, ms); }; }
+  function grow() { inputEl.style.height = "auto"; inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + "px"; }
+  function lock() { root.classList.toggle("nw-lock", !!(document.querySelector(".nw-page.show,.nw-chat.show"))); }
+
+  /* =========================================================
+     LIST SCREEN
+     ========================================================= */
+  async function openList() {
+    build();
+    try { if (typeof closeMenu === "function") closeMenu(); } catch (e) {}
+    $("efNet").classList.add("show"); lock();
+    setTab(S.tab, true);
+    refreshInviteBadge();
+  }
+  function closeList() { var p = $("efNet"); if (p) p.classList.remove("show"); lock(); refreshInviteBadge(); }
+  function setTab(t, keep) {
+    S.tab = t;
+    tabsEl.querySelectorAll("[data-tab]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === t); });
+    $("nwSearch").style.display = t === "discover" ? "" : "none";
+    loadTab();
+  }
+  function skeleton() { return '<div class="nw-skel"><i></i><i></i><i></i></div>'; }
+  function empty(icon, title, text, btn) {
+    return '<div class="nw-empty"><span>' + icon + "</span><strong>" + esc(title) + "</strong><p>" + esc(text) + "</p>" + (btn || "") + "</div>";
+  }
+  var tabTok = 0;
+  async function loadTab() {
+    var tab = S.tab, tok = ++tabTok, u = me();
+    if (!db()) { listEl.innerHTML = empty("📡", "Offline", "Could not reach the server. Check your connection."); return; }
+    listEl.innerHTML = skeleton();
+    try {
+      if (tab === "discover") {
+        var q = (S.q || "").trim().replace(/[%_,()]/g, "");
+        var req = db().from("networks").select("*").eq("type", "public").order("created_at", { ascending: false }).limit(60);
+        if (q) req = req.ilike("name", "%" + q + "%");
+        var r = await req; if (tok !== tabTok) return;
+        if (r.error) throw r.error;
+        var nets = r.data || [];
+        if (u) await loadJoined();
+        var counts = await memberCounts(nets.map(function (n) { return n.id; }));
+        if (tok !== tabTok) return;
+        listEl.innerHTML = nets.length ? nets.map(function (n) {
+          return cardHtml(n, { count: counts[n.id], joined: S.joined.has(n.id), discover: true });
+        }).join("") : empty("🌐", q ? "No networks found" : "No public networks yet", q ? "Try a different name." : "Be the first - create a network for builders like you.", '<button type="button" class="nw-primary" data-nw="create">Create a network</button>');
+      } else if (!u) {
+        listEl.innerHTML = empty("🔐", "Sign in to continue", tab === "mine" ? "Your networks will appear here." : "Invitations to private networks appear here.", '<button type="button" class="nw-primary" data-nw="login">Sign in</button>');
+      } else if (tab === "mine") {
+        var mem = await db().from("network_members").select("network_id").eq("user_id", u.id); if (tok !== tabTok) return;
+        if (mem.error) throw mem.error;
+        var ids = (mem.data || []).map(function (x) { return x.network_id; });
+        S.joined = new Set(ids);
+        if (!ids.length) { listEl.innerHTML = empty("💬", "No networks yet", "Join a public network or create your own.", '<button type="button" class="nw-primary" data-nw="create">Create a network</button>'); return; }
+        var res = await Promise.all([
+          db().from("networks").select("*").in("id", ids),
+          db().from("network_messages").select("network_id,sender_id,text,created_at,deleted_at").in("network_id", ids).order("created_at", { ascending: false }).limit(Math.min(400, ids.length * 25)),
+          memberCounts(ids)
+        ]);
+        if (tok !== tabTok) return;
+        var list = res[0].data || [], latest = {};
+        (res[1].data || []).forEach(function (m) { if (!latest[m.network_id]) latest[m.network_id] = m; });
+        await loadProfiles(Object.keys(latest).map(function (k) { return latest[k].sender_id; }));
+        list.sort(function (a, b) { return new Date((latest[b.id] || b).created_at) - new Date((latest[a.id] || a).created_at); });
+        listEl.innerHTML = list.map(function (n) {
+          var l = latest[n.id], unread = !!(l && l.sender_id !== u.id && (!readAt(n.id) || new Date(l.created_at) > new Date(readAt(n.id))));
+          return cardHtml(n, { count: res[2][n.id], latest: l, unread: unread, mine: true });
+        }).join("");
+      } else {
+        var inv = await db().from("network_invites").select("*").eq("invited_user_id", u.id).eq("status", "pending").order("created_at", { ascending: false }); if (tok !== tabTok) return;
+        if (inv.error) throw inv.error;
+        var invs = inv.data || []; setBadge(invs.length);
+        if (!invs.length) { listEl.innerHTML = empty("✉️", "No invitations", "When someone invites you to a private network, it shows up here."); return; }
+        var nr = await db().from("networks").select("*").in("id", invs.map(function (i) { return i.network_id; }));
+        await loadProfiles(invs.map(function (i) { return i.invited_by; }));
+        if (tok !== tabTok) return;
+        var byId = {}; (nr.data || []).forEach(function (n) { byId[n.id] = n; });
+        listEl.innerHTML = invs.map(function (i) { var n = byId[i.network_id]; return n ? cardHtml(n, { invite: i }) : ""; }).join("");
+      }
+    } catch (err) {
+      if (tok !== tabTok) return;
+      listEl.innerHTML = isSetupError(err) ? empty("🛠️", "One-time setup needed", SETUP_MSG) : empty("⚠️", "Could not load", "Please try again in a moment.", '<button type="button" class="nw-primary" data-nw="retry">Try again</button>');
+    }
+  }
+  async function loadJoined() {
+    var u = me(); if (!u) { S.joined = new Set(); return; }
+    var r = await db().from("network_members").select("network_id").eq("user_id", u.id);
+    S.joined = new Set((r.data || []).map(function (x) { return x.network_id; }));
+  }
+  async function memberCounts(ids) {
+    var out = {}; if (!ids.length) return out;
+    try { var r = await db().rpc("network_member_counts", { ids: ids }); (r.data || []).forEach(function (x) { out[x.network_id] = Number(x.n); }); } catch (e) {}
+    return out;
+  }
+  function cardHtml(n, o) {
+    var pill = n.type === "private" ? '<span class="nw-pill private">' + ICON.lock + " Private</span>" : '<span class="nw-pill public">' + ICON.globe + " Public</span>";
+    var count = o.count != null ? o.count + (o.count === 1 ? " member" : " members") : "";
+    var meta = count;
+    if (o.latest) {
+      var who = (me() && o.latest.sender_id === me().id) ? "You" : nameOf(o.latest.sender_id);
+      meta = (o.latest.deleted_at ? "🚫 Message deleted" : esc(who) + ": " + esc(String(o.latest.text || "").slice(0, 60))) + " · " + ago(o.latest.created_at);
+    } else if (o.invite) meta = "Invited by " + esc(nameOf(o.invite.invited_by));
+    var actions = "";
+    if (o.discover) actions = o.joined ? '<span class="nw-chip">Joined</span>' : '<button type="button" class="nw-join-btn" data-nw="join" data-id="' + esc(n.id) + '">Join</button>';
+    if (o.invite) actions = '<div class="nw-inv-btns"><button type="button" class="nw-join-btn" data-nw="accept" data-inv="' + esc(o.invite.id) + '">Accept</button><button type="button" class="nw-ghost" data-nw="decline" data-inv="' + esc(o.invite.id) + '">Decline</button></div>';
+    return '<div class="nw-card' + (o.unread ? " unread" : "") + '" data-net="' + esc(n.id) + '" role="button" tabindex="0">' + netAva(n) +
+      '<div class="nw-card-body"><div class="nw-card-top"><b>' + esc(n.name) + "</b></div>" +
+      (n.description ? "<p>" + esc(n.description) + "</p>" : "") + '<div class="nw-meta">' + pill + (meta ? '<span class="nw-meta-txt">' + meta + "</span>" : "") + "</div></div>" + actions + (o.unread ? '<i class="nw-dot" aria-label="New messages"></i>' : "") + "</div>";
+  }
+
+  async function onPageClick(e) {
+    var a = e.target.closest("[data-nw]");
+    if (a) {
+      var k = a.getAttribute("data-nw");
+      if (k === "close") return closeList();
+      if (k === "create") return openCreate();
+      if (k === "login") { try { openLogin(); } catch (er) {} return; }
+      if (k === "retry") return loadTab();
+      if (k === "join") { e.stopPropagation(); return joinById(a.getAttribute("data-id"), a); }
+      if (k === "accept") { e.stopPropagation(); return acceptInvite(a.getAttribute("data-inv"), a); }
+      if (k === "decline") { e.stopPropagation(); return declineInvite(a.getAttribute("data-inv"), a); }
+      return;
+    }
+    var card = e.target.closest(".nw-card"); if (card) openFromCard(card);
+  }
+  function openFromCard(card) { var id = card.getAttribute("data-net"); if (id) openNetwork(id); }
+
+  async function joinById(id, btn) {
+    var u = me(); if (!u) { say("Please sign in to join"); try { openLogin(); } catch (e) {} return; }
+    if (btn) { btn.disabled = true; btn.textContent = "Joining…"; }
+    var r = await db().from("network_members").insert({ network_id: id, user_id: u.id, role: "member" });
+    if (r.error && r.error.code !== "23505") { say("Could not join. Please try again."); if (btn) { btn.disabled = false; btn.textContent = "Join"; } return; }
+    S.joined.add(id); say("You joined the network");
+    loadTab();
+  }
+  async function acceptInvite(invId, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = "Joining…"; }
+    var r = await db().rpc("accept_network_invite", { p_invite: invId });
+    if (r.error) { say("Could not accept the invitation"); if (btn) { btn.disabled = false; btn.textContent = "Accept"; } return; }
+    say("You joined the network"); refreshInviteBadge();
+    if (r.data) { S.joined.add(r.data); openNetwork(r.data); } else loadTab();
+  }
+  async function declineInvite(invId, btn) {
+    if (btn) btn.disabled = true;
+    await db().from("network_invites").update({ status: "declined" }).eq("id", invId);
+    refreshInviteBadge(); loadTab();
+  }
+
+  /* ---------- invite badge on the menu / tabs ---------- */
+  function setBadge(n) {
+    S.invCount = n;
+    document.querySelectorAll(".nw-badge").forEach(function (b) { b.textContent = String(n); b.hidden = !n; });
+    document.querySelectorAll(".nw-menu-badge").forEach(function (b) { b.textContent = String(n); b.hidden = !n; });
+  }
+  async function refreshInviteBadge() {
+    var u = me(); if (!u || !db()) { setBadge(0); return; }
+    try {
+      var r = await db().from("network_invites").select("id", { count: "exact", head: true }).eq("invited_user_id", u.id).eq("status", "pending");
+      if (!r.error) setBadge(r.count || 0);
+    } catch (e) {}
+  }
+
+  /* =========================================================
+     CREATE NETWORK
+     ========================================================= */
+  function closeDialog() { var d = $("nwDialog"); if (d) { d.classList.remove("in"); setTimeout(function () { d.remove(); }, 160); } }
+  function openCreate() {
+    var u = me();
+    if (!u) { say("Please sign in to create a network"); try { openLogin(); } catch (e) {} return; }
+    closeDialog();
+    var d = document.createElement("div"); d.id = "nwDialog"; d.className = "nw-dialog";
+    d.innerHTML =
+      '<div class="nw-dialog-bg" data-d="close"></div><div class="nw-sheet" role="dialog" aria-label="Create a network">' +
+        '<div class="nw-sheet-head"><b>Create a Founder Network</b><button type="button" class="nw-ib sm" data-d="close" aria-label="Close">' + ICON.x + "</button></div>" +
+        '<label class="nw-field"><span>Network name</span><input id="nwName" maxlength="60" placeholder="e.g. Hyderabad SaaS Builders" autocomplete="off"></label>' +
+        '<label class="nw-field"><span>What is it about? <em>(optional)</em></span><textarea id="nwDesc" rows="3" maxlength="300" placeholder="Who should join and what will you talk about?"></textarea></label>' +
+        '<div class="nw-field"><span>Who can join?</span><div class="nw-types">' +
+          '<button type="button" class="nw-type on" data-type="public"><i>' + ICON.globe + '</i><b>Public</b><small>Anyone can read the chat and join to talk.</small></button>' +
+          '<button type="button" class="nw-type" data-type="private"><i>' + ICON.lock + '</i><b>Private</b><small>Only invited members can see and chat.</small></button>' +
+        "</div></div>" +
+        '<button type="button" class="nw-primary wide" id="nwCreateGo">Create network</button>' +
+      "</div>";
+    document.body.appendChild(d);
+    requestAnimationFrame(function () { d.classList.add("in"); });
+    var type = "public";
+    d.addEventListener("click", function (e) {
+      if (e.target.closest("[data-d=close]")) return closeDialog();
+      var t = e.target.closest("[data-type]");
+      if (t) { type = t.getAttribute("data-type"); d.querySelectorAll("[data-type]").forEach(function (x) { x.classList.toggle("on", x === t); }); }
+    });
+    $("nwCreateGo").addEventListener("click", async function () {
+      var name = $("nwName").value.trim(), desc = $("nwDesc").value.trim(), btn = $("nwCreateGo");
+      if (name.length < 2) { say("Give your network a name (at least 2 letters)"); $("nwName").focus(); return; }
+      btn.disabled = true; btn.textContent = "Creating…";
+      var r = await db().from("networks").insert({ name: name, description: desc, type: type, owner_id: u.id }).select().single();
+      if (r.error || !r.data) {
+        btn.disabled = false; btn.textContent = "Create network";
+        say(isSetupError(r.error) ? SETUP_MSG : "Could not create the network. Please try again."); return;
+      }
+      S.joined.add(r.data.id); closeDialog(); say("Network created");
+      openNetwork(r.data);
+    });
+    setTimeout(function () { var n = $("nwName"); if (n) n.focus(); }, 200);
+  }
+
+  /* =========================================================
+     NETWORK CHAT
+     ========================================================= */
+  var chatTok = 0;
+  async function openNetwork(idOrObj) {
+    build();
+    var tok = ++chatTok, u = me(), net = typeof idOrObj === "object" ? idOrObj : null;
+    if (!net) {
+      var r = await db().from("networks").select("*").eq("id", idOrObj).maybeSingle();
+      if (tok !== chatTok) return;
+      if (r.error && isSetupError(r.error)) { say(SETUP_MSG); return; }
+      net = r.data;
+      if (!net) { say("This network is private or no longer exists."); return; }
+    }
+    teardownChat();
+    S.cur = net; S.member = false; S.role = null; S.msgs = new Map(); S.order = []; S.reply = null; S.edit = null; S.hasMore = false; S.oldest = null;
+    $("nwCName").textContent = net.name; $("nwCAva").innerHTML = netAva(net);
+    $("nwCMeta").textContent = (net.type === "private" ? "Private network" : "Public network");
+    msgsEl.innerHTML = '<div class="nw-skel chat"><i></i><i></i><i></i></div>';
+    composerEl.hidden = true; joinBar.hidden = true; clearMode(false);
+    chatEl.classList.add("show"); lock(); fitNow();
+
+    var tasks = [db().from("network_messages").select("*").eq("network_id", net.id).order("created_at", { ascending: false }).limit(100), memberCounts([net.id])];
+    if (u) tasks.push(db().from("network_members").select("role").eq("network_id", net.id).eq("user_id", u.id).maybeSingle());
+    var res = await Promise.all(tasks);
+    if (tok !== chatTok) return;
+    var mr = res[2]; S.member = !!(mr && mr.data); S.role = S.member ? mr.data.role : null;
+    var cnt = res[1][net.id]; updateMeta(cnt);
+    if (res[0].error) { msgsEl.innerHTML = empty("⚠️", "Could not load messages", isSetupError(res[0].error) ? SETUP_MSG : "Please try again."); return; }
+    var rows = (res[0].data || []).slice().reverse();
+    S.hasMore = (res[0].data || []).length >= 100;
+    await loadProfiles(rows.map(function (m) { return m.sender_id; }).concat(rows.map(function (m) { return m.reply_to; }).filter(Boolean).length ? [] : []));
+    if (tok !== chatTok) return;
+    rows.forEach(function (m) { S.msgs.set(String(m.id), m); S.order.push(String(m.id)); });
+    renderAll();
+    paintAccess();
+    markRead(net.id);
+    subscribe(net.id);
+    var self = u ? { id: u.id, name: (u.user_metadata && u.user_metadata.name) || "Someone", avatar: "" } : null;
+    K.typing.join("net-" + net.id, self, function (list) { K.typing.render(msgsEl, list, true); });
+  }
+  function updateMeta(cnt) {
+    var net = S.cur; if (!net) return;
+    var t = net.type === "private" ? "Private" : "Public";
+    $("nwCMeta").textContent = (cnt != null ? cnt + (cnt === 1 ? " member" : " members") + " · " : "") + t;
+  }
+  function paintAccess() {
+    var u = me();
+    composerEl.hidden = !S.member;
+    joinBar.hidden = S.member;
+    if (!S.member) $("nwJoinText").textContent = u ? "Join this network to chat" : "Sign in and join to chat";
+    $("nwJoin").querySelector("button").textContent = u ? "Join" : "Sign in";
+    sendEl.disabled = !inputEl.value.trim();
+  }
+  function fitNow() { if (window.visualViewport) { chatEl.style.height = window.visualViewport.height + "px"; chatEl.style.top = window.visualViewport.offsetTop + "px"; } }
+  function teardownChat() {
+    if (S.chan) { try { db().removeChannel(S.chan); } catch (e) {} S.chan = null; }
+    K.typing.leave(); K.typing.render(msgsEl, [], true);
+    var em = composerEl && composerEl.__ckEmoji; if (em) em.close();
+  }
+  function closeChat() {
+    if (!chatEl) return;
+    K.closePopover(true); closeDialog();
+    chatChanged = true;
+    chatEl.classList.remove("show"); chatEl.style.height = ""; chatEl.style.top = "";
+    teardownChat(); chatTok++;
+    if (S.cur) markRead(S.cur.id);
+    S.cur = null; lock();
+    if ($("efNet").classList.contains("show")) loadTab();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+  var chatChanged = false;
+
+  /* ---------- message rows ---------- */
+  function renderAll() {
+    var html = [], prev = null;
+    if (S.hasMore) html.push('<button type="button" class="nw-more" data-more="1">Load earlier messages</button>');
+    S.order.forEach(function (id) { var m = S.msgs.get(id); html.push(rowHtml(m, prev)); prev = m; });
+    msgsEl.innerHTML = html.join("") || '<div class="nw-chat-empty"><span>👋</span><strong>No messages yet</strong><p>' + (S.member ? "Say hello and start the conversation." : "Join the network to start the conversation.") + "</p></div>";
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+  function firstOfGroup(m, prev) {
+    return !prev || prev.sender_id !== m.sender_id || (new Date(m.created_at) - new Date(prev.created_at)) > 5 * 60 * 1000 || !!prev.deleted_at !== !!m.deleted_at && false;
+  }
+  function bodyHtml(m) {
+    if (m.deleted_at) return '<div class="nm-text nm-deleted">🚫 This message was deleted</div>';
+    var h = "";
+    if (m.reply_to) {
+      var r = S.msgs.get(String(m.reply_to));
+      h += '<div class="nm-quote" data-reply-id="' + esc(m.reply_to) + '"><b>' + esc(r ? nameOf(r.sender_id) : "Message") + "</b><span>" + esc(snippet(r)) + "</span></div>";
+    }
+    var t = typeof window.efLinkify === "function" ? window.efLinkify(m.text || "") : esc(m.text || "");
+    return h + '<div class="nm-text">' + t + (m.edited_at ? ' <span class="nm-edited">edited</span>' : "") + "</div>";
+  }
+  function rowHtml(m, prev) {
+    var u = me(), mine = !!u && m.sender_id === u.id, first = firstOfGroup(m, prev);
+    var ava = mine ? "" : (first ? '<span class="nm-ava">' + personAva(m.sender_id) + "</span>" : '<span class="nm-ava ghost"></span>');
+    return '<div class="nm-row ' + (mine ? "mine" : "theirs") + (first ? " first" : "") + (m._pending ? " nm-pending" : "") + '" data-message-id="' + esc(m.id) + '" data-sender="' + esc(m.sender_id) + '" data-ts="' + esc(m.created_at) + '">' + ava +
+      '<div class="nm-col">' + (!mine && first ? '<span class="nm-name">' + esc(nameOf(m.sender_id)) + "</span>" : "") +
+      '<div class="nm-bubble">' + bodyHtml(m) + '</div><div class="nm-meta"><time>' + esc(time(m.created_at)) + "</time></div></div></div>";
+  }
+  function lastMsg() { var id = S.order[S.order.length - 1]; return id ? S.msgs.get(id) : null; }
+  function appendMsg(m, forceScroll) {
+    var id = String(m.id);
+    if (S.msgs.has(id)) return;
+    var prev = lastMsg();
+    S.msgs.set(id, m); S.order.push(id);
+    var empty = msgsEl.querySelector(".nw-chat-empty"); if (empty) empty.remove();
+    var near = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 160;
+    var t = document.createElement("div"); t.innerHTML = rowHtml(m, prev);
+    var row = t.firstChild; msgsEl.appendChild(row);
+    if (forceScroll || near || (me() && m.sender_id === me().id)) msgsEl.scrollTo({ top: msgsEl.scrollHeight, behavior: "smooth" });
+    return row;
+  }
+  function patchRow(m) {
+    var row = msgsEl.querySelector('[data-message-id="' + CSS.escape(String(m.id)) + '"]'); if (!row) return;
+    var b = row.querySelector(".nm-bubble"); if (b) b.innerHTML = bodyHtml(m);
+    row.classList.toggle("nm-pending", !!m._pending);
+    /* refresh quotes pointing at this message */
+    msgsEl.querySelectorAll('.nm-quote[data-reply-id="' + CSS.escape(String(m.id)) + '"]').forEach(function (q) {
+      q.querySelector("span").textContent = snippet(m);
+    });
+  }
+  function removeRow(id) {
+    var row = msgsEl.querySelector('[data-message-id="' + CSS.escape(String(id)) + '"]');
+    S.msgs.delete(String(id)); S.order = S.order.filter(function (x) { return x !== String(id); });
+    if (row) { row.style.transition = "opacity .18s ease, transform .18s ease"; row.style.opacity = "0"; row.style.transform = "scale(.95)"; setTimeout(function () { row.remove(); }, 190); }
+  }
+  async function loadEarlier() {
+    if (!S.hasMore || !S.cur) return;
+    var firstId = S.order[0], first = firstId && S.msgs.get(firstId); if (!first) return;
+    var r = await db().from("network_messages").select("*").eq("network_id", S.cur.id).lt("created_at", first.created_at).order("created_at", { ascending: false }).limit(100);
+    var rows = (r.data || []).slice().reverse();
+    S.hasMore = (r.data || []).length >= 100;
+    await loadProfiles(rows.map(function (m) { return m.sender_id; }));
+    var keep = msgsEl.scrollHeight - msgsEl.scrollTop;
+    rows.forEach(function (m) { S.msgs.set(String(m.id), m); });
+    S.order = rows.map(function (m) { return String(m.id); }).concat(S.order);
+    renderAll();
+    msgsEl.scrollTop = msgsEl.scrollHeight - keep;
+  }
+  function jumpTo(id) {
+    var row = msgsEl.querySelector('[data-message-id="' + CSS.escape(String(id)) + '"]');
+    if (!row) { say("Original message not found"); return; }
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    row.classList.remove("nm-flash"); void row.offsetWidth; row.classList.add("nm-flash");
+    setTimeout(function () { row.classList.remove("nm-flash"); }, 1400);
+  }
+
+  /* ---------- realtime ---------- */
+  function subscribe(netId) {
+    if (S.chan) { try { db().removeChannel(S.chan); } catch (e) {} }
+    S.chan = db().channel("nw-" + netId)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "network_messages", filter: "network_id=eq." + netId }, async function (p) {
+        if (!S.cur || S.cur.id !== netId || !p || !p.new) return;
+        var m = p.new, id = String(m.id), u = me();
+        if (S.msgs.has(id)) {                                   /* our own optimistic bubble coming back */
+          var mine = S.msgs.get(id); mine._pending = false; patchRow(mine); return;
+        }
+        await loadProfiles([m.sender_id]);
+        if (!S.cur || S.cur.id !== netId) return;
+        K.typing.clear(m.sender_id);
+        appendMsg(m);
+        if (!u || m.sender_id !== u.id) markRead(netId);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "network_messages", filter: "network_id=eq." + netId }, function (p) {
+        if (!S.cur || S.cur.id !== netId || !p || !p.new) return;
+        var id = String(p.new.id), old = S.msgs.get(id) || {};
+        var merged = Object.assign({}, old, p.new, { _pending: false }); S.msgs.set(id, merged); patchRow(merged);
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "network_messages" }, function (p) {
+        var id = p && p.old && p.old.id; if (id && S.msgs.has(String(id))) removeRow(id);
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "network_members", filter: "network_id=eq." + netId }, async function () {
+        var c = await memberCounts([netId]); if (S.cur && S.cur.id === netId) updateMeta(c[netId]);
+      })
+      .subscribe();
+  }
+
+  /* ---------- sending ---------- */
+  function showBanner(title, text) { bannerEl.querySelector("b").textContent = title; bannerEl.querySelector("span").textContent = text; bannerEl.hidden = false; }
+  function clearMode(restore) {
+    if (S.edit && restore && inputEl) { inputEl.value = S.edit.draft || ""; grow(); }
+    S.reply = null; S.edit = null; if (bannerEl) bannerEl.hidden = true;
+    if (sendEl && inputEl) sendEl.disabled = !inputEl.value.trim();
+  }
+  function startReply(m) {
+    if (S.edit) clearMode(true);
+    S.reply = m; showBanner("Replying to " + nameOf(m.sender_id), snippet(m));
+    inputEl.focus();
+  }
+  function startEdit(m) {
+    if (!S.edit) S.edit = { id: m.id, draft: inputEl.value }; else S.edit.id = m.id;
+    S.reply = null;
+    inputEl.value = m.text || ""; grow(); sendEl.disabled = !inputEl.value.trim();
+    showBanner("Editing message", snippet(m)); inputEl.focus();
+    try { inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length); } catch (e) {}
+  }
+  async function send() {
+    var u = me(); if (!u) { try { openLogin(); } catch (e) {} return; }
+    if (!S.member || !S.cur) return;
+    var text = inputEl.value.trim(); if (!text) return;
+    K.typing.stop();
+    if (S.edit) {
+      var id = S.edit.id, old = S.msgs.get(String(id));
+      if (!old || old.text === text) { S.edit = null; inputEl.value = ""; grow(); clearMode(false); return; }
+      var r = await db().from("network_messages").update({ text: text, edited_at: new Date().toISOString() }).eq("id", id).eq("sender_id", u.id).select().maybeSingle();
+      if (r.error || !r.data) { say("Could not save your edit. Please try again."); return; }
+      S.msgs.set(String(id), Object.assign({}, old, r.data)); patchRow(S.msgs.get(String(id)));
+      S.edit = null; inputEl.value = ""; grow(); clearMode(false); return;
+    }
+    var m = { id: uuid(), network_id: S.cur.id, sender_id: u.id, text: text, reply_to: S.reply ? S.reply.id : null, created_at: new Date().toISOString(), _pending: true };
+    var row = appendMsg(m, true);
+    inputEl.value = ""; grow(); sendEl.disabled = true; clearMode(false);
+    var ins = await db().from("network_messages").insert({ id: m.id, network_id: m.network_id, sender_id: m.sender_id, text: m.text, reply_to: m.reply_to });
+    if (ins.error) {
+      removeRow(m.id);
+      if (!inputEl.value) { inputEl.value = text; grow(); sendEl.disabled = false; }
+      say(isSetupError(ins.error) ? SETUP_MSG : "Message could not be sent. Your text is still here; please try again.");
+      return;
+    }
+    m._pending = false; patchRow(m);
+    markRead(m.network_id);
+  }
+  async function onMsgAction(id, m) {
+    var u = me();
+    if (id === "reply") return startReply(m);
+    if (id === "edit") return startEdit(m);
+    if (id === "copy") return K.copy(m.text || "");
+    if (id === "delete") {
+      K.hide(m.id);
+      var row = msgsEl.querySelector('[data-message-id="' + CSS.escape(String(m.id)) + '"]');
+      if (row) { row.style.transition = "opacity .2s ease, transform .2s ease"; row.style.opacity = "0"; row.style.transform = "scale(.96)"; setTimeout(function () { row.classList.add("ck-hidden"); row.style.cssText = ""; }, 200); }
+      return say("Deleted for you");
+    }
+    if (id === "unsend") {
+      var r = await db().from("network_messages").update({ deleted_at: new Date().toISOString(), text: "" }).eq("id", m.id).eq("sender_id", u.id).select().maybeSingle();
+      if (r.error || !r.data) return say("Could not unsend this message");
+      S.msgs.set(String(m.id), Object.assign({}, m, r.data)); patchRow(S.msgs.get(String(m.id)));
+      if (S.reply && String(S.reply.id) === String(m.id)) clearMode(false);
+      return;
+    }
+    if (id === "remove") {
+      var d = await db().from("network_messages").delete().eq("id", m.id);
+      if (d.error) return say("Could not remove this message");
+      removeRow(m.id);
+    }
+  }
+
+  /* ---------- join from inside a public network ---------- */
+  async function joinCurrent() {
+    var u = me(); if (!S.cur) return;
+    if (!u) { say("Please sign in to join"); try { openLogin(); } catch (e) {} return; }
+    var b = joinBar.querySelector("button"); b.disabled = true; b.textContent = "Joining…";
+    var r = await db().from("network_members").insert({ network_id: S.cur.id, user_id: u.id, role: "member" });
+    b.disabled = false;
+    if (r.error && r.error.code !== "23505") { b.textContent = "Join"; say("Could not join. Please try again."); return; }
+    S.member = true; S.role = "member"; S.joined.add(S.cur.id);
+    K.typing.leave();
+    K.typing.join("net-" + S.cur.id, { id: u.id, name: (u.user_metadata && u.user_metadata.name) || "Someone", avatar: "" }, function (list) { K.typing.render(msgsEl, list, true); });
+    paintAccess(); say("You joined the network");
+    var c = await memberCounts([S.cur.id]); updateMeta(c[S.cur.id]);
+    if (!S.order.length) renderAll();
+  }
+
+  /* =========================================================
+     INFO PANEL: members, invite, leave, delete
+     ========================================================= */
+  async function openInfo() {
+    var net = S.cur; if (!net) return;
+    closeDialog();
+    var u = me();
+    var d = document.createElement("div"); d.id = "nwDialog"; d.className = "nw-dialog";
+    d.innerHTML = '<div class="nw-dialog-bg" data-d="close"></div><div class="nw-sheet tall" role="dialog" aria-label="Network info"><div class="nw-sheet-head"><b>Network info</b><button type="button" class="nw-ib sm" data-d="close" aria-label="Close">' + ICON.x + '</button></div><div id="nwInfoBody"><div class="nw-skel"><i></i><i></i></div></div></div>';
+    document.body.appendChild(d); requestAnimationFrame(function () { d.classList.add("in"); });
+    d.addEventListener("click", function (e) { if (e.target.closest("[data-d=close]")) closeDialog(); });
+
+    var res = await Promise.all([db().from("network_members").select("user_id,role,joined_at").eq("network_id", net.id).order("joined_at", { ascending: true }).limit(200)]);
+    var members = res[0].data || [];
+    await loadProfiles(members.map(function (x) { return x.user_id; }).concat([net.owner_id]));
+    var body = $("nwInfoBody"); if (!body) return;
+    var isOwner = S.role === "owner";
+    var html = '<div class="nw-info-top">' + netAva(net) + '<div><b>' + esc(net.name) + '</b><span class="nw-pill ' + net.type + '">' + (net.type === "private" ? ICON.lock + " Private" : ICON.globe + " Public") + "</span></div></div>" +
+      (net.description ? '<p class="nw-info-desc">' + esc(net.description) + "</p>" : "") +
+      '<div class="nw-info-sub">' + (net.type === "private" ? "Only members can see this chat." : "Anyone can read this chat. Joining lets you talk.") + "</div>";
+    if (S.member) {
+      html += '<div class="nw-sec">Invite people</div><div class="nw-invite"><input id="nwInvQ" placeholder="Search founders by name" autocomplete="off" aria-label="Search people"><div id="nwInvRes" class="nw-invres"></div></div>';
+    }
+    if (net.type === "public") html += '<button type="button" class="nw-ghost wide" id="nwShare">Copy invite link</button>';
+    html += '<div class="nw-sec">Members · ' + members.length + '</div><div class="nw-members">' + members.map(function (x) {
+      return '<div class="nw-mem"><span class="nm-ava">' + personAva(x.user_id) + "</span><b>" + esc(nameOf(x.user_id)) + "</b>" + (x.role === "owner" ? '<span class="nw-chip">Owner</span>' : "") + "</div>";
+    }).join("") + "</div>";
+    if (S.member && !isOwner) html += '<button type="button" class="nw-danger wide" id="nwLeave">Leave network</button>';
+    if (isOwner) html += '<button type="button" class="nw-danger wide" id="nwDelete">Delete network</button>';
+    body.innerHTML = html;
+
+    var share = $("nwShare");
+    if (share) share.addEventListener("click", function () { K.copy(location.origin + "/?network=" + net.id); });
+    var leave = $("nwLeave");
+    if (leave) leave.addEventListener("click", twoStep(leave, "Tap again to leave", async function () {
+      var r = await db().from("network_members").delete().eq("network_id", net.id).eq("user_id", u.id);
+      if (r.error) return say("Could not leave. Please try again.");
+      S.joined.delete(net.id); closeDialog(); closeChat(); say("You left the network");
+    }));
+    var del = $("nwDelete");
+    if (del) del.addEventListener("click", twoStep(del, "Tap again to delete for everyone", async function () {
+      var r = await db().from("networks").delete().eq("id", net.id);
+      if (r.error) return say("Could not delete the network.");
+      S.joined.delete(net.id); closeDialog(); closeChat(); say("Network deleted");
+    }));
+    var q = $("nwInvQ");
+    if (q) {
+      var memberIds = new Set(members.map(function (x) { return x.user_id; }));
+      q.addEventListener("input", debounce(async function () {
+        var term = q.value.trim().replace(/[%_,()]/g, ""), box = $("nwInvRes"); if (!box) return;
+        if (term.length < 2) { box.innerHTML = ""; return; }
+        var r = await db().from("profiles").select("id,name,avatar_url").ilike("name", "%" + term + "%").limit(8);
+        (r.data || []).forEach(function (p) { P[p.id] = p; });
+        var list = (r.data || []).filter(function (p) { return p.id !== u.id && !memberIds.has(p.id); });
+        box.innerHTML = list.length ? list.map(function (p) {
+          return '<div class="nw-mem"><span class="nm-ava">' + personAva(p.id) + "</span><b>" + esc(p.name || "Member") + '</b><button type="button" class="nw-join-btn sm" data-inv-user="' + esc(p.id) + '">Invite</button></div>';
+        }).join("") : '<div class="nw-hint">No one found.</div>';
+      }, 260));
+      $("nwInvRes").addEventListener("click", async function (e) {
+        var b = e.target.closest("[data-inv-user]"); if (!b) return;
+        b.disabled = true; b.textContent = "…";
+        var r = await db().from("network_invites").insert({ network_id: net.id, invited_user_id: b.getAttribute("data-inv-user"), invited_by: u.id });
+        if (r.error && r.error.code === "23505") { b.textContent = "Invited"; return say("Already invited"); }
+        if (r.error) { b.disabled = false; b.textContent = "Invite"; return say("Could not send the invitation"); }
+        b.textContent = "Invited ✓"; say("Invitation sent");
+      });
+    }
+  }
+  function twoStep(btn, label, fn) {
+    var armed = false, orig = btn.textContent, t;
+    return function () {
+      if (!armed) { armed = true; btn.textContent = label; btn.classList.add("armed"); t = setTimeout(function () { armed = false; btn.textContent = orig; btn.classList.remove("armed"); }, 3200); return; }
+      clearTimeout(t); armed = false; btn.disabled = true; fn();
+    };
+  }
+
+  /* =========================================================
+     ENTRY POINTS: side menu, home button, share links
+     ========================================================= */
+  var NET_ICON = ICON.net;
+  function addMenuButton() {
+    var nav = document.querySelector("#drawer .drawer-nav");
+    if (!nav || nav.querySelector(".nw-menu-btn")) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "nw-menu-btn"; b.setAttribute("data-efnet", "open");
+    b.innerHTML = '<span class="nw-menu-ico">' + NET_ICON + '</span><span>Founder Networks</span><i class="nw-menu-badge" hidden></i>';
+    nav.insertBefore(b, nav.firstChild);
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("[data-efnet='open']") : null;
+    if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    openList();
+  }, true);
+
+  function init() {
+    addMenuButton();
+    /* deep link: /?network=<id> */
+    try {
+      var id = new URLSearchParams(location.search).get("network");
+      if (id && /^[0-9a-f-]{36}$/i.test(id)) {
+        var tries = 0, iv = setInterval(function () { tries++; if (db()) { clearInterval(iv); build(); openList(); openNetwork(id); } else if (tries > 30) clearInterval(iv); }, 300);
+      }
+    } catch (e) {}
+    var n = 0, iv2 = setInterval(function () { n++; if (me()) { clearInterval(iv2); refreshInviteBadge(); } else if (n > 20) clearInterval(iv2); }, 1500);
+    var c = db(); if (c && c.auth && c.auth.onAuthStateChange) { try { c.auth.onAuthStateChange(function () { setTimeout(refreshInviteBadge, 600); if (built) { S.joined = new Set(); if ($("efNet") && $("efNet").classList.contains("show")) loadTab(); if (chatEl.classList.contains("show") && S.cur) openNetwork(S.cur); } }); } catch (e) {} }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+
+  window.efNetworks = { open: openList, openNetwork: openNetwork };
+})();
