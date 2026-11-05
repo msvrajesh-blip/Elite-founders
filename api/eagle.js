@@ -23,8 +23,8 @@ const MAX_CHARS_TOTAL = 16000;
 
 /* ---- simple per-IP limits (best effort: each serverless instance keeps its own counters) ---- */
 const hits = new Map();
-const PER_MINUTE = 10;
-const PER_DAY = 100;
+const PER_MINUTE = 20;
+const PER_DAY = 300;
 function limited(ip) {
   const now = Date.now();
   let h = hits.get(ip);
@@ -36,6 +36,13 @@ function limited(ip) {
   if (hits.size > 5000) { for (const [k, v] of hits) { if (!v.day.length || now - v.day[v.day.length - 1] > 86400000) hits.delete(k); } }
   return false;
 }
+
+/* ---- many users at once: every request runs on its own, but we protect Google's quota and your bill ---- */
+let inflight = 0;                 /* requests running right now on this server instance */
+const MAX_INFLIGHT = 40;          /* above this we politely ask people to retry */
+const ipInflight = new Map();     /* one person can have at most 2 questions running at the same time */
+const MAX_PER_IP = 2;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function originAllowed(req) {
   const origin = req.headers.origin;
@@ -76,6 +83,9 @@ module.exports = async function handler(req, res) {
   const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
   if (limited(ip)) return res.status(429).json({ error: "You're sending messages too fast. Give Eagle a minute." });
 
+  if (inflight >= MAX_INFLIGHT) return res.status(503).json({ error: "Eagle is very busy right now. Try again in a few seconds." });
+  if ((ipInflight.get(ip) || 0) >= MAX_PER_IP) return res.status(429).json({ error: "Eagle is still answering your last message. One moment." });
+
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = null; } }
   const contents = clean(body && body.messages);
@@ -91,23 +101,34 @@ module.exports = async function handler(req, res) {
     return JSON.stringify(payload);
   };
 
+  inflight++; ipInflight.set(ip, (ipInflight.get(ip) || 0) + 1);
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 25000);
+  /* stays under Vercel's 10 second default. Raise EAGLE_TIMEOUT_MS (e.g. 25000) if your plan allows longer functions. */
+  const budget = Math.max(5000, Number(process.env.EAGLE_TIMEOUT_MS) || 9000);
+  const timer = setTimeout(() => ctrl.abort(), budget + 500);
+  const deadline = Date.now() + budget;
   try {
     const order = workingModel ? [workingModel].concat(MODELS.filter(m => m !== workingModel)) : MODELS;
     let r = null, data = {}, used = null;
     for (const model of order) {
-      r = await fetch(endpointFor(model), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: buildPayload(model),
-        signal: ctrl.signal
-      });
-      data = await r.json().catch(() => ({}));
-      if (r.ok) { used = model; workingModel = model; break; }
-      console.error("Eagle: Gemini error", r.status, "model=" + model, data && data.error && data.error.message);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        r = await fetch(endpointFor(model), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: buildPayload(model),
+          signal: ctrl.signal
+        });
+        data = await r.json().catch(() => ({}));
+        if (r.ok) { used = model; workingModel = model; break; }
+        console.error("Eagle: Gemini error", r.status, "model=" + model, "try=" + (attempt + 1), data && data.error && data.error.message);
+        /* a busy / overloaded Google: wait a moment (random, so many users don't retry together) and try once more */
+        if ((r.status === 429 || r.status === 500 || r.status === 503) && attempt === 0 && Date.now() + 1500 < deadline) { await sleep(500 + Math.random() * 800); continue; }
+        break;
+      }
+      if (r.ok) break;
       if (r.status === 404 && model === workingModel) workingModel = null;
-      if (r.status !== 404) break;          /* only a missing/retired model moves on to the next one */
+      if (r.status !== 404 && r.status !== 429 && r.status !== 503) break;   /* missing or overloaded model: try the next one; anything else is final */
+      if (Date.now() + 1500 > deadline) break;
     }
     if (!r.ok) {
       if (r.status === 429) return res.status(503).json({ error: "Eagle is very busy right now. Try again in a moment." });
@@ -125,5 +146,8 @@ module.exports = async function handler(req, res) {
     return res.status(504).json({ error: "Eagle took too long. Please try again." });
   } finally {
     clearTimeout(timer);
+    inflight = Math.max(0, inflight - 1);
+    const n = (ipInflight.get(ip) || 1) - 1;
+    if (n <= 0) ipInflight.delete(ip); else ipInflight.set(ip, n);
   }
 };
