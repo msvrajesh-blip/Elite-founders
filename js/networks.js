@@ -23,8 +23,18 @@
     var m = String((err && (err.message || err.details)) || ""), c = String((err && err.code) || "");
     return /42P01|PGRST205|PGRST202|42883/.test(c) || /does not exist|schema cache|Could not find the/i.test(m);
   }
+  function isPermError(err) { return /42501/.test(String((err && err.code) || "")) || /permission denied|row-level security|violates row/i.test(String((err && err.message) || "")); }
+  /* shows the real reason (and logs it) so problems can be diagnosed from the toast */
+  function why(err) {
+    try { console.error("Founder Networks:", err); } catch (e) {}
+    var m = String((err && (err.message || err.details)) || "").replace(/\s+/g, " ").trim();
+    if (isPermError(err)) return " - database permission missing (run the GRANT lines in founder-networks.sql)";
+    return m ? " (" + m.slice(0, 110) + ")" : "";
+  }
   var SETUP_MSG = "Founder Networks needs a one-time database setup. Run supabase/founder-networks.sql in Supabase.";
   var root = document.documentElement;
+  var IMG_BUCKET = "network-images", MAX_PICK = 15 * 1024 * 1024, MAX_EDGE = 1280, QUALITY = 0.8;
+  var IMG_PATH_OK = /^[0-9A-Za-z_-]{1,64}\/[0-9A-Za-z._-]+$/;
 
   var ICON = {
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
@@ -34,6 +44,7 @@
     lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
     net: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M15.5 14.4c2.6-.2 4.6 1.2 5.5 4"/></svg>',
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></svg>',
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
 
@@ -68,7 +79,7 @@
   }
   function readAt(id) { try { return localStorage.getItem("ef_nw_read_" + id) || ""; } catch (e) { return ""; } }
   function markRead(id) { try { localStorage.setItem("ef_nw_read_" + id, new Date().toISOString()); } catch (e) {} }
-  function snippet(m) { if (!m) return "Original message unavailable"; if (m.deleted_at) return "🚫 Message deleted"; return String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 90) || "…"; }
+  function snippet(m) { if (!m) return "Original message unavailable"; if (m.deleted_at) return "🚫 Message deleted"; if (m.image_path && !m.text) return "📷 Photo"; return String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 90) || "…"; }
 
   /* =========================================================
      BUILD SCREENS (once)
@@ -99,6 +110,7 @@
         '<div class="nw-msgs" id="nwMsgs" aria-live="polite"></div>' +
         '<div class="nw-banner" id="nwBanner" hidden><div class="nw-banner-text"><b></b><span></span></div><button type="button" class="nw-banner-x" aria-label="Cancel">' + ICON.x + '</button></div>' +
         '<div class="nw-composer" id="nwComposer">' +
+          '<button type="button" class="nw-attach" id="nwAttach" aria-label="Send a photo">' + ICON.image + '</button><input type="file" id="nwPhoto" accept="image/*" hidden>' +
           '<textarea id="nwInput" rows="1" maxlength="4000" placeholder="Message the network…" aria-label="Message" enterkeyhint="send"></textarea>' +
           '<button type="button" class="nw-send" id="nwSend" aria-label="Send" disabled>' + ICON.send + '</button>' +
         '</div>' +
@@ -121,7 +133,7 @@
       var more = e.target.closest("[data-more]"); if (more) loadEarlier();
     });
     bannerEl.querySelector("button").addEventListener("click", function () { clearMode(true); });
-    sendEl.addEventListener("pointerdown", function (e) { e.preventDefault(); });   /* keep the keyboard open */
+    sendEl.addEventListener("mousedown", function (e) { e.preventDefault(); });      /* keep the keyboard open */
     sendEl.addEventListener("click", function () { send(); });
     inputEl.addEventListener("input", function () {
       grow(); sendEl.disabled = !inputEl.value.trim();
@@ -129,10 +141,16 @@
     });
     inputEl.addEventListener("blur", function () { K.typing.stop(); });
     inputEl.addEventListener("keydown", function (e) {
-      var touch = window.matchMedia && matchMedia("(pointer:coarse)").matches;
-      if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); send(); }
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
     });
-    K.attachEmoji({ composer: composerEl, input: inputEl, host: composerEl.parentNode, before: composerEl.nextSibling, btnBefore: inputEl });
+    $("nwAttach").addEventListener("mousedown", function (e) { e.preventDefault(); });
+    $("nwAttach").addEventListener("click", function () {
+      if (!me()) { say("Please sign in to send photos"); try { openLogin(); } catch (e) {} return; }
+      if (!S.member) { say("Join this network to send photos"); return; }
+      $("nwPhoto").click();
+    });
+    $("nwPhoto").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) sendPhoto(f); });
+    msgsEl.addEventListener("click", function (e) { var im = e.target.closest("img.nm-img"); if (im && im.getAttribute("src")) openViewer(im.getAttribute("src")); });
 
     K.bind(msgsEl, {
       rowSel: ".nm-row", bubbleSel: ".nm-bubble", scroller: msgsEl,
@@ -143,7 +161,7 @@
         var u = me(), mine = !!u && m.sender_id === u.id, a = [];
         if (S.member) a.push({ id: "reply", label: "Reply", icon: "reply" });
         if (m.text) a.push({ id: "copy", label: "Copy", icon: "copy" });
-        if (mine && m.text) a.push({ id: "edit", label: "Edit", icon: "edit" });
+        if (mine && m.text && !m.image_path) a.push({ id: "edit", label: "Edit", icon: "edit" });
         if (mine) a.push({ id: "unsend", label: "Unsend", icon: "unsend", danger: true, confirm: "Unsend this message for everyone? This can't be undone." });
         if (!mine && S.role === "owner") a.push({ id: "remove", label: "Remove message", icon: "trash", danger: true, confirm: "Remove this message for everyone in the network?" });
         a.push({ id: "delete", label: "Delete", icon: "trash", danger: true });
@@ -165,7 +183,7 @@
     }
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
-      if ($("nwDialog")) closeDialog(); else if (chatEl.classList.contains("show")) closeChat(); else if (page.classList.contains("show")) closeList();
+      if (pv && pv.classList.contains("show")) closeViewer(); else if ($("nwDialog")) closeDialog(); else if (chatEl.classList.contains("show")) closeChat(); else if (page.classList.contains("show")) closeList();
     });
     window.addEventListener("popstate", function () { if ($("nwDialog")) closeDialog(); else if (chatEl.classList.contains("show")) closeChat(); else if (page.classList.contains("show")) closeList(); });
   }
@@ -298,14 +316,14 @@
     var u = me(); if (!u) { say("Please sign in to join"); try { openLogin(); } catch (e) {} return; }
     if (btn) { btn.disabled = true; btn.textContent = "Joining…"; }
     var r = await db().from("network_members").insert({ network_id: id, user_id: u.id, role: "member" });
-    if (r.error && r.error.code !== "23505") { say("Could not join. Please try again."); if (btn) { btn.disabled = false; btn.textContent = "Join"; } return; }
+    if (r.error && r.error.code !== "23505") { say("Could not join" + why(r.error)); if (btn) { btn.disabled = false; btn.textContent = "Join"; } return; }
     S.joined.add(id); say("You joined the network");
     loadTab();
   }
   async function acceptInvite(invId, btn) {
     if (btn) { btn.disabled = true; btn.textContent = "Joining…"; }
     var r = await db().rpc("accept_network_invite", { p_invite: invId });
-    if (r.error) { say("Could not accept the invitation"); if (btn) { btn.disabled = false; btn.textContent = "Accept"; } return; }
+    if (r.error) { say("Could not accept the invitation" + why(r.error)); if (btn) { btn.disabled = false; btn.textContent = "Accept"; } return; }
     say("You joined the network"); refreshInviteBadge();
     if (r.data) { S.joined.add(r.data); openNetwork(r.data); } else loadTab();
   }
@@ -364,7 +382,7 @@
       var r = await db().from("networks").insert({ name: name, description: desc, type: type, owner_id: u.id }).select().single();
       if (r.error || !r.data) {
         btn.disabled = false; btn.textContent = "Create network";
-        say(isSetupError(r.error) ? SETUP_MSG : "Could not create the network. Please try again."); return;
+        say(isSetupError(r.error) ? SETUP_MSG : "Could not create the network" + why(r.error)); return;
       }
       S.joined.add(r.data.id); closeDialog(); say("Network created");
       openNetwork(r.data);
@@ -399,6 +417,7 @@
     var res = await Promise.all(tasks);
     if (tok !== chatTok) return;
     var mr = res[2]; S.member = !!(mr && mr.data); S.role = S.member ? mr.data.role : null;
+    if (!S.member && u && net.owner_id === u.id) { S.member = true; S.role = "owner"; }   /* the creator can always chat */
     var cnt = res[1][net.id]; updateMeta(cnt);
     if (res[0].error) { msgsEl.innerHTML = empty("⚠️", "Could not load messages", isSetupError(res[0].error) ? SETUP_MSG : "Please try again."); return; }
     var rows = (res[0].data || []).slice().reverse();
@@ -452,9 +471,33 @@
     S.order.forEach(function (id) { var m = S.msgs.get(id); html.push(rowHtml(m, prev)); prev = m; });
     msgsEl.innerHTML = html.join("") || '<div class="nw-chat-empty"><span>👋</span><strong>No messages yet</strong><p>' + (S.member ? "Say hello and start the conversation." : "Join the network to start the conversation.") + "</p></div>";
     msgsEl.scrollTop = msgsEl.scrollHeight;
+    hydrate();
   }
   function firstOfGroup(m, prev) {
     return !prev || prev.sender_id !== m.sender_id || (new Date(m.created_at) - new Date(prev.created_at)) > 5 * 60 * 1000 || !!prev.deleted_at !== !!m.deleted_at && false;
+  }
+  function imgHtml(m) {
+    var p = m.image_path; if (!p || !IMG_PATH_OK.test(String(p))) return "";
+    var r = String(p).match(/_(\d{2,5})x(\d{2,5})\.jpg$/), st = r ? ' style="aspect-ratio:' + r[1] + " / " + r[2] + '"' : "";
+    return '<img class="nm-img" alt="Photo" data-nw-path="' + esc(p) + '"' + (m._localUrl ? ' src="' + esc(m._localUrl) + '"' : "") + st + ">";
+  }
+  var urlCache = new Map();
+  async function signedUrl(path) {
+    var c = urlCache.get(path); if (c && c.exp > Date.now()) return c.url;
+    var r = await db().storage.from(IMG_BUCKET).createSignedUrl(path, 3600);
+    if (r.error || !r.data || !r.data.signedUrl) return null;
+    urlCache.set(path, { url: r.data.signedUrl, exp: Date.now() + 50 * 60 * 1000 }); return r.data.signedUrl;
+  }
+  function hydrate(root) {
+    (root || msgsEl).querySelectorAll("img.nm-img[data-nw-path]:not([src])").forEach(function (img) {
+      if (img.dataset.busy) return; img.dataset.busy = "1";
+      signedUrl(img.getAttribute("data-nw-path")).then(function (u) {
+        if (!u) { img.classList.add("fail"); return; }
+        var pin = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 200;
+        img.onload = function () { if (pin) msgsEl.scrollTop = msgsEl.scrollHeight; };
+        img.src = u;
+      }).catch(function () { img.classList.add("fail"); });
+    });
   }
   function bodyHtml(m) {
     if (m.deleted_at) return '<div class="nm-text nm-deleted">🚫 This message was deleted</div>';
@@ -463,6 +506,8 @@
       var r = S.msgs.get(String(m.reply_to));
       h += '<div class="nm-quote" data-reply-id="' + esc(m.reply_to) + '"><b>' + esc(r ? nameOf(r.sender_id) : "Message") + "</b><span>" + esc(snippet(r)) + "</span></div>";
     }
+    h += imgHtml(m);
+    if (!m.text) return h;
     var t = typeof window.efLinkify === "function" ? window.efLinkify(m.text || "") : esc(m.text || "");
     return h + '<div class="nm-text">' + t + (m.edited_at ? ' <span class="nm-edited">edited</span>' : "") + "</div>";
   }
@@ -482,13 +527,13 @@
     var empty = msgsEl.querySelector(".nw-chat-empty"); if (empty) empty.remove();
     var near = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 160;
     var t = document.createElement("div"); t.innerHTML = rowHtml(m, prev);
-    var row = t.firstChild; msgsEl.appendChild(row);
+    var row = t.firstChild; msgsEl.appendChild(row); hydrate(row);
     if (forceScroll || near || (me() && m.sender_id === me().id)) msgsEl.scrollTo({ top: msgsEl.scrollHeight, behavior: "smooth" });
     return row;
   }
   function patchRow(m) {
     var row = msgsEl.querySelector('[data-message-id="' + CSS.escape(String(m.id)) + '"]'); if (!row) return;
-    var b = row.querySelector(".nm-bubble"); if (b) b.innerHTML = bodyHtml(m);
+    var b = row.querySelector(".nm-bubble"); if (b) { b.innerHTML = bodyHtml(m); hydrate(b); }
     row.classList.toggle("nm-pending", !!m._pending);
     /* refresh quotes pointing at this message */
     msgsEl.querySelectorAll('.nm-quote[data-reply-id="' + CSS.escape(String(m.id)) + '"]').forEach(function (q) {
@@ -572,7 +617,8 @@
   }
   async function send() {
     var u = me(); if (!u) { try { openLogin(); } catch (e) {} return; }
-    if (!S.member || !S.cur) return;
+    if (!S.cur) return;
+    if (!S.member) { say("Join this network to send messages"); return; }
     var text = inputEl.value.trim(); if (!text) return;
     K.typing.stop();
     if (S.edit) {
@@ -590,7 +636,7 @@
     if (ins.error) {
       removeRow(m.id);
       if (!inputEl.value) { inputEl.value = text; grow(); sendEl.disabled = false; }
-      say(isSetupError(ins.error) ? SETUP_MSG : "Message could not be sent. Your text is still here; please try again.");
+      say(isSetupError(ins.error) ? SETUP_MSG : "Message could not be sent" + why(ins.error));
       return;
     }
     m._pending = false; patchRow(m);
@@ -621,6 +667,64 @@
     }
   }
 
+  /* ---------- photos ---------- */
+  async function compress(file) {
+    var src;
+    try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+    catch (e) {
+      src = await new Promise(function (res, rej) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { URL.revokeObjectURL(u); res(im); }; im.onerror = function () { URL.revokeObjectURL(u); rej(new Error("read")); }; im.src = u; });
+    }
+    var w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
+    if (!w0 || !h0) throw new Error("empty");
+    var k = Math.min(1, MAX_EDGE / Math.max(w0, h0)), w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+    var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(src, 0, 0, w, h);
+    if (src.close) src.close();
+    var blob = await new Promise(function (r) { cv.toBlob(r, "image/jpeg", QUALITY); });
+    if (!blob) throw new Error("compress");
+    return { blob: blob, w: w, h: h };
+  }
+  async function sendPhoto(file) {
+    var u = me(); if (!u) { try { openLogin(); } catch (e) {} return; }
+    if (!S.cur) return;
+    if (!S.member) { say("Join this network to send photos"); return; }
+    if (!/^image\//.test(file.type) && !/\.(jpe?g|png|gif|webp|heic|heif)$/i.test(file.name || "")) { say("Please choose an image"); return; }
+    if (file.size > MAX_PICK) { say("Image is too large (max 15 MB)"); return; }
+    var c; try { c = await compress(file); } catch (e) { say("Could not read this image"); return; }
+    if (!S.cur) return;
+    var id = uuid(), net = S.cur, path = net.id + "/" + id + "_" + c.w + "x" + c.h + ".jpg", caption = inputEl.value.trim();
+    var m = { id: id, network_id: net.id, sender_id: u.id, text: caption, image_path: path, reply_to: S.reply ? S.reply.id : null, created_at: new Date().toISOString(), _pending: true, _localUrl: URL.createObjectURL(c.blob) };
+    appendMsg(m, true);
+    inputEl.value = ""; grow(); sendEl.disabled = true; clearMode(false);
+    var up = await db().storage.from(IMG_BUCKET).upload(path, c.blob, { contentType: "image/jpeg", cacheControl: "3600", upsert: false });
+    if (up.error) {
+      removeRow(id); if (caption && !inputEl.value) { inputEl.value = caption; grow(); sendEl.disabled = false; }
+      say(isSetupError(up.error) || /bucket not found/i.test(String(up.error.message || "")) ? "Photo storage isn't set up yet. Run the new part of founder-networks.sql." : "Photo could not be uploaded" + why(up.error)); return;
+    }
+    var ins = await db().from("network_messages").insert({ id: id, network_id: net.id, sender_id: u.id, text: caption, image_path: path, reply_to: m.reply_to });
+    if (ins.error) {
+      removeRow(id); try { db().storage.from(IMG_BUCKET).remove([path]); } catch (e) {}
+      say(isSetupError(ins.error) ? "Photos need the new part of founder-networks.sql (image_path column)." : "Photo could not be sent" + why(ins.error)); return;
+    }
+    m._pending = false; patchRow(m); markRead(net.id);
+  }
+  var pv = null;
+  function openViewer(src) {
+    if (!pv) {
+      pv = document.createElement("div"); pv.id = "nwPhotoViewer"; pv.className = "ef-photo-viewer";
+      pv.setAttribute("role", "dialog"); pv.setAttribute("aria-modal", "true"); pv.setAttribute("aria-label", "Photo viewer");
+      pv.innerHTML = '<div class="ef-pv-bar"><button type="button" class="ef-pv-btn" data-pv="close">&#8592; Back</button></div><div class="ef-pv-stage" data-pv="stage"><img alt="Photo"></div><div class="ef-pv-hint">Tap the photo to zoom</div>';
+      document.body.appendChild(pv);
+      pv.addEventListener("click", function (e) {
+        var t = e.target.closest("[data-pv]"); if (!t) return;
+        var a = t.getAttribute("data-pv"), im = pv.querySelector("img");
+        if (a === "close") closeViewer(); else if (a === "stage" && e.target === im) pv.classList.toggle("zoomed"); else if (a === "stage") closeViewer();
+      });
+    }
+    pv.classList.remove("zoomed"); pv.querySelector("img").src = src; pv.classList.add("show"); root.classList.add("ef-pv-open");
+  }
+  function closeViewer() { if (!pv) return; pv.classList.remove("show", "zoomed"); root.classList.remove("ef-pv-open"); pv.querySelector("img").removeAttribute("src"); }
+
   /* ---------- join from inside a public network ---------- */
   async function joinCurrent() {
     var u = me(); if (!S.cur) return;
@@ -628,7 +732,7 @@
     var b = joinBar.querySelector("button"); b.disabled = true; b.textContent = "Joining…";
     var r = await db().from("network_members").insert({ network_id: S.cur.id, user_id: u.id, role: "member" });
     b.disabled = false;
-    if (r.error && r.error.code !== "23505") { b.textContent = "Join"; say("Could not join. Please try again."); return; }
+    if (r.error && r.error.code !== "23505") { b.textContent = "Join"; say("Could not join" + why(r.error)); return; }
     S.member = true; S.role = "member"; S.joined.add(S.cur.id);
     K.typing.leave();
     K.typing.join("net-" + S.cur.id, { id: u.id, name: (u.user_metadata && u.user_metadata.name) || "Someone", avatar: "" }, function (list) { K.typing.render(msgsEl, list, true); });
@@ -700,7 +804,7 @@
         b.disabled = true; b.textContent = "…";
         var r = await db().from("network_invites").insert({ network_id: net.id, invited_user_id: b.getAttribute("data-inv-user"), invited_by: u.id });
         if (r.error && r.error.code === "23505") { b.textContent = "Invited"; return say("Already invited"); }
-        if (r.error) { b.disabled = false; b.textContent = "Invite"; return say("Could not send the invitation"); }
+        if (r.error) { b.disabled = false; b.textContent = "Invite"; return say("Could not send the invitation" + why(r.error)); }
         b.textContent = "Invited ✓"; say("Invitation sent");
       });
     }
@@ -742,7 +846,7 @@
       }
     } catch (e) {}
     var n = 0, iv2 = setInterval(function () { n++; if (me()) { clearInterval(iv2); refreshInviteBadge(); } else if (n > 20) clearInterval(iv2); }, 1500);
-    var c = db(); if (c && c.auth && c.auth.onAuthStateChange) { try { c.auth.onAuthStateChange(function () { setTimeout(refreshInviteBadge, 600); if (built) { S.joined = new Set(); if ($("efNet") && $("efNet").classList.contains("show")) loadTab(); if (chatEl.classList.contains("show") && S.cur) openNetwork(S.cur); } }); } catch (e) {} }
+    var c = db(); if (c && c.auth && c.auth.onAuthStateChange) { try { c.auth.onAuthStateChange(function () { setTimeout(refreshInviteBadge, 600); if (built) { S.joined = new Set(); if ($("efNet") && $("efNet").classList.contains("show")) loadTab(); } }); } catch (e) {} }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 
