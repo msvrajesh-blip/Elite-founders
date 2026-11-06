@@ -60,7 +60,7 @@
     finally{trustLoading=false;soon()}
   }
 
-  const badge=vid=>{const s=document.createElement("span");s.className="verified-badge ef-vb";s.dataset.vid=vid||"";s.title="Blue tick: completed today's task";s.textContent="✔";return s};
+  const badge=vid=>{const s=document.createElement("span");s.className="verified-badge ef-vb";s.dataset.vid=vid||"";s.title="Blue tick: completed today's task";s.innerHTML=efIcon("check",11);return s};
   const trustTag=(vid,elId)=>{
     const d=document.createElement("div");d.className="ef-trust";d.dataset.vid=vid;if(elId)d.id=elId;
     d.title="Trust tag: other members like and use this builder's launches";
@@ -111,7 +111,7 @@
 
   function ensureFilter(){
     const tb=document.querySelector("#people .toolbar"); if(!tb||$("efVerOnly")) return;
-    const b=document.createElement("button");b.id="efVerOnly";b.type="button";b.className="filter";b.textContent="✔ Verified only";
+    const b=document.createElement("button");b.id="efVerOnly";b.type="button";b.className="filter";b.textContent="Verified only";
     b.addEventListener("click",()=>{only=!only;b.classList.toggle("active",only);decorate()});
     tb.appendChild(b);
   }
@@ -127,12 +127,12 @@
     const bar=(v,m)=>`<div style="height:6px;border-radius:6px;background:var(--surface-soft);margin:4px 0 10px"><span style="display:block;height:100%;width:${Math.max(0,Math.min(100,v/m*100)).toFixed(1)}%;background:var(--accent);border-radius:6px"></span></div>`;
     const remaining=Math.ceil((me.expires-Date.now())/6e4)*6e4; /* whole minutes, so the card is identical between ticks */
     const tick=me.daily
-      ?`<div class="card-label">Blue tick · daily task</div><h3>✔ Your blue tick is active</h3><p>Today's task is done. Your tick ends in <b>${left(remaining)}</b>. Share another update after it ends to get it back.</p>${bar(remaining,DAY)}`
+      ?`<div class="card-label">Blue tick · daily task</div><h3>Your blue tick is active</h3><p>Today's task is done. Your tick ends in <b>${left(remaining)}</b>. Share another update after it ends to get it back.</p>${bar(remaining,DAY)}`
       :me.manual
-      ?`<div class="card-label">Blue tick</div><h3>✔ Verified by EliteFounders</h3><p>Your blue tick was confirmed by EliteFounders.</p>`
+      ?`<div class="card-label">Blue tick</div><h3>Verified by EliteFounders</h3><p>Your blue tick was confirmed by EliteFounders.</p>`
       :`<div class="card-label">Blue tick · daily task</div><h3>Get your blue tick today</h3><p>Today's task: share one update, any post, idea, startup news, tool or launch. The tick appears right away and lasts 24 hours.</p><div class="hero-actions" style="margin-top:12px"><button class="btn small primary" data-action="open-create-sheet">Complete today's task</button></div>`;
     const trust=trusted
-      ?`<div class="card-label">Trust tag</div><h3>🛡 You're a Trusted builder</h3><p>Other members like and use what you launch. The tag shows under your username.</p>`
+      ?`<div class="card-label">Trust tag</div><h3>You're a Trusted builder</h3><p>Other members like and use what you launch. The tag shows under your username.</p>`
       :`<div class="card-label">Trust tag</div><h3>Earn the Trust tag</h3><p style="font-size:13px;color:var(--muted)">Upload a launch and get ${TRUST.members} different members to like it.</p><div style="font-size:13px;margin-top:10px">Launches shared: ${Math.min(tr.launches,TRUST.launches)}/${TRUST.launches}</div>${bar(tr.launches,TRUST.launches)}<div style="font-size:13px">Members who liked your launches: ${Math.min(tr.members,TRUST.members)}/${TRUST.members}</div>${bar(tr.members,TRUST.members)}${tr.launches?"":'<button class="text-link" data-action="openLaunch">Launch your product →</button>'}`;
     const html=`${tick}<div class="rule" style="height:1px;background:var(--line);margin:16px 0"></div>${trust}`;
     /* only touch the DOM when something changed, otherwise the MutationObserver below would loop forever */
