@@ -37,11 +37,11 @@
     const prompt=PROMPTS[((w%PROMPTS.length)+PROMPTS.length)%PROMPTS.length];
     const now=byLikes(entries(w)), last=byLikes(entries(w-1)).filter(p=>(p.like_count||0)>0)[0];
     const joined=currentUser&&now.some(p=>p.profile_id===currentUser.id);
-    el.innerHTML=`<div class="section-head"><div><div class="section-title">🏁 This week's challenge</div><div class="section-sub">${days} day${days>1?"s":""} left · ${now.length} entr${now.length===1?"y":"ies"} so far</div></div></div>
+    el.innerHTML=`<div class="section-head"><div><div class="section-title">This week's challenge</div><div class="section-sub">${days} day${days>1?"s":""} left · ${now.length} entr${now.length===1?"y":"ies"} so far</div></div></div>
     <article class="card"><h3 style="margin-bottom:8px">${esc(prompt)}</h3>
     <p style="font-size:13px;color:var(--muted)">Post a photo or screenshot with your entry. The most liked entry wins the spot below next week.</p>
     <div class="hero-actions" style="margin-top:12px"><button class="btn small primary" data-ch="join">${joined?"+ Add another entry":"Join the challenge"}</button></div>
-    ${last?`<div class="rule" style="height:1px;background:var(--line);margin:14px 0"></div><div class="card-label">👑 Last week's winner</div><p style="margin-top:6px"><button class="text-link" data-action="view-profile" data-profile-id="${esc(last.profile_id)}">${esc(last.person||last.name||"Member")}</button> · ${last.like_count} likes</p>`:""}</article>
+    ${last?`<div class="rule" style="height:1px;background:var(--line);margin:14px 0"></div><div class="card-label">Last week's winner</div><p style="margin-top:6px"><button class="text-link" data-action="view-profile" data-profile-id="${esc(last.profile_id)}">${esc(last.person||last.name||"Member")}</button> · ${last.like_count} likes</p>`:""}</article>
     ${now.length?`<div class="horizontal-rail" style="margin-top:12px">${now.slice(0,6).map(postCard).join("")}</div>`:`<div class="rail-empty" style="margin-top:12px">No entries yet. Be the first to post one.</div>`}`;
   }
 
@@ -49,7 +49,7 @@
     if(!e.target.closest('[data-ch="join"]')) return;
     if(!currentUser){toast("Please sign in to join the challenge");openLogin();return}
     resetPostForm();
-    $("postCaption").value=`🏁 ${tag(wk(Date.now()))} `;
+    $("postCaption").value=`${tag(wk(Date.now()))} `;
     $("postModal").classList.add("show");
     toast("Add a photo of what you built, then post");
   });
