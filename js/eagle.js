@@ -139,7 +139,7 @@
     if (!pageEl) return;
     pageEl.setAttribute("data-theme", t);
     var btn = $("egTheme"); if (btn) btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
-    if (pageEl.classList.contains("show") && themeMeta) themeMeta.setAttribute("content", t === "dark" ? "#121821" : "#ffffff");
+    if (pageEl.classList.contains("show") && themeMeta) themeMeta.setAttribute("content", t === "dark" ? "#1d1b16" : "#ffffff");
   }
 
   /* ---------- build UI ---------- */
@@ -292,7 +292,7 @@
     if (isOpen()) return;
     applyTheme(theme());
     themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) { prevThemeColor = themeMeta.getAttribute("content"); themeMeta.setAttribute("content", pageEl.getAttribute("data-theme") === "dark" ? "#121821" : "#ffffff"); }
+    if (themeMeta) { prevThemeColor = themeMeta.getAttribute("content"); themeMeta.setAttribute("content", pageEl.getAttribute("data-theme") === "dark" ? "#1d1b16" : "#ffffff"); }
     pageEl.classList.add("show"); root.classList.add("eg-lock");
     syncFab(); fitToViewport(); toBottom();
     if (!(window.matchMedia && matchMedia("(pointer:coarse)").matches)) setTimeout(function () { inputEl.focus(); }, 60);
