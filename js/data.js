@@ -1,30 +1,9 @@
+/* Three plain "how it works" steps shown on Home. (The earlier invented members, products and
+   sponsors that lived here were removed - everything shown on the site now comes from real members.) */
 const signals=[
- {label:"Technology",title:"A quieter way to follow what is changing",text:"A concise selection of developments, products and ideas worth exploring.",meta:"Editorial · 4 min"},
- {label:"Tools",title:"Tools builders are trying",text:"A considered collection of products that can help people create, research and work.",meta:"Curated · Tools"},
- {label:"Startups",title:"Small products, serious ideas",text:"Interesting early-stage projects and experiments from independent builders.",meta:"Community · Startups"}
-];
-const ideas=[
- {title:"Local-language learning companion",text:"A learning assistant built around explanations in regional languages.",person:"Arjun",skills:["AI","Education","Product"],type:"Idea"},
- {title:"Simple CRM for service businesses",text:"A focused mobile workspace for small businesses that do not need complex software.",person:"Maya",skills:["Web","Design","Business"],type:"Looking for builders"},
- {title:"Creator launch kit",text:"A simple toolkit to help creators turn an idea into a small, testable product.",person:"Dev",skills:["SaaS","Marketing","Design"],type:"Idea"}
-];
-const launches=[
- {title:"FocusFlow",text:"A minimal workspace designed around focused work.",person:"Nikhil",category:"Productivity"},
- {title:"LocalLens",text:"A discovery experiment for finding interesting local businesses.",person:"Sara",category:"Discovery"},
- {title:"BuildLog",text:"A public building journal for small product experiments.",person:"Kiran",category:"Community"}
-];
-const people=[
- {name:"Arjun Rao",handle:"@arjunbuilds",role:"AI builder",skills:"AI · Product",initial:"AR"},
- {name:"Maya Dev",handle:"@mayadev",role:"Product designer",skills:"Design · UX",initial:"MD"},
- {name:"Nikhil S",handle:"@nikhilships",role:"Independent builder",skills:"Web · SaaS",initial:"NS"},
- {name:"Sara K",handle:"@sarak",role:"Startup explorer",skills:"Marketing · Research",initial:"SK"},
- {name:"Kiran V",handle:"@kiranbuilds",role:"Developer",skills:"JavaScript · Web",initial:"KV"},
- {name:"Dev Mehta",handle:"@devmehta",role:"Founder",skills:"Business · Product",initial:"DM"}
-];
-const promos=[
- {name:"LaunchLab",text:"Resources for turning an idea into a real product.",label:"Startup"},
- {name:"MakerStack",text:"A considered toolkit for independent builders.",label:"Tools"},
- {name:"Founders Weekly",text:"A newsletter for people exploring and building startups.",label:"Media"}
+ {label:"Step 1",title:"Share what you're building",text:"Post an idea, a launch or a weekly update so people can follow your progress."},
+ {label:"Step 2",title:"Find people to build with",text:"Search members by skill, message them directly, or join a Founder Network."},
+ {label:"Step 3",title:"Launch and get feedback",text:"Put your product in front of other builders and learn from their comments."}
 ];
 
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
@@ -57,11 +36,11 @@ function postHeader(x){
 
 function engagementBlock(type,id,likeCount,likedByMe){
   if(!id)return "";
-  const heart = likedByMe ? "❤" : "🤍";
-  return `<div class="engagement-row"><button class="text-link like-btn" data-action="toggle-like" data-post-type="${type}" data-post-id="${escapeHtml(id)}">${heart} <span>${likeCount||0}</span></button><button class="text-link" data-action="toggle-comments" data-post-type="${type}" data-post-id="${escapeHtml(id)}">💬 Comments</button><button class="text-link" data-action="share-item" data-post-type="${type}" data-post-id="${escapeHtml(id)}">↗ Share</button></div><div class="comments-section" id="comments-${type}-${escapeHtml(id)}" style="display:none"></div>`;
+  const heart = efIcon("heart",16,!!likedByMe);
+  return `<div class="engagement-row"><button class="text-link like-btn" data-action="toggle-like" data-post-type="${type}" data-post-id="${escapeHtml(id)}">${heart} <span>${likeCount||0}</span></button><button class="text-link" data-action="toggle-comments" data-post-type="${type}" data-post-id="${escapeHtml(id)}">${efIcon("comment",16)} Comments</button><button class="text-link" data-action="share-item" data-post-type="${type}" data-post-id="${escapeHtml(id)}">${efIcon("share",16)} Share</button></div><div class="comments-section" id="comments-${type}-${escapeHtml(id)}" style="display:none"></div>`;
 }
 
-function signalCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.title||"")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta"><span>${escapeHtml(x.meta||"")}</span><span>•</span><span>EliteFounders</span></div></article>`}
+function signalCard(x){return `<article class="card step-card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.title||"")}</h3><p>${escapeHtml(x.text||"")}</p></article>`}
 
 function ideaCard(x){
   const skills=Array.isArray(x.skills)?x.skills:String(x.skills||x.category||"").split(",").map(s=>s.trim()).filter(Boolean);
