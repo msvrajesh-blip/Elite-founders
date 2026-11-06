@@ -71,11 +71,24 @@ function clean(messages) {
   return out;
 }
 
+const SB_URL = process.env.SUPABASE_URL || "https://npsavcypmxmluoivcufg.supabase.co";
+const SB_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_RqGwY3QOP-y36XRgx-cKGw_7zvxbf2D";
+/* Eagle is for signed-in members only: the browser sends its Supabase session token and we check it here. */
+async function signedIn(req) {
+  const m = String(req.headers.authorization || "").match(/^Bearer\s+(.+)$/i);
+  if (!m || m[1].length < 20) return false;
+  try {
+    const r = await fetch(SB_URL + "/auth/v1/user", { headers: { apikey: SB_KEY, Authorization: "Bearer " + m[1] } });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed" }); }
   if (!originAllowed(req)) return res.status(403).json({ error: "Not allowed" });
+  if (!(await signedIn(req))) return res.status(401).json({ error: "Please log in to use Eagle." });
 
   const key = process.env.GEMINI_API_KEY;
   if (!key) { console.error("Eagle: GEMINI_API_KEY is not set"); return res.status(500).json({ error: "Eagle is not set up yet." }); }
