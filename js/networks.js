@@ -79,7 +79,7 @@
   }
   function readAt(id) { try { return localStorage.getItem("ef_nw_read_" + id) || ""; } catch (e) { return ""; } }
   function markRead(id) { try { localStorage.setItem("ef_nw_read_" + id, new Date().toISOString()); } catch (e) {} }
-  function snippet(m) { if (!m) return "Original message unavailable"; if (m.deleted_at) return "🚫 Message deleted"; if (m.image_path && !m.text) return "📷 Photo"; return String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 90) || "…"; }
+  function snippet(m) { if (!m) return "Original message unavailable"; if (m.deleted_at) return "Message deleted"; if (m.image_path && !m.text) return "Photo"; return String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 90) || "…"; }
 
   /* =========================================================
      BUILD SCREENS (once)
@@ -215,7 +215,7 @@
   var tabTok = 0;
   async function loadTab() {
     var tab = S.tab, tok = ++tabTok, u = me();
-    if (!db()) { listEl.innerHTML = empty("📡", "Offline", "Could not reach the server. Check your connection."); return; }
+    if (!db()) { listEl.innerHTML = empty(efIcon("offline",30), "Offline", "Could not reach the server. Check your connection."); return; }
     listEl.innerHTML = skeleton();
     try {
       if (tab === "discover") {
@@ -230,15 +230,15 @@
         if (tok !== tabTok) return;
         listEl.innerHTML = nets.length ? nets.map(function (n) {
           return cardHtml(n, { count: counts[n.id], joined: S.joined.has(n.id), discover: true });
-        }).join("") : empty("🌐", q ? "No networks found" : "No public networks yet", q ? "Try a different name." : "Be the first - create a network for builders like you.", '<button type="button" class="nw-primary" data-nw="create">Create a network</button>');
+        }).join("") : empty(efIcon("globe",30), q ? "No networks found" : "No public networks yet", q ? "Try a different name." : "Be the first - create a network for builders like you.", '<button type="button" class="nw-primary" data-nw="create">Create a network</button>');
       } else if (!u) {
-        listEl.innerHTML = empty("🔐", "Sign in to continue", tab === "mine" ? "Your networks will appear here." : "Invitations to private networks appear here.", '<button type="button" class="nw-primary" data-nw="login">Sign in</button>');
+        listEl.innerHTML = empty(efIcon("lock",30), "Sign in to continue", tab === "mine" ? "Your networks will appear here." : "Invitations to private networks appear here.", '<button type="button" class="nw-primary" data-nw="login">Sign in</button>');
       } else if (tab === "mine") {
         var mem = await db().from("network_members").select("network_id").eq("user_id", u.id); if (tok !== tabTok) return;
         if (mem.error) throw mem.error;
         var ids = (mem.data || []).map(function (x) { return x.network_id; });
         S.joined = new Set(ids);
-        if (!ids.length) { listEl.innerHTML = empty("💬", "No networks yet", "Join a public network or create your own.", '<button type="button" class="nw-primary" data-nw="create">Create a network</button>'); return; }
+        if (!ids.length) { listEl.innerHTML = empty(efIcon("comment",30), "No networks yet", "Join a public network or create your own.", '<button type="button" class="nw-primary" data-nw="create">Create a network</button>'); return; }
         var res = await Promise.all([
           db().from("networks").select("*").in("id", ids),
           db().from("network_messages").select("network_id,sender_id,text,created_at,deleted_at").in("network_id", ids).order("created_at", { ascending: false }).limit(Math.min(400, ids.length * 25)),
@@ -257,7 +257,7 @@
         var inv = await db().from("network_invites").select("*").eq("invited_user_id", u.id).eq("status", "pending").order("created_at", { ascending: false }); if (tok !== tabTok) return;
         if (inv.error) throw inv.error;
         var invs = inv.data || []; setBadge(invs.length);
-        if (!invs.length) { listEl.innerHTML = empty("✉️", "No invitations", "When someone invites you to a private network, it shows up here."); return; }
+        if (!invs.length) { listEl.innerHTML = empty(efIcon("mail",30), "No invitations", "When someone invites you to a private network, it shows up here."); return; }
         var nr = await db().from("networks").select("*").in("id", invs.map(function (i) { return i.network_id; }));
         await loadProfiles(invs.map(function (i) { return i.invited_by; }));
         if (tok !== tabTok) return;
@@ -266,7 +266,7 @@
       }
     } catch (err) {
       if (tok !== tabTok) return;
-      listEl.innerHTML = isSetupError(err) ? empty("🛠️", "One-time setup needed", SETUP_MSG) : empty("⚠️", "Could not load", "Please try again in a moment.", '<button type="button" class="nw-primary" data-nw="retry">Try again</button>');
+      listEl.innerHTML = isSetupError(err) ? empty(efIcon("tool",30), "One-time setup needed", SETUP_MSG) : empty(efIcon("alert",30), "Could not load", "Please try again in a moment.", '<button type="button" class="nw-primary" data-nw="retry">Try again</button>');
     }
   }
   async function loadJoined() {
@@ -285,7 +285,7 @@
     var meta = count;
     if (o.latest) {
       var who = (me() && o.latest.sender_id === me().id) ? "You" : nameOf(o.latest.sender_id);
-      meta = (o.latest.deleted_at ? "🚫 Message deleted" : esc(who) + ": " + esc(String(o.latest.text || "").slice(0, 60))) + " · " + ago(o.latest.created_at);
+      meta = (o.latest.deleted_at ? "Message deleted" : esc(who) + ": " + esc(String(o.latest.text || "").slice(0, 60))) + " · " + ago(o.latest.created_at);
     } else if (o.invite) meta = "Invited by " + esc(nameOf(o.invite.invited_by));
     var actions = "";
     if (o.discover) actions = o.joined ? '<span class="nw-chip">Joined</span>' : '<button type="button" class="nw-join-btn" data-nw="join" data-id="' + esc(n.id) + '">Join</button>';
@@ -419,7 +419,7 @@
     var mr = res[2]; S.member = !!(mr && mr.data); S.role = S.member ? mr.data.role : null;
     if (!S.member && u && net.owner_id === u.id) { S.member = true; S.role = "owner"; }   /* the creator can always chat */
     var cnt = res[1][net.id]; updateMeta(cnt);
-    if (res[0].error) { msgsEl.innerHTML = empty("⚠️", "Could not load messages", isSetupError(res[0].error) ? SETUP_MSG : "Please try again."); return; }
+    if (res[0].error) { msgsEl.innerHTML = empty(efIcon("alert",30), "Could not load messages", isSetupError(res[0].error) ? SETUP_MSG : "Please try again."); return; }
     var rows = (res[0].data || []).slice().reverse();
     S.hasMore = (res[0].data || []).length >= 100;
     await loadProfiles(rows.map(function (m) { return m.sender_id; }).concat(rows.map(function (m) { return m.reply_to; }).filter(Boolean).length ? [] : []));
@@ -469,7 +469,7 @@
     var html = [], prev = null;
     if (S.hasMore) html.push('<button type="button" class="nw-more" data-more="1">Load earlier messages</button>');
     S.order.forEach(function (id) { var m = S.msgs.get(id); html.push(rowHtml(m, prev)); prev = m; });
-    msgsEl.innerHTML = html.join("") || '<div class="nw-chat-empty"><span>👋</span><strong>No messages yet</strong><p>' + (S.member ? "Say hello and start the conversation." : "Join the network to start the conversation.") + "</p></div>";
+    msgsEl.innerHTML = html.join("") || '<div class="nw-chat-empty"><span>' + efIcon("comment",28) + '</span><strong>No messages yet</strong><p>' + (S.member ? "Say hello and start the conversation." : "Join the network to start the conversation.") + "</p></div>";
     msgsEl.scrollTop = msgsEl.scrollHeight;
     hydrate();
   }
@@ -500,7 +500,7 @@
     });
   }
   function bodyHtml(m) {
-    if (m.deleted_at) return '<div class="nm-text nm-deleted">🚫 This message was deleted</div>';
+    if (m.deleted_at) return '<div class="nm-text nm-deleted">This message was deleted</div>';
     var h = "";
     if (m.reply_to) {
       var r = S.msgs.get(String(m.reply_to));
