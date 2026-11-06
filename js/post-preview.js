@@ -6,6 +6,7 @@
    ========================================================= */
 (function(){
   "use strict";
+  var engage=null, actionsBox=null, commentsBox=null, curId=null;
   var pv=null, scroll=null, headBox=null, mediaBox=null, capEl=null, moreBtn=null;
 
   function build(){
@@ -16,10 +17,11 @@
     pv.innerHTML=
       '<div class="ef-pp-bar"><button type="button" class="ef-pp-back" data-pp="close" aria-label="Close preview">&#8592; Back</button><span class="ef-pp-title">Post</span></div>'+
       '<div class="ef-pp-scroll"><div class="ef-pp-head"></div><div class="ef-pp-media"></div>'+
-      '<div class="ef-pp-body"><div class="ef-pp-caption clamped"></div><button type="button" class="ef-pp-more" data-pp="more" hidden>Read more</button></div></div>';
+      '<div class="ef-pp-body"><div class="ef-pp-caption clamped"></div><button type="button" class="ef-pp-more" data-pp="more" hidden>Read more</button>'+
+      '<div class="ef-pp-engage card" hidden><div class="engagement-row ef-pp-actions"></div><div class="comments-section" style="display:none"></div></div></div></div>';
     document.body.appendChild(pv);
     scroll=pv.querySelector(".ef-pp-scroll"); headBox=pv.querySelector(".ef-pp-head");
-    mediaBox=pv.querySelector(".ef-pp-media"); capEl=pv.querySelector(".ef-pp-caption"); moreBtn=pv.querySelector(".ef-pp-more");
+    mediaBox=pv.querySelector(".ef-pp-media"); capEl=pv.querySelector(".ef-pp-caption"); moreBtn=pv.querySelector(".ef-pp-more"); engage=pv.querySelector(".ef-pp-engage"); actionsBox=engage.querySelector(".ef-pp-actions"); commentsBox=engage.querySelector(".comments-section");
     pv.addEventListener("click",function(e){
       var b=e.target.closest("[data-pp]"); if(!b) return;
       var a=b.getAttribute("data-pp");
@@ -63,6 +65,18 @@
     } else { capEl.hidden=true; capEl.textContent=""; }
     capEl.classList.add("clamped"); moreBtn.hidden=true; moreBtn.textContent="Read more";
 
+    /* Like / Comment / Share (reuses the same handlers as the feed cards) */
+    curId=key;
+    if(key&&typeof efIcon==="function"){
+      var cardLike=card.querySelector(".like-btn");
+      var likeHtml=cardLike?cardLike.innerHTML:(efIcon("heart",16)+" <span>0</span>");
+      actionsBox.innerHTML=
+        '<button type="button" class="text-link like-btn" data-action="toggle-like" data-post-type="post" data-post-id="'+key+'">'+likeHtml+'</button>'+
+        '<button type="button" class="text-link" data-action="toggle-comments" data-post-type="post" data-post-id="'+key+'">'+efIcon("comment",16)+' Comments</button>'+
+        '<button type="button" class="text-link" data-action="share-item" data-post-type="post" data-post-id="'+key+'">'+efIcon("share",16)+' Share</button>';
+      commentsBox.style.display="none"; commentsBox.innerHTML="";
+      engage.hidden=false;
+    } else { engage.hidden=true; }
     pv.classList.add("show"); document.documentElement.classList.add("ef-pp-open");
     scroll.scrollTop=0;
     // show "Read more" only when the caption is really longer than 3 lines
@@ -71,6 +85,16 @@
       else capEl.classList.remove("clamped");
     });
   }
+  function syncLike(){
+    if(!curId||!actionsBox) return;
+    var src=document.querySelector('[data-content-key="post:'+curId+'"] .like-btn');
+    var mine=actionsBox.querySelector(".like-btn");
+    if(src&&mine) mine.innerHTML=src.innerHTML;
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target&&e.target.closest&&e.target.closest("#efPostPreview .like-btn");
+    if(b){ setTimeout(syncLike,500); setTimeout(syncLike,1600); }
+  });
   function close(){
     if(!pv) return;
     pv.classList.remove("show"); document.documentElement.classList.remove("ef-pp-open");
