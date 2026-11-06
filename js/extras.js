@@ -73,7 +73,7 @@
     const uid=currentUser.id, mine=me()||{}, st=streak(uid);
     const steps=[["Add a profile photo",!!mine.avatar_url,"editProfile"],["Share your first post",dbPosts.some(p=>p.profile_id===uid),"openPost"],["Follow 3 builders",window.efFollowing.size>=3,"page-people"],["Send your first message",sentMsg,"page-people"]];
     const done=steps.filter(s=>s[1]).length;
-    el.innerHTML=`<div class="card-label">Build streak</div><h3>${st.n?`🔥 ${st.n}-week streak`:"Start your streak"}</h3><p>${st.thisWeek?"You've shipped this week. Keep it going.":"Share a post, idea, tool or launch this week to keep your streak alive."}</p><div class="hero-actions" style="margin-top:12px"><button class="btn small primary" data-ef="ship">+ Weekly update</button><button class="btn small" data-ef="share-profile">Share my profile</button></div>`+(done<steps.length?`<div class="rule" style="margin:14px 0"></div><div class="card-label">Getting started · ${done}/${steps.length}</div><div style="height:6px;border-radius:6px;background:var(--surface-soft);margin:8px 0 10px"><span style="display:block;height:100%;width:${done/steps.length*100}%;background:var(--accent);border-radius:6px"></span></div>${steps.map(s=>`<div style="display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0">${s[1]?"✅":"⬜"} ${s[1]?`<span style="color:var(--muted);text-decoration:line-through">${s[0]}</span>`:`<button class="text-link" data-action="${s[2]}">${s[0]}</button>`}</div>`).join("")}`:"");
+    el.innerHTML=`<div class="card-label">Build streak</div><h3>${st.n?`${st.n}-week streak`:"Start your streak"}</h3><p>${st.thisWeek?"You've shipped this week. Keep it going.":"Share a post, idea, tool or launch this week to keep your streak alive."}</p><div class="hero-actions" style="margin-top:12px"><button class="btn small primary" data-ef="ship">+ Weekly update</button><button class="btn small" data-ef="share-profile">Share my profile</button></div>`+(done<steps.length?`<div class="rule" style="margin:14px 0"></div><div class="card-label">Getting started · ${done}/${steps.length}</div><div style="height:6px;border-radius:6px;background:var(--surface-soft);margin:8px 0 10px"><span style="display:block;height:100%;width:${done/steps.length*100}%;background:var(--accent);border-radius:6px"></span></div>${steps.map(s=>`<div style="display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0">${s[1]?efIcon("check",14):efIcon("x",14)} ${s[1]?`<span style="color:var(--muted);text-decoration:line-through">${s[0]}</span>`:`<button class="text-link" data-action="${s[2]}">${s[0]}</button>`}</div>`).join("")}`:"");
   }
 
   function renderLaunchOfWeek(){
@@ -84,7 +84,7 @@
     const pool=dbLaunches.filter(x=>x.like_count>0);
     const recent=pool.filter(x=>x.created_at&&cw-wk(x.created_at)<=1);
     const top=(recent.length?recent:pool).sort((a,b)=>b.like_count-a.like_count)[0];
-    el.innerHTML=top?`<div class="section-head"><div><div class="section-title">🏆 Top launch right now</div><div class="section-sub">Most liked by the community. Like launches to vote.</div></div></div><div class="grid">${launchCard(top)}</div>`:"";
+    el.innerHTML=top?`<div class="section-head"><div><div class="section-title">Top launch right now</div><div class="section-sub">Most liked by the community. Like launches to vote.</div></div></div><div class="grid">${launchCard(top)}</div>`:"";
   }
 
   function renderLoadMore(){
