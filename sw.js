@@ -1,17 +1,17 @@
-/* EliteFounders service worker v17
+/* EliteFounders service worker v18
    - Pages (HTML): network first with a short timeout, so deployed updates always arrive; cached copy only if offline/slow.
    - Versioned CSS/JS/icons (the ?v=NN in index.html): cache first, so repeat visits start almost instantly.
    - Everything else same-origin: network first, cache as fallback.
    Bump EF_VERSION together with the ?v= number in index.html whenever you deploy changes. */
-const EF_VERSION = 'v17';
+const EF_VERSION = 'v18';
 const EF_CACHE = 'elitefounders-shell-' + EF_VERSION;
 const EF_ASSETS = [
   './', './index.html',
-  './css/elitefounders.css?v=17', './js/icons.js?v=17',
-  './js/data.js?v=17', './js/render.js?v=17', './js/auth.js?v=17', './js/analytics.js?v=17', './js/main.js?v=17',
-  './js/extras.js?v=17', './js/challenge.js?v=17', './js/verified.js?v=17', './js/create-sheet.js?v=17',
-  './js/chat-media.js?v=17', './js/chat-actions.js?v=17', './js/post-preview.js?v=17',
-  './js/update2.js?v=17', './js/update3.js?v=17', './js/update4.js?v=17', './js/update5.js?v=17', './js/eagle.js?v=17', './js/chatkit.js?v=17', './js/theme.js?v=17', './js/networks.js?v=17', './js/badges.js?v=17', './js/pwa.js?v=17', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
+  './css/elitefounders.css?v=18', './js/onboarding.js?v=18',
+  './js/data.js?v=18', './js/render.js?v=18', './js/auth.js?v=18', './js/analytics.js?v=18', './js/main.js?v=18',
+  './js/extras.js?v=18', './js/challenge.js?v=18', './js/verified.js?v=18', './js/create-sheet.js?v=18',
+  './js/chat-media.js?v=18', './js/chat-actions.js?v=18', './js/post-preview.js?v=18',
+  './js/update2.js?v=18', './js/update3.js?v=18', './js/update4.js?v=18', './js/update5.js?v=18', './js/eagle.js?v=18', './js/chatkit.js?v=18', './js/theme.js?v=18', './js/networks.js?v=18', './js/badges.js?v=18', './js/pwa.js?v=18', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
