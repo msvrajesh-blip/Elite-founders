@@ -40,7 +40,7 @@
   window.efMsgHasPhoto=function(m){ return !!(m&&!m.deleted_at&&m.image_path&&PATH_OK.test(String(m.image_path))); };
 
   window.efMsgBodyHtml=function(m){
-    if(m&&m.deleted_at) return '<div class="msg-text msg-deleted">🚫 This message was deleted</div>';
+    if(m&&m.deleted_at) return '<div class="msg-text msg-deleted">This message was deleted</div>';
     var h="";
     if(m&&m.reply_to&&typeof efChatQuoteHtml==="function") h+=efChatQuoteHtml(m.reply_to);
     if(efMsgHasPhoto(m)){
