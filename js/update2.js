@@ -99,7 +99,7 @@
     if (done) {
       if (title) title.textContent = 'Daily task complete';
       if (desc) desc.textContent = 'Nice work — you made a real connection by visiting a builder profile. Come back tomorrow to keep your streak going.';
-      if (btn) { btn.textContent = 'Completed today ✓'; btn.disabled = true; }
+      if (btn) { btn.textContent = 'Completed today'; btn.disabled = true; }
     } else {
       if (title) title.textContent = 'Meet one builder today';
       if (desc) desc.textContent = 'Visit a builder’s profile and discover what they’re working on. Small connections make strong communities.';
