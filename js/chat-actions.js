@@ -20,8 +20,8 @@
   function oneLine(t,n){ return String(t||"").replace(/\s+/g," ").trim().slice(0,n||90); }
   function snippetOf(m){
     if(!m) return "Original message unavailable";
-    if(m.deleted_at) return "🚫 Message deleted";
-    if(m.image_path&&!m.text) return "📷 Photo";
+    if(m.deleted_at) return "Message deleted";
+    if(m.image_path&&!m.text) return "Photo";
     return oneLine(m.text,90)||"…";
   }
 
@@ -44,7 +44,7 @@
     if(!comp||!comp.parentNode) return null;
     banner=document.createElement("div");
     banner.className="ef-chat-banner"; banner.hidden=true;
-    banner.innerHTML='<div class="ef-chat-banner-text"><b></b><span></span></div><button type="button" class="ef-chat-banner-x" aria-label="Cancel">✕</button>';
+    banner.innerHTML='<div class="ef-chat-banner-text"><b></b><span></span></div><button type="button" class="ef-chat-banner-x" aria-label="Cancel">&times;</button>';
     comp.parentNode.insertBefore(banner,comp);
     banner.querySelector("button").addEventListener("click",function(){ clearMode(true); });
     return banner;
@@ -201,7 +201,7 @@
     K.bind(wrap,chatCfg());
     var comp=document.querySelector(".ef-chat-composer"), input=document.getElementById("chatInput");
     if(comp&&input){
-      K.attachEmoji({composer:comp,input:input,host:comp.parentNode,before:comp.nextSibling,btnBefore:input});
+      /* emoji button removed from the normal chat (still available in Founder Networks) */
       input.addEventListener("input",function(){ if(input.value.trim()) K.typing.ping(); else K.typing.stop(); });
       input.addEventListener("blur",function(){ K.typing.stop(); });
       document.addEventListener("click",function(e){ if(e.target.closest&&e.target.closest("#sendMessageBtn")) K.typing.stop(); },true);
