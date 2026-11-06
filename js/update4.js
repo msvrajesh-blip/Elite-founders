@@ -168,7 +168,7 @@
   function announceIncoming(list) {
     if (TH.loaded && document.visibilityState === "visible") {
       list.forEach(function (t) {
-        if (t.unread > (TH.prev[t.otherId] || 0) && !chatOpenWith(t.otherId)) say("💬 " + (first(t.name) || "New message") + ": " + String(t.preview).slice(0, 44));
+        if (t.unread > (TH.prev[t.otherId] || 0) && !chatOpenWith(t.otherId)) say((first(t.name) || "New message") + ": " + String(t.preview).slice(0, 44));
       });
     }
     var next = {}; list.forEach(function (t) { next[t.otherId] = t.unread; }); TH.prev = next;
