@@ -289,12 +289,12 @@ function addProject(data = {}) {
   const url = data.url || "";
   const tags = data.tags || "";
   const status = data.status || "Building";
-  const icon = data.icon || "🚀";
+  const icon = data.icon || "◆";
 
   const row = document.createElement("div");
   row.className = "project-row-full";
   if (data && typeof data === "object" && data.id != null) row.dataset.projectId = String(data.id);
-  row.innerHTML = `<div class="project-row"><input class="project-icon" placeholder="🚀" maxlength="4" value="${escapeHtml(icon)}"><input class="project-name" placeholder="Project name" value="${escapeHtml(title)}"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)" value="${escapeHtml(url)}"><input class="project-tags" placeholder="Tags, comma separated" value="${escapeHtml(tags)}"><select class="project-status"><option value="Building"${status === "Building" ? " selected" : ""}>Building</option><option value="Launched"${status === "Launched" ? " selected" : ""}>Launched</option></select></div>`;
+  row.innerHTML = `<div class="project-row"><input class="project-icon" placeholder="◆" maxlength="4" value="${escapeHtml(icon)}"><input class="project-name" placeholder="Project name" value="${escapeHtml(title)}"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)" value="${escapeHtml(url)}"><input class="project-tags" placeholder="Tags, comma separated" value="${escapeHtml(tags)}"><select class="project-status"><option value="Building"${status === "Building" ? " selected" : ""}>Building</option><option value="Launched"${status === "Launched" ? " selected" : ""}>Launched</option></select></div>`;
   wrap.appendChild(row);
 }
 
@@ -305,7 +305,7 @@ function removeProject(btn) {
     r.querySelector(".project-name").value = "";
     r.querySelector(".project-url").value = "";
     r.querySelector(".project-tags").value = "";
-    r.querySelector(".project-icon").value = "🚀";
+    r.querySelector(".project-icon").value = "◆";
     r.querySelector(".project-status").value = "Building";
     return;
   }
@@ -462,7 +462,7 @@ async function saveProfileToDatabase(user, profile, projects) {
       url: project.url || "",
       tags: project.tags || "",
       status: project.status || "Building",
-      icon: project.icon || "🚀"
+      icon: project.icon || "◆"
     };
 
     let result;
@@ -515,7 +515,7 @@ async function finishProfileSetup() {
       url: row.querySelector(".project-url").value.trim(),
       tags: row.querySelector(".project-tags").value.trim(),
       status: row.querySelector(".project-status").value,
-      icon: row.querySelector(".project-icon").value.trim() || "🚀"
+      icon: row.querySelector(".project-icon").value.trim() || "◆"
     }))
     .filter(p => p.title);
 
@@ -868,11 +868,11 @@ function projectItemPro(p) {
   const statusClass = status.toLowerCase() === "launched" ? "status-launched" : "";
   const safeUrl = normalizeUrl(p.url);
 
-  return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon || "🚀")}</div><div class="project-item-body"><h4>${escapeHtml(p.title || "Untitled project")}</h4>${tags.length ? `<div class="tag-row">${tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>` : ""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl ? `<a class="btn small" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View Project ↗</a>` : ""}</div></div>`;
+  return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon || "◆")}</div><div class="project-item-body"><h4>${escapeHtml(p.title || "Untitled project")}</h4>${tags.length ? `<div class="tag-row">${tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>` : ""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl ? `<a class="btn small" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View project</a>` : ""}</div></div>`;
 }
 
 function renderProfile(p, isOwn = true) {
-  document.getElementById("profileName").innerHTML = escapeHtml(p.name || "Your Founder Profile") + (p.verified ? ` <span class="verified-badge">✔</span>` : "");
+  document.getElementById("profileName").innerHTML = escapeHtml(p.name || "Your Founder Profile") + (p.verified ? ` <span class="verified-badge">${efIcon("check",12)}</span>` : "");
   document.getElementById("profileHandle").textContent = "@" + (p.name || "founder").toLowerCase().replace(/[^a-z0-9]+/g, "");
   document.getElementById("profileTagline").textContent = p.tagline || "";
   document.getElementById("profileHeadline").textContent = p.bio || "Add a short bio so people know what you're building.";
@@ -889,8 +889,8 @@ function renderProfile(p, isOwn = true) {
   const metaRow = document.getElementById("profileMetaRow");
   if (metaRow) {
     const parts = [];
-    if (p.location) parts.push(`📍 ${escapeHtml(p.location)}`);
-    parts.push(`📅 Joined ${p.created_at ? new Date(p.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—"}`);
+    if (p.location) parts.push(`${efIcon("pin",14)} ${escapeHtml(p.location)}`);
+    parts.push(`${efIcon("calendar",14)} Joined ${p.created_at ? new Date(p.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—"}`);
     metaRow.innerHTML = parts.join(" &nbsp;·&nbsp; ");
   }
 
@@ -1884,7 +1884,7 @@ async function loadComments(type, id, wrap) {
   }).join("") || `<div class="profile-empty">No comments yet.</div>`;
 
   const inputRow = currentUser
-    ? `<div class="comment-reply-bar" hidden><span>Replying to <b></b></span><button type="button" class="text-link" data-action="cancel-reply" aria-label="Cancel reply">✕</button></div><div class="comment-input-row"><input class="comment-input" placeholder="Write a comment..."><button class="btn small" data-action="submit-comment" data-post-type="${type}" data-post-id="${id}">Post</button></div>`
+    ? `<div class="comment-reply-bar" hidden><span>Replying to <b></b></span><button type="button" class="text-link" data-action="cancel-reply" aria-label="Cancel reply">${efIcon("x",14)}</button></div><div class="comment-input-row"><input class="comment-input" placeholder="Write a comment..."><button class="btn small" data-action="submit-comment" data-post-type="${type}" data-post-id="${id}">Post</button></div>`
     : `<div class="profile-empty">Sign in to comment.</div>`;
 
   delete wrap.dataset.replyMention;
@@ -2186,7 +2186,7 @@ function renderMessages(messages) {
     const seenTag = mine && m.seen && efShowSeenStatus ? '<span class="msg-seen">Seen</span>' : "";
     const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
     return `<div class="msg-row ${mine ? "msg-mine" : "msg-theirs"}" data-message-id="${escapeHtml(String(m.id || ""))}"><div class="msg-bubble${typeof efMsgHasPhoto==="function"&&efMsgHasPhoto(m) ? " has-photo" : ""}">${typeof efMsgBodyHtml==="function" ? efMsgBodyHtml(m) : escapeHtml(m.text)}</div><div class="msg-meta"><time>${escapeHtml(time)}</time>${seenTag}</div></div>`;
-  }).join("") || '<div class="chat-empty"><span>👋</span><strong>Start the conversation</strong><p>Say hello and introduce what you’re building.</p></div>';
+  }).join("") || '<div class="chat-empty"><span>' + efIcon("comment",28) + '</span><strong>Start the conversation</strong><p>Say hello and introduce what you’re building.</p></div>';
   if (typeof efHydrateChatImages === "function") efHydrateChatImages(wrap);
   wrap.scrollTop = wrap.scrollHeight;
 }
@@ -2392,7 +2392,7 @@ async function openInbox() {
     const info = namesById[otherId] || {};
     const latest = latestByConv[c.id];
     const avatar = info.avatar_url ? `<img src="${escapeHtml(info.avatar_url)}" alt="" loading="lazy">` : `<span>${escapeHtml((info.name || "?").slice(0,1).toUpperCase())}</span>`;
-    const preview = latest ? `${latest.sender_id === currentUser.id ? "You: " : ""}${latest.deleted_at ? "🚫 Message deleted" : latest.text ? String(latest.text).slice(0, 78) : (latest.image_path ? "📷 Photo" : "")}` : "Start a conversation";
+    const preview = latest ? `${latest.sender_id === currentUser.id ? "You: " : ""}${latest.deleted_at ? "Message deleted" : latest.text ? String(latest.text).slice(0, 78) : (latest.image_path ? "Photo" : "")}` : "Start a conversation";
     const stamp = latest?.created_at || c.created_at;
     return `<button type="button" class="inbox-item${unreadN ? " has-unread" : ""}" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}" aria-label="Open conversation with ${escapeHtml(info.name || "community member")}"><span class="inbox-avatar">${avatar}</span><span class="inbox-copy"><strong>${escapeHtml(info.name || "Community member")}</strong><span class="inbox-preview">${escapeHtml(preview)}</span></span><span class="inbox-trailing"><time>${efRelativeTime(stamp)}</time>${unreadN ? `<span class="notif-badge">${unreadN > 99 ? "99+" : unreadN}</span>` : ""}</span></button>`;
   }).join("") : '<div class="ef-list-empty"><strong>No conversations yet</strong><span>Visit a builder’s profile and tap Message to start your first conversation.</span></div>';
