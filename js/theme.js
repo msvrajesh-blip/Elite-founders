@@ -11,7 +11,7 @@
   function apply(t) {
     if (t === "dark") root.setAttribute("data-theme", "dark"); else root.removeAttribute("data-theme");
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) { if (!m.dataset.efLight) m.dataset.efLight = m.getAttribute("content") || "#f7f8fa"; m.setAttribute("content", t === "dark" ? "#0c1117" : m.dataset.efLight); }
+    if (m) { if (!m.dataset.efLight) m.dataset.efLight = m.getAttribute("content") || "#f6f1e7"; m.setAttribute("content", t === "dark" ? "#12110d" : m.dataset.efLight); }
     syncUI();
     try { document.dispatchEvent(new CustomEvent("eftheme", { detail: t })); } catch (e) {}
   }
