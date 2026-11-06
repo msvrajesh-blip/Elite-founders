@@ -68,7 +68,7 @@
   }
   function netAva(n) {
     var h = 0, s = String(n.name || "?"); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
-    return '<span class="nw-ava" style="background:linear-gradient(135deg,hsl(' + h + ',48%,34%),hsl(' + ((h + 40) % 360) + ',52%,46%))">' + esc(s.trim().slice(0, 1).toUpperCase()) +
+    return '<span class="nw-ava" style="background:' + ["#1f6f54", "#c2542d", "#3f5f7a", "#6b5b3e", "#4d6b5a", "#8a4b38"][h % 6] + '">' + esc(s.trim().slice(0, 1).toUpperCase()) +
       (n.type === "private" ? '<i class="nw-ava-lock">' + ICON.lock + "</i>" : "") + "</span>";
   }
   function time(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }
@@ -827,12 +827,13 @@
     var b = document.createElement("button");
     b.type = "button"; b.className = "nw-menu-btn"; b.setAttribute("data-efnet", "open");
     b.innerHTML = '<span class="nw-menu-ico">' + NET_ICON + '</span><span>Founder Networks</span><i class="nw-menu-badge" hidden></i>';
-    nav.insertBefore(b, nav.firstChild);
+    nav.appendChild(b);
   }
   document.addEventListener("click", function (e) {
     var t = e.target && e.target.closest ? e.target.closest("[data-efnet='open']") : null;
     if (!t) return;
     e.preventDefault(); e.stopPropagation();
+    if (!me()) { say("Log in to use Founder Networks."); try { if (typeof closeMenu === "function") closeMenu(); openLogin(); } catch (er) {} return; }
     openList();
   }, true);
 
