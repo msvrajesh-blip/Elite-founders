@@ -238,7 +238,8 @@
     var reply = null, error = null;
     try {
       var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 40000);
-      var res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history() }), signal: ctrl.signal });
+      var tok = ""; try { var ss = await efSupabase.auth.getSession(); tok = (ss && ss.data && ss.data.session && ss.data.session.access_token) || ""; } catch (er) {}
+      var res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok }, body: JSON.stringify({ messages: history() }), signal: ctrl.signal });
       clearTimeout(timer);
       var data = await res.json().catch(function () { return {}; });
       if (res.ok && data.reply) reply = String(data.reply);
@@ -287,6 +288,7 @@
     if (nearBottom()) toBottom();
   }
   function open() {
+    if (!(typeof currentUser !== "undefined" && currentUser)) { try { toast("Log in to use Eagle."); } catch (er) {} try { if (typeof closeMenu === "function") closeMenu(); openLogin(); } catch (er) {} return; }
     build();
     if (typeof closeMenu === "function") { try { closeMenu(); } catch (e) {} }
     if (isOpen()) return;
@@ -332,7 +334,7 @@
     var mb = document.createElement("button");
     mb.type = "button"; mb.className = "eg-menu-btn"; mb.setAttribute("data-eagle", "open");
     mb.innerHTML = '<span class="eg-menu-ico">' + EAGLE_SVG + '</span><span>Ask Eagle</span><span class="eg-menu-tag">AI</span>';
-    nav.insertBefore(mb, nav.firstChild);
+    nav.appendChild(mb);
   }
 
   /* capture phase: handled here, so the site's own click router never sees these taps */
