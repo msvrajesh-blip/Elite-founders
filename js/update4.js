@@ -66,6 +66,8 @@
     }).observe(el, { attributes: true, attributeFilter: ["class"] });
   }
 
+  window.efRegisterOverlay = registerOverlay;   /* lets Eagle, Networks and the new sheets join the Back-button stack */
+
   /* runs before the app's own popstate handler, so Back closes the top page instead of jumping Home */
   window.addEventListener("popstate", function (e) {
     if (OV.swallow > 0) { OV.swallow--; e.stopImmediatePropagation(); setTimeout(flushSettle, 0); return; }
