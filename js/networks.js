@@ -117,6 +117,7 @@
         '<div class="nw-joinbar" id="nwJoin" hidden><span id="nwJoinText">Join this network to chat</span><button type="button" class="nw-join-btn" data-nw="join-current">Join</button></div>' +
       '</div>';
     document.body.appendChild(chat);
+    if (typeof window.efRegisterOverlay === "function") { try { window.efRegisterOverlay("netlist", page, closeList); window.efRegisterOverlay("netchat", chat, closeChat); } catch (er) {} }
     chatEl = chat; msgsEl = $("nwMsgs"); inputEl = $("nwInput"); sendEl = $("nwSend"); composerEl = $("nwComposer"); joinBar = $("nwJoin"); bannerEl = $("nwBanner");
 
     /* page events */
