@@ -884,7 +884,7 @@ function renderProfile(p, isOwn = true) {
   const cover = document.getElementById("profileCover");
   if (cover) cover.style.backgroundImage = p.cover_url ? `url(${JSON.stringify(p.cover_url).slice(1, -1)})` : "";
   const coverBtn = document.getElementById("coverUploadBtn");
-  if (coverBtn) coverBtn.style.display = isOwn ? "" : "none";
+  if (coverBtn) coverBtn.style.display = (isOwn && currentUser) ? "" : "none";
 
   const metaRow = document.getElementById("profileMetaRow");
   if (metaRow) {
