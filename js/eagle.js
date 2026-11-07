@@ -15,7 +15,7 @@
   var MAX_KEEP = 24;
   var root = document.documentElement;
 
-  var EAGLE_SVG = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 29 6 21.5 4.6 19.2 8.2 17.2 7.6 13.6 11 12.2C12.2 8.2 16 5.8 20 6.4L23.6 8.6 24.5 10.4C27.6 11 30 13 30.4 16.8 29.6 19 27.2 19.2 26 17.2L22.4 17 21.4 19.6 23.6 23 20.6 23.4 22.2 29ZM16 11.4 21.2 11.2 19.4 13.8Z"/></svg>';
+  var EAGLE_SVG = '<svg viewBox="0 0 48 48" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M9 41L10 27C10 15 17 7 27 7C32.5 7 36 9.5 38 13L40.5 14C44 15 46.5 18.5 46 23C45.7 26 44 28.5 41.5 29.5C42 27.5 41 25.5 39 24.6C36.5 23.6 33.8 24.6 32 26.5L33.5 30L30.5 31L32 35L27 35.5L28 40L23 39.5L22 42Z M31 13.6a2 2 0 1 0 .01 0z"/></svg>';
   var ICON = {
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
     moon: '<svg class="eg-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
@@ -166,6 +166,7 @@
         '<div class="eg-foot">Eagle is AI and can make mistakes. Check important facts.</div>' +
       '</div>';
     document.body.appendChild(pageEl);
+    if (typeof window.efRegisterOverlay === "function") { try { window.efRegisterOverlay("eagle", pageEl, close); } catch (er) {} }   /* phone Back button closes Eagle */
     msgsEl = $("egMsgs"); inputEl = $("egInput"); sendEl = $("egSend");
 
     $("egBack").addEventListener("click", close);
