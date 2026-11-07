@@ -2,10 +2,13 @@
 (function () {
   "use strict";
   var KEY = "ef_onboarded_v1";
-  try {
-    if (localStorage.getItem(KEY)) return;
-    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i) || ""; if (/^sb-.*auth-token$/.test(k)) return; } /* already a signed-in member */
-  } catch (e) {}
+  function shouldAuto() {
+    try {
+      if (localStorage.getItem(KEY)) return false;
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i) || ""; if (/^sb-.*auth-token$/.test(k)) return false; } /* already a signed-in member */
+    } catch (e) {}
+    return true;
+  }
 
   var G = "#1f6f54", T = "#c2542d", P = "#f6f1e7", L = "#e3efe8", D = "#211e18";
   var ART = [
@@ -75,5 +78,6 @@
     document.addEventListener("keydown", function (e) { if (!document.getElementById("efOnboard")) return; if (e.key === "ArrowRight") go(idx + 1); if (e.key === "ArrowLeft") go(idx - 1); });
     go(0);
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
+  window.efShowOnboarding = function () { build(); };   /* used right after a new account is created */
+  if (shouldAuto()) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build(); }
 })();
