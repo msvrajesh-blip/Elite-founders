@@ -56,6 +56,7 @@
   function updateNotifyUI(){
     const btns=document.querySelectorAll('[data-ef3="notify"]'), notes=document.querySelectorAll('[data-ef3="notify-status"]');
     const set=(label,note,disabled)=>{ btns.forEach(b=>{b.textContent=label;b.disabled=!!disabled;}); notes.forEach(n=>{n.textContent=note;}); document.documentElement.setAttribute('data-ef-notify',disabled&&label!=='Enabled'?'off':(label==='Enabled'?'on':'ask')); };
+    if(typeof window.efPushNotifyUI==='function' && window.efPushNotifyUI(btns,notes,set)) return;
     if(!('Notification' in window)){ set('Not available','This browser does not support notifications. In-app notifications still work.',true); return; }
     if(Notification.permission==='denied'){ set('Blocked','Notifications are blocked in your browser settings. The in-app bell still works.',true); return; }
     const id=userId();
@@ -86,6 +87,7 @@
     updateNotifyUI();
   }
   function showBrowserAlert(row){
+    if(window.efPushActive)return;   /* push notifications already cover this, even when the app is closed */
     if(!row||!row.id||notifiedIds.has(String(row.id)))return;
     notifiedIds.add(String(row.id)); if(notifiedIds.size>100)notifiedIds.clear();
     if(!('Notification' in window)||Notification.permission!=='granted'||!isOptedIn(userId())||document.visibilityState==='visible')return;
