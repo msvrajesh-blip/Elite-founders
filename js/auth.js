@@ -1723,15 +1723,25 @@ async function toggleLike(type, id) {
     return;
   }
 
-  const { data: existing } = await efSupabase.from("likes")
-    .select("id")
-    .eq("post_type", type)
-    .eq("post_id", id)
-    .eq("profile_id", currentUser.id)
-    .maybeSingle();
+  /* Instant feedback: flip the heart and count right away, no full-screen reload. */
+  const wasLiked = likeStateOf(type, id);
+  applyLikeUI(type, id, !wasLiked);
+
+  let existing = null;
+  try {
+    const r0 = await efSupabase.from("likes")
+      .select("id")
+      .eq("post_type", type)
+      .eq("post_id", id)
+      .eq("profile_id", currentUser.id)
+      .maybeSingle();
+    existing = r0.data;
+  } catch (e) { applyLikeUI(type, id, wasLiked); toast("Could not update your like. Please try again."); return; }
 
   if (existing) {
-    await efSupabase.from("likes").delete().eq("id", existing.id);
+    const rd = await efSupabase.from("likes").delete().eq("id", existing.id);
+    if (rd && rd.error) { applyLikeUI(type, id, true); toast("Could not update your like. Please try again."); return; }
+    if (!wasLiked) applyLikeUI(type, id, false);
   } else {
     const { error } = await efSupabase.from("likes").insert({
       post_type: type,
@@ -1739,6 +1749,8 @@ async function toggleLike(type, id) {
       profile_id: currentUser.id
     });
 
+    if (error) { applyLikeUI(type, id, false); toast("Could not update your like. Please try again."); return; }
+    if (wasLiked) applyLikeUI(type, id, true);
     if (!error) {
       const owner = findPostOwner(type, id);
       if (owner && owner !== currentUser.id) {
@@ -1753,7 +1765,31 @@ async function toggleLike(type, id) {
       }
     }
   }
-  await loadCommunityData();
+}
+
+function likeArrayFor(type) {
+  return type === "post" ? dbPosts : type === "idea" ? dbIdeas : type === "startup" ? dbStartups : type === "tool" ? dbTools : type === "launch" ? dbLaunches : [];
+}
+function likeStateOf(type, id) {
+  const item = likeArrayFor(type).find(x => String(x.id) === String(id));
+  if (item && typeof item.liked_by_me === "boolean") return item.liked_by_me;
+  const btn = document.querySelector(`.like-btn[data-post-type="${type}"][data-post-id="${id}"]`);
+  return !!(btn && btn.querySelector('svg[fill="currentColor"]'));
+}
+/* Sets the liked state everywhere that item is on screen (Home, Explore, preview) and in memory. */
+function applyLikeUI(type, id, liked) {
+  const item = likeArrayFor(type).find(x => String(x.id) === String(id));
+  let count = 0;
+  if (item) {
+    const was = !!item.liked_by_me;
+    count = Math.max(0, (Number(item.like_count) || 0) + (liked === was ? 0 : liked ? 1 : -1));
+    item.liked_by_me = liked; item.like_count = count;
+  }
+  document.querySelectorAll(`.like-btn[data-post-type="${type}"][data-post-id="${id}"]`).forEach(btn => {
+    const span = btn.querySelector("span");
+    const n = item ? count : Math.max(0, (parseInt(span ? span.textContent : "0", 10) || 0) + (liked === !!btn.querySelector('svg[fill="currentColor"]') ? 0 : liked ? 1 : -1));
+    btn.innerHTML = efIcon("heart", 16, liked) + " <span>" + n + "</span>";
+  });
 }
 
 // ---- Comments ----
