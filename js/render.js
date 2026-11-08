@@ -64,10 +64,13 @@ function renderExplore(){
   if(category==="following"){filtered=(typeof currentUser!=="undefined"&&currentUser&&window.efFollowing)?filtered.filter(x=>window.efFollowing.has(x.profile_id)):[];}
   else if(category!=="All")filtered=filtered.filter(x=>x.kind===category);
 
-  document.getElementById("exploreGrid").innerHTML=filtered.map(x=>{
+  const efGridHtml=filtered.map(x=>{
     let html=x.kind==="post"?postCard(x):x.kind==="idea"?ideaCard(x):x.kind==="startup"?startupCard(x):x.kind==="tool"?toolCard(x):launchCard(x);
     return html.replace('<article class="card', `<article data-content-key="${escapeHtml(x.kind)}:${escapeHtml(x.id||"")}" class="card`);
   }).join("")||`<div class="empty" style="grid-column:1/-1">${category==="following"?(typeof currentUser!=="undefined"&&currentUser?"Follow builders and their posts will show up here.":"Sign in and follow builders to build your own feed."):"No results found."}</div>`;
+  /* Only touch the DOM when the cards really changed - re-rendering identical HTML made the grid flicker. */
+  const efGrid=document.getElementById("exploreGrid");
+  if(efGrid && efGrid.__efHtml!==efGridHtml){ efGrid.__efHtml=efGridHtml; efGrid.innerHTML=efGridHtml; }
 }
 
 function setupFilters(){
