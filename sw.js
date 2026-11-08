@@ -1,17 +1,17 @@
-/* EliteFounders service worker v19
+/* EliteFounders service worker v20
    - Pages (HTML): network first with a short timeout, so deployed updates always arrive; cached copy only if offline/slow.
    - Versioned CSS/JS/icons (the ?v=NN in index.html): cache first, so repeat visits start almost instantly.
    - Everything else same-origin: network first, cache as fallback.
    Bump EF_VERSION together with the ?v= number in index.html whenever you deploy changes. */
-const EF_VERSION = 'v19';
+const EF_VERSION = 'v20';
 const EF_CACHE = 'elitefounders-shell-' + EF_VERSION;
 const EF_ASSETS = [
   './', './index.html',
-  './css/elitefounders.css?v=19', './js/onboarding.js?v=19', './js/update9.js?v=19',
-  './js/data.js?v=19', './js/render.js?v=19', './js/auth.js?v=19', './js/analytics.js?v=19', './js/main.js?v=19',
-  './js/extras.js?v=19', './js/challenge.js?v=19', './js/verified.js?v=19', './js/create-sheet.js?v=19',
-  './js/chat-media.js?v=19', './js/chat-actions.js?v=19', './js/post-preview.js?v=19',
-  './js/update2.js?v=19', './js/update3.js?v=19', './js/update4.js?v=19', './js/update5.js?v=19', './js/eagle.js?v=19', './js/chatkit.js?v=19', './js/theme.js?v=19', './js/networks.js?v=19', './js/badges.js?v=19', './js/pwa.js?v=19', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
+  './css/elitefounders.css?v=20', './js/nav.js?v=20', './js/push.js?v=20', './js/feedback.js?v=20', './badge-72.png', './logo.png', './js/onboarding.js?v=20', './js/update9.js?v=20',
+  './js/data.js?v=20', './js/render.js?v=20', './js/auth.js?v=20', './js/analytics.js?v=20', './js/main.js?v=20',
+  './js/extras.js?v=20', './js/challenge.js?v=20', './js/verified.js?v=20', './js/create-sheet.js?v=20',
+  './js/chat-media.js?v=20', './js/chat-actions.js?v=20', './js/post-preview.js?v=20',
+  './js/update2.js?v=20', './js/update3.js?v=20', './js/update4.js?v=20', './js/update5.js?v=20', './js/eagle.js?v=20', './js/chatkit.js?v=20', './js/theme.js?v=20', './js/networks.js?v=20', './js/badges.js?v=20', './js/pwa.js?v=20', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
@@ -46,13 +46,27 @@ function networkFirst(request, timeoutMs) {
   });
 }
 
+/* Open instantly from the saved copy, then fetch the newest page for next time. First visit (nothing saved) waits for the network. */
+function pageStaleWhileRevalidate(request) {
+  const key = './index.html';
+  const update = fetch(request).then(response => {
+    if (response && response.ok) { const copy = response.clone(); caches.open(EF_CACHE).then(c => c.put(key, copy)).catch(() => {}); }
+    return response;
+  });
+  return caches.match(key).then(hit => {
+    if (hit) { update.catch(() => {}); return hit; }
+    return update.catch(() => caches.match(key).then(h => h || Response.error()));
+  });
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   const isPage = request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html');
-  if (isPage) { event.respondWith(networkFirst(request, 3500)); return; }
+  if (url.pathname.indexOf('/api/') === 0) return;   /* never cache API calls */
+  if (isPage) { event.respondWith(pageStaleWhileRevalidate(request)); return; }
   const isStatic = /\.(?:css|js|png|jpg|jpeg|svg|webp|ico|woff2?)$/i.test(url.pathname) && url.search.indexOf('v=') !== -1;
   if (isStatic) {
     event.respondWith(caches.match(request).then(hit => hit || fetch(request).then(response => {
@@ -62,4 +76,49 @@ self.addEventListener('fetch', event => {
     return;
   }
   event.respondWith(networkFirst(request, 0));
+});
+
+
+/* ================= PUSH NOTIFICATIONS (work with the app closed) ================= */
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    /* the app is open and on screen: it already shows this live, so no system notification (Chrome allows this) */
+    if (wins.some(c => c.visibilityState === 'visible' && c.focused)) { wins.forEach(c => c.postMessage({ type: 'ef-push', data })); return; }
+    await self.registration.showNotification(String(data.title || 'The EliteFounders').slice(0, 80), {
+      body: String(data.body || '').slice(0, 200),
+      icon: '/icon-192.png', badge: '/badge-72.png',
+      tag: data.tag || undefined, renotify: !!data.tag,
+      timestamp: data.ts || Date.now(), vibrate: [90, 40, 90],
+      data: { url: data.url || '/#home', kind: data.kind || '' }
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  let target; try { target = new URL((event.notification.data && event.notification.data.url) || '/#home', self.location.origin); } catch (e) { target = new URL('/#home', self.location.origin); }
+  if (target.origin !== self.location.origin) target = new URL('/#home', self.location.origin);
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of wins) {
+      try { if (new URL(c.url).origin === self.location.origin) { await c.focus(); c.postMessage({ type: 'ef-open', url: target.href }); return; } } catch (e) {}
+    }
+    await self.clients.openWindow(target.href);      /* app was closed: opens the app straight on the right chat / screen */
+  })());
+});
+
+/* the browser rotated the push address: get a new one; the app saves it to the database the next time it opens */
+self.addEventListener('pushsubscriptionchange', event => {
+  event.waitUntil((async () => {
+    try {
+      const old = event.oldSubscription, key = old && old.options && old.options.applicationServerKey;
+      if (!key) return;
+      await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      wins.forEach(c => c.postMessage({ type: 'ef-resubscribed' }));
+    } catch (e) {}
+  })());
 });
