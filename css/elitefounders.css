@@ -2110,3 +2110,86 @@ html[data-theme="dark"] .filter{background:var(--surface)}
   .eg-fab .eg-fab-ico{width:54px;height:54px;background:transparent}
   .eg-fab .eg-fab-ico svg{width:26px;height:26px}
 }
+
+/* =====================================================================
+   UPDATE 11 - layout safety for narrow phones (360px) 
+   ===================================================================== */
+html,body{max-width:100%;overflow-x:clip}
+img,video,canvas,svg{max-width:100%}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.grid{grid-template-columns:minmax(0,1fr)}}
+.grid>*,.card,.card>*,.idea-card>div,.launch-card>div,.post-card>*{min-width:0;max-width:100%}
+.idea-card{grid-template-columns:42px minmax(0,1fr)}
+.engagement-row{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center}
+.section-head{align-items:flex-start;gap:10px}
+.section-head>div{min-width:0;flex:1 1 auto}
+.section-head .text-link,.section-head>button{flex:none;white-space:nowrap}
+@media(max-width:400px){
+  .engagement-row .text-link{padding:8px 9px;font-size:13px;gap:5px}
+  .card{border-radius:18px}
+  .post-card{padding:12px 12px 8px}
+}
+.ef2-recommend-head{display:flex;align-items:flex-start;gap:10px}
+.ef2-recommend-head>div{min-width:0;flex:1 1 auto}
+.ef2-btn{flex:none;white-space:nowrap;border-radius:999px;padding:8px 14px;border:0;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;box-shadow:none;cursor:pointer}
+
+/* login / sign-up: always leave room to scroll to the last button (phone nav bars, keyboards) */
+#loginModal .auth-box::after,#signupModal .auth-box::after{content:"";flex:none;display:block;height:calc(120px + env(safe-area-inset-bottom,0px))}
+#loginModal,#signupModal{-webkit-overflow-scrolling:touch}
+
+
+/* =====================================================================
+   UPDATE 11 - feels like an app: tighter spacing, feed first, no website blocks
+   ===================================================================== */
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+body{overscroll-behavior-y:none;touch-action:manipulation}
+button,a,.card,.filter,.drawer-nav button,#efLiquidTabbar *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,.post-caption,.msg-bubble,.nm-bubble,.ef-ask-a,.eg-bubble,.nm-text{-webkit-user-select:text;user-select:text}
+main{padding:0 16px calc(104px + env(safe-area-inset-bottom,0px))}
+@media(min-width:561px){main{padding:0 24px 110px}}
+.page-head{padding:14px 0 4px;border:0}
+.page-head .kicker{display:none}
+.page-head h1{font-size:26px;line-height:1.15;letter-spacing:-.02em}
+.page-head p{font-size:13.5px;margin:3px 0 0;color:var(--muted)}
+.toolbar{margin:10px 0}
+#efLiquidTabbar button:active,#efLiquidTabbar a:active{transform:scale(.93)}
+
+/* Explore: search + chips stay under the top bar, cards start right below */
+#explore .page-head{padding:10px 0 0}
+#explore .toolbar{position:sticky;top:60px;z-index:25;margin:0 -16px 12px;padding:8px 16px 10px;background:var(--bg);flex-direction:column;align-items:stretch;gap:8px}
+@media(min-width:561px){#explore .toolbar{top:68px;margin:0 -24px 14px;padding:10px 24px 12px}}
+#explore .search input{height:42px;font-size:15px}
+#explore .filters{gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;-webkit-overflow-scrolling:touch}
+#explore .filters::-webkit-scrollbar{display:none}
+#explore .filter{flex:none;font-size:13px;padding:8px 14px}
+#explore .grid,#exploreGrid{gap:12px}
+
+/* installed app: no website footer (About / Privacy / Terms stay in Settings) */
+@media (display-mode: standalone),(display-mode: fullscreen),(display-mode: minimal-ui){.site-footer{display:none}}
+html.ef-twa .site-footer{display:none}
+/* signed-in people don't need the marketing intro or the "How it works" cards */
+body.ef-authed .hero,body.ef-authed .section:has(#homeSignals){display:none}
+body.ef-authed #home .section:first-of-type{margin-top:8px}
+
+/* push permission sheet + settings */
+.ef-push-ask{display:grid;justify-items:center;text-align:center;gap:8px;padding:6px 6px 4px}
+.ef-push-ico{width:58px;height:58px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:4px}
+.ef-push-ask b{font-family:var(--font-head);font-size:20px;font-weight:800;color:var(--ink)}
+.ef-push-ask p{margin:0 0 10px;font-size:14.5px;line-height:1.55;color:var(--muted);max-width:340px}
+.ef-push-ask .ef-sheet-send{margin-top:2px}
+.ef-push-later{border:0;background:none;color:var(--muted);font:inherit;font-size:14.5px;font-weight:600;padding:12px;cursor:pointer}
+
+/* one-time feedback popup */
+.ef-fb{display:grid;gap:10px;text-align:center;padding:2px 4px 4px}
+.ef-fb-title{font-family:var(--font-head);font-size:21px;font-weight:800;color:var(--ink)}
+.ef-fb-sub{margin:0;font-size:14.5px;line-height:1.55;color:var(--muted)}
+.ef-fb-stars{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.ef-fb-star{border:0;background:none;color:#cfc6b3;padding:4px;cursor:pointer;transition:transform .12s,color .12s}
+.ef-fb-star:active{transform:scale(.9)}
+.ef-fb-star.on{color:#e09a2b}.ef-fb-star.on svg{fill:currentColor}
+.ef-fb-label{min-height:18px;font-size:13px;font-weight:700;color:var(--accent)}
+.ef-fb textarea{width:100%;padding:12px 14px;font-size:15px;font-family:var(--font-body);resize:none;margin-top:2px}
+/* Explore: the tab bar already says where you are, so the page starts with search + chips */
+#explore .page-head{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);padding:0;margin:0}
+#explore .toolbar{padding-top:10px}
