@@ -23,7 +23,7 @@
       var y = window.scrollY || 0;
       var snap = RAILS.map(function (id) { var el = $(id); return el ? { el: el, l: el.scrollLeft, h: el.offsetHeight } : null; }).filter(Boolean);
       snap.forEach(function (s) { if (s.h) s.el.style.minHeight = s.h + "px"; });
-      try { return await o.apply(this, arguments); }
+      try { var out = await o.apply(this, arguments); try { snapshotFeed(); } catch (e) {} return out; }
       finally {
         var back = function () { snap.forEach(function (s) { s.el.scrollLeft = s.l; }); if (Math.abs((window.scrollY || 0) - y) > 2) window.scrollTo(0, y); };
         back(); requestAnimationFrame(function () { back(); setTimeout(function () { back(); snap.forEach(function (s) { s.el.style.minHeight = ""; }); }, 120); });
@@ -32,6 +32,30 @@
     w.__quiet = true; window.loadCommunityData = w;
   }
   window.addEventListener("load", function () { setTimeout(wrapQuiet, 0); });
+
+  /* instant start: paint the last feed straight away, then refresh it quietly in the background */
+  var FEED_KEY = "ef_feed_v1";
+  function tokenUid() {
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i) || ""; if (/^sb-.*auth-token$/.test(k)) { var j = JSON.parse(localStorage.getItem(k) || "null"); var u = j && (j.user || (j.currentSession && j.currentSession.user)); return (u && u.id) || null; } } } catch (e) {}
+    return null;
+  }
+  function snapshotFeed() {
+    var cut = function (a) { return (a || []).slice(0, 24); };
+    var s = JSON.stringify({ uid: me() ? me().id : null, ts: Date.now(), posts: cut(dbPosts), ideas: cut(dbIdeas), startups: cut(dbStartups), tools: cut(dbTools), launches: cut(dbLaunches), people: cut(dbPeople) });
+    if (s.length < 900000) localStorage.setItem(FEED_KEY, s);
+  }
+  function restoreFeed() {
+    try {
+      var raw = localStorage.getItem(FEED_KEY); if (!raw || typeof renderAll !== "function") return;
+      var d = JSON.parse(raw); if (!d || Date.now() - d.ts > 3 * 864e5 || (d.uid || null) !== tokenUid()) return;
+      if (dbPosts.length || dbIdeas.length || dbLaunches.length) return;
+      var put = function (arr, src) { if (src && src.length) arr.splice.apply(arr, [0, arr.length].concat(src)); };
+      put(dbPosts, d.posts); put(dbIdeas, d.ideas); put(dbStartups, d.startups); put(dbTools, d.tools); put(dbLaunches, d.launches); put(dbPeople, d.people);
+      renderAll();
+      ["homePosts", "homeIdeas", "homePeople", "homeLaunches", "exploreGrid", "boardGrid", "launchGrid", "peopleGrid"].forEach(function (id) { var el = $(id); if (el) el.dataset.hasLoaded = "true"; });
+    } catch (e) {}
+  }
+  restoreFeed();
 
   /* =========================================================
      2. DARK PHOTO PREVIEW (profile picture)
