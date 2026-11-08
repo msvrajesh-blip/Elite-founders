@@ -1,0 +1,227 @@
+/* push.js - real push notifications for the installed app (Android TWA) and the website.
+   - asks permission only when the person taps a button
+   - saves this device's push address in Supabase (table push_subscriptions, protected by RLS)
+   - opens the right chat / network / profile / post when a notification is tapped
+   Everything secret (VAPID private key, service-role key) lives only on the Vercel server. */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function uid() { try { return (typeof currentUser !== "undefined" && currentUser && currentUser.id) || null; } catch (e) { return null; } }
+  function sb() { try { return typeof efSupabase !== "undefined" ? efSupabase : null; } catch (e) { return null; } }
+  function say(t) { try { toast(t); } catch (e) {} }
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
+  var supported = ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
+  var S = { active: false, busy: false, releasing: false, key: null, prefs: { messages: true, networks: true, activity: true }, ep: null };
+  window.efPushActive = false;
+
+  function b64uToU8(s) { var p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+  function sameKey(buf, b64u) { var a = new Uint8Array(buf), b = b64uToU8(b64u); if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+  function optKey() { return "ef_push_" + uid(); }
+
+  async function getKey() {
+    if (S.key) return S.key;
+    var r = await fetch("/api/push-config", { cache: "no-store" });
+    if (!r.ok) throw new Error("push_not_configured");
+    var j = await r.json(); if (!j.publicKey) throw new Error("push_not_configured");
+    return (S.key = j.publicKey);
+  }
+  async function getReg() {
+    var reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) reg = await navigator.serviceWorker.register("/sw.js");
+    return navigator.serviceWorker.ready;
+  }
+  async function token() { try { var s = await sb().auth.getSession(); return (s && s.data && s.data.session && s.data.session.access_token) || ""; } catch (e) { return ""; } }
+
+  async function save(sub) {
+    var j = sub.toJSON(), k = j.keys || {};
+    if (!j.endpoint || !k.p256dh || !k.auth) return false;
+    var r = await sb().rpc("save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: k.p256dh, p_auth: k.auth, p_user_agent: String(navigator.userAgent || "").slice(0, 250) });
+    if (r && r.error) { console.warn("push save:", r.error.message); return false; }
+    S.ep = j.endpoint; ls("ef_push_saved_" + uid(), String(Date.now()));
+    return true;
+  }
+  async function currentSub() { try { var reg = await getReg(); return await reg.pushManager.getSubscription(); } catch (e) { return null; } }
+
+  async function enable() {
+    if (!uid()) { say("Log in to turn on notifications."); try { openLogin(); } catch (e) {} return false; }
+    if (!supported) { say("This device does not support push notifications."); return false; }
+    if (S.busy) return false; S.busy = true; ui();
+    try {
+      var perm = Notification.permission;
+      if (perm === "default") perm = await Notification.requestPermission();
+      if (perm !== "granted") { say(perm === "denied" ? "Notifications are blocked. Turn them on in your phone settings for EliteFounders." : "Notifications were not turned on."); return false; }
+      var key = await getKey(), reg = await getReg(), sub = await reg.pushManager.getSubscription();
+      if (sub && sub.options && sub.options.applicationServerKey && !sameKey(sub.options.applicationServerKey, key)) { await sub.unsubscribe(); sub = null; }
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToU8(key) });
+      if (!(await save(sub))) throw new Error("save_failed");
+      ls(optKey(), "1"); ls("ef_update3_notifications_" + uid(), "yes");
+      S.active = true; window.efPushActive = true; await loadPrefs();
+      say("Notifications are on.");
+      var box = $("ef4AlertPrompt"); if (box) box.hidden = true;
+      return true;
+    } catch (e) {
+      console.warn("push enable:", e && e.message);
+      say(e && e.message === "push_not_configured" ? "Notifications are not set up on the server yet." : "Could not turn on notifications. Please try again.");
+      return false;
+    } finally { S.busy = false; ui(); }
+  }
+
+  async function disable() {
+    S.busy = true; ui();
+    try {
+      var sub = await currentSub();
+      if (sub) { var ep = sub.endpoint; try { await sb().from("push_subscriptions").delete().eq("endpoint", ep); } catch (e) {} try { await sub.unsubscribe(); } catch (e) {} }
+      ls(optKey(), null); ls("ef_update3_notifications_" + uid(), null);
+      S.active = false; window.efPushActive = false; S.ep = null;
+      say("Notifications are off.");
+    } finally { S.busy = false; ui(); }
+  }
+
+  /* called right before sign-out so the next person on this phone never gets your alerts */
+  async function release() {
+    if (!supported || !uid()) return;
+    S.releasing = true;                                   /* stop sync() re-subscribing while we sign out */
+    var job = (async function () {
+      var sub = await currentSub();
+      if (sub) { try { await sb().from("push_subscriptions").delete().eq("endpoint", sub.endpoint); } catch (e) {} try { await sub.unsubscribe(); } catch (e) {} }
+    })();
+    await Promise.race([job, new Promise(function (r) { setTimeout(r, 2500); })]);
+    S.active = false; window.efPushActive = false;
+  }
+
+  async function loadPrefs() {
+    if (!S.ep || !sb()) return;
+    try {
+      var r = await sb().from("push_subscriptions").select("pref_messages,pref_networks,pref_activity").eq("endpoint", S.ep).maybeSingle();
+      if (r && r.data) S.prefs = { messages: r.data.pref_messages !== false, networks: r.data.pref_networks !== false, activity: r.data.pref_activity !== false };
+    } catch (e) {}
+  }
+  async function setPref(name, val) {
+    S.prefs[name] = !!val; ui();
+    if (!S.ep) return;
+    var col = { messages: "pref_messages", networks: "pref_networks", activity: "pref_activity" }[name], patch = {}; patch[col] = !!val;
+    try { var r = await sb().from("push_subscriptions").update(patch).eq("endpoint", S.ep); if (r && r.error) throw r.error; }
+    catch (e) { S.prefs[name] = !val; ui(); say("Could not save that setting."); }
+  }
+  async function test() {
+    if (!S.active) { say("Turn on notifications first."); return; }
+    try {
+      var r = await fetch("/api/push-test", { method: "POST", headers: { Authorization: "Bearer " + await token() } });
+      var j = {}; try { j = await r.json(); } catch (e) {}
+      if (r.status === 429) say(j.error || "Please wait a few seconds."); else if (r.status === 503) say("Notifications are not set up on the server yet.");
+      else if (j.ok) say("Test sent. It should arrive in a few seconds."); else say(j.error || "The test could not be delivered.");
+    } catch (e) { say("Could not reach the server."); }
+  }
+
+  /* keep this device registered while signed in (and tidy up if permission was taken away) */
+  var lastUid = null, syncing = false;
+  async function sync() {
+    var id = uid(); if (!supported) return;
+    if (id !== lastUid) { lastUid = id; S.releasing = false; S.active = false; window.efPushActive = false; S.ep = null; if (id) setTimeout(maybeAsk, 7000); }
+    if (!id || syncing || S.releasing) { ui(); return; }
+    if (ls("ef_push_" + id) !== "1") { ui(); return; }
+    syncing = true;
+    try {
+      if (Notification.permission !== "granted") { S.active = false; window.efPushActive = false; ls("ef_push_" + id, null); ui(); return; }
+      var sub = await currentSub();
+      if (!sub) { var key = await getKey(), reg = await getReg(); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToU8(key) }); await save(sub); }
+      else { S.ep = sub.endpoint; var last = +ls("ef_push_saved_" + id) || 0; if (Date.now() - last > 6 * 3600e3) await save(sub); }
+      if (!S.active) { S.active = true; window.efPushActive = true; await loadPrefs(); }
+    } catch (e) { /* offline or server not configured: try again later */ }
+    finally { syncing = false; ui(); }
+  }
+
+  /* one polite, one-time question after sign-in */
+  function maybeAsk() {
+    var id = uid(); if (!id || !supported || Notification.permission !== "default") return;
+    var t = +ls("ef_push_ask_" + id) || 0; if (Date.now() - t < 7 * 864e5) return;
+    var first = document.getElementById("ef2OnboardingTitle");   /* the "first connection" dialog has its own wrapper */
+    if ((first && first.offsetParent) || document.querySelector(".modal.show,#efOnboard,.eg-page.show,.nw-page.show,.ef-sheet-wrap.show")) { setTimeout(maybeAsk, 15000); return; }
+    var w = $("efPushAsk");
+    if (!w) {
+      w = document.createElement("div"); w.id = "efPushAsk"; w.className = "ef-sheet-wrap"; w.setAttribute("role", "dialog");
+      w.innerHTML = '<div class="ef-sheet-bg" data-pa="later"></div><div class="ef-sheet"><div class="ef-sheet-grab"></div>' +
+        '<div class="ef-push-ask"><span class="ef-push-ico">' + (typeof efIcon === "function" ? efIcon("comment", 26) : "") + '</span><b>Never miss a message</b>' +
+        '<p>Get a notification when someone messages you, replies in a Founder Network, or reacts to your posts. It works even when the app is closed.</p>' +
+        '<button type="button" class="ef-sheet-send" data-pa="yes">Turn on notifications</button><button type="button" class="ef-push-later" data-pa="later">Not now</button></div></div>';
+      document.body.appendChild(w);
+      w.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-pa]"); if (!b) return; var k = b.getAttribute("data-pa");
+        ls("ef_push_ask_" + uid(), String(Date.now())); w.classList.remove("show");
+        if (k === "yes") enable();
+      });
+      if (typeof window.efRegisterOverlay === "function") { try { window.efRegisterOverlay("pushask", w, function () { w.classList.remove("show"); ls("ef_push_ask_" + uid(), String(Date.now())); }); } catch (e) {} }
+    }
+    requestAnimationFrame(function () { w.classList.add("show"); });
+  }
+
+  /* ---------- Settings / alerts UI ---------- */
+  window.efPushNotifyUI = function (btns, notes, set) {
+    if (!supported) return false;
+    if (!uid()) { set("Enable", "Log in to get message and activity alerts.", false); return true; }
+    if (Notification.permission === "denied") { set("Blocked", "Blocked. Allow notifications for EliteFounders in your phone settings.", true); return true; }
+    if (S.busy) { set("Please wait", "Turning notifications on...", true); return true; }
+    if (S.active) { set("Turn off", "On. You will be alerted even when the app is closed.", false); return true; }
+    set("Enable", "Get message and activity alerts, even when the app is closed.", false); return true;
+  };
+  function sw(on, key) { return '<button type="button" class="ef4-switch" role="switch" aria-checked="' + (on ? "true" : "false") + '" data-efpush-pref="' + key + '"></button>'; }
+  function prefRow(title, sub, key) { return '<div class="ef4-set-row" data-efpush-row><span><strong>' + title + '</strong><small>' + sub + '</small></span>' + sw(S.prefs[key], key) + '</div>'; }
+  function ui() {
+    try { if (typeof window.efRefreshAlertUI === "function") window.efRefreshAlertUI(); } catch (e) {}
+    var status = document.querySelector('[data-ef3="notify-status"]'); if (!status) return;
+    var row = status.closest(".ef4-set-row"); if (!row) return;
+    var old = document.querySelectorAll("[data-efpush-row]"); old.forEach(function (n) { n.remove(); });
+    if (!S.active) return;
+    var html = prefRow("Messages", "Chats and replies in your conversations", "messages") + prefRow("Founder Networks", "New messages and invitations", "networks") + prefRow("Activity", "Likes, comments, replies and new followers", "activity") +
+      '<div class="ef4-set-row" data-efpush-row><span><strong>Send a test notification</strong><small>Checks that this phone receives alerts</small></span><button type="button" class="ef4-btn" data-efpush-test>Test</button></div>';
+    row.insertAdjacentHTML("afterend", html);
+  }
+  document.addEventListener("click", function (e) {
+    var n = e.target.closest && e.target.closest('[data-ef3="notify"]');
+    if (n && supported) { e.preventDefault(); e.stopImmediatePropagation(); if (S.active) disable(); else enable(); return; }
+    var p = e.target.closest && e.target.closest("[data-efpush-pref]");
+    if (p) { var k = p.getAttribute("data-efpush-pref"); setPref(k, !S.prefs[k]); return; }
+    if (e.target.closest && e.target.closest("[data-efpush-test]")) test();
+  }, true);
+
+  /* ---------- opening the right screen from a notification ---------- */
+  function whenSignedIn(fn) { var t = 0, iv = setInterval(function () { if (uid() && sb()) { clearInterval(iv); fn(); } else if (++t > 40) clearInterval(iv); }, 300); }
+  function openLink(raw) {
+    var h; try { h = new URL(raw, location.origin).hash.replace(/^#/, ""); } catch (e) { h = String(raw || "").replace(/^#/, ""); }
+    var p = h.split("~"); if (!p.length) return;
+    if (p[0] === "share") { location.hash = "#" + h; return; }
+    if (p[0] !== "open") return;
+    whenSignedIn(function () {
+      try { if (typeof closeMenu === "function") closeMenu(); } catch (e) {}
+      var what = p[1], id = p[2];
+      try {
+        if (what === "chat" && id) openChat(id);
+        else if (what === "network" && id && window.efNetworks) { window.efNetworks.open(); window.efNetworks.openNetwork(id); }
+        else if (what === "netinvites" && window.efNetworks) { window.efNetworks.open(); window.efNetworks.setTab("invites"); }
+        else if (what === "profile" && id) viewProfile(id);
+        else if (what === "notifications") openNotifications();
+      } catch (e) { console.warn("open link:", e && e.message); }
+    });
+  }
+  window.efPushOpenLink = openLink;
+  if (supported) {
+    navigator.serviceWorker.addEventListener("message", function (e) {
+      var d = e.data || {};
+      if (d.type === "ef-open" && d.url) openLink(d.url);
+      else if (d.type === "ef-push") { try { if (typeof scheduleNotificationBadgeRefresh === "function") scheduleNotificationBadgeRefresh(0); } catch (x) {} }
+      else if (d.type === "ef-resubscribed") { ls("ef_push_saved_" + uid(), "0"); sync(); }
+    });
+  }
+  if (window.__efOpenLink) { var first = window.__efOpenLink; window.__efOpenLink = null; setTimeout(function () { openLink("#" + first); try { history.replaceState(history.state, "", "#home"); } catch (e) {} }, 400); }
+
+  /* sign out: remove this phone's push address first */
+  function wrapSignOut() {
+    var o = window.signOutUser; if (typeof o !== "function" || o.__push) return;
+    window.signOutUser = async function () { try { await release(); } catch (e) {} return o.apply(this, arguments); };
+    window.signOutUser.__push = true;
+  }
+  wrapSignOut(); window.addEventListener("load", wrapSignOut);
+
+  window.efPush = { enable: enable, disable: disable, test: test, state: S, supported: supported, sync: sync, release: release };
+  if (supported) { setInterval(sync, 2500); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") sync(); }); setTimeout(sync, 800); }
+})();
