@@ -22,7 +22,7 @@
 
   let hideTimer = null, hideTimer2 = null;
   /* Keep the intro animation on screen long enough to finish its first beat (no half-played flash on fast loads). */
-  const MIN_LOADER_MS = 750;
+  const MIN_LOADER_MS = 0;
 
   function hideLoadingScreen(){
     if(!loadingScreen || hideTimer) return;
