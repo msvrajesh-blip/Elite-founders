@@ -383,6 +383,7 @@
   }
   function alertPromptWanted() {
     if (!uid() || !("Notification" in window)) return false;
+    if (window.efPushActive) return false;
     if (Notification.permission === "denied") return false;
     return !(Notification.permission === "granted" && lsGet("ef_update3_notifications_" + uid()) === "yes");
   }
@@ -390,7 +391,7 @@
     var box = $("ef4AlertPrompt"); if (!box) return;
     if (!alertPromptWanted()) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = '<span><b>Turn on browser alerts</b><br>Get notified about new messages and activity while the app is open.</span><button type="button" class="ef4-btn primary" data-ef3="notify">Enable</button>';
+    box.innerHTML = '<span><b>Turn on notifications</b><br>Get alerts for new messages and activity, even when the app is closed.</span><button type="button" class="ef4-btn primary" data-ef3="notify">Enable</button>';
     if (typeof window.efRefreshAlertUI === "function") window.efRefreshAlertUI();
   }
   window.openNotifications = async function () {
@@ -445,7 +446,7 @@
       html += setRow("Sign in or create an account", "Join the community of builders", "›", 'data-ef4="set-login"');
     }
     html += '<div class="ef4-set-group">Alerts</div>';
-    html += setRow("Browser alerts", '<span data-ef3="notify-status"></span>', '<button type="button" class="ef4-btn" data-ef3="notify">Enable</button>');
+    html += setRow("Notifications", '<span data-ef3="notify-status"></span>', '<button type="button" class="ef4-btn" data-ef3="notify">Enable</button>');
     if (u) html += '<div class="ef4-set-group">Privacy</div>' + setRow("Show seen status in chats", "Let people see when you have read their message", '<button type="button" class="ef4-switch" role="switch" aria-checked="true" id="ef4SeenSwitch" data-ef4="seen" aria-label="Show seen status" disabled></button>');
     html += '<div class="ef4-set-group">App</div>';
     html += setRow("Install app", '<span data-ef3="install-status"></span>', '<button type="button" class="ef4-btn" data-ef3="install">Install</button>');
