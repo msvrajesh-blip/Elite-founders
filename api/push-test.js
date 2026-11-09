@@ -5,7 +5,8 @@ const last = new Map();
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  if (!core.getVapid() || !core.sbEnv()) return res.status(503).json({ error: "push_not_configured" });
+  const missing = core.missingEnv();
+  if (missing.length || !core.getVapid() || !core.sbEnv()) return res.status(503).json({ error: "push_not_configured", missing });   /* names only, never values */
   const user = await core.verifyUserToken(req.headers.authorization);
   if (!user) return res.status(401).json({ error: "Please log in first." });
   const now = Date.now();
