@@ -21,8 +21,9 @@
   async function getKey() {
     if (S.key) return S.key;
     var r = await fetch("/api/push-config", { cache: "no-store" });
-    if (!r.ok) throw new Error("push_not_configured");
-    var j = await r.json(); if (!j.publicKey) throw new Error("push_not_configured");
+    if (!r.ok && r.status !== 503) throw new Error("push_not_configured");
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (!j.publicKey) throw new Error("push_not_configured");
     return (S.key = j.publicKey);
   }
   async function getReg() {
@@ -108,7 +109,7 @@
     try {
       var r = await fetch("/api/push-test", { method: "POST", headers: { Authorization: "Bearer " + await token() } });
       var j = {}; try { j = await r.json(); } catch (e) {}
-      if (r.status === 429) say(j.error || "Please wait a few seconds."); else if (r.status === 503) say("Notifications are not set up on the server yet.");
+      if (r.status === 429) say(j.error || "Please wait a few seconds."); else if (r.status === 503) say(j.missing && j.missing.length ? "Server is missing: " + j.missing.join(", ") + ". Add it in Vercel, then Redeploy." : "Notifications are not set up on the server yet.");
       else if (j.ok) say("Test sent. It should arrive in a few seconds."); else say(j.error || "The test could not be delivered.");
     } catch (e) { say("Could not reach the server."); }
   }
