@@ -235,6 +235,7 @@ function closeModal(id) {
 function resetSignupSteps() {
   document.getElementById("setupAccount").classList.toggle("active", !editingProfile);
   document.getElementById("setupProfile").classList.toggle("active", editingProfile);
+  document.getElementById("signupModal").classList.toggle("ef-edit-mode", !!editingProfile);   /* editing = its own clean screen, not the sign-up steps */
   document.getElementById("signupTitle").textContent = editingProfile ? "Edit your profile" : "Create your account";
   document.getElementById("signupSub").textContent = editingProfile ? "Update the details the community sees." : "Set up your founder profile.";
   const accField = document.getElementById("accountEmailField");
