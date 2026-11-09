@@ -5,8 +5,9 @@ const events = require("../lib/push-events");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  if (!core.safeEqual(req.headers["x-webhook-secret"], process.env.PUSH_WEBHOOK_SECRET)) return res.status(401).json({ error: "Unauthorized" });
-  if (!core.getVapid() || !core.sbEnv()) return res.status(503).json({ error: "push_not_configured" });
+  if (!core.safeEqual(String(req.headers["x-webhook-secret"] || "").trim(), core.env("PUSH_WEBHOOK_SECRET"))) return res.status(401).json({ error: "Unauthorized" });
+  const missing = core.missingEnv();
+  if (missing.length || !core.getVapid() || !core.sbEnv()) return res.status(503).json({ error: "push_not_configured", missing });
   let event = req.body;
   if (typeof event === "string") { try { event = JSON.parse(event); } catch (e) { return res.status(400).json({ error: "bad_json" }); } }
   try {
