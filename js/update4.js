@@ -66,6 +66,15 @@
     }).observe(el, { attributes: true, attributeFilter: ["class"] });
   }
 
+  /* nav.js uses these when the browser skips history entries (it does this for entries made without a tap) */
+  window.efOverlayInfo = function () { return { open: OV.stack.length, busy: OV.swallow > 0 }; };
+  window.efOverlaySwallow = function () { if (OV.swallow > 0) { OV.swallow--; setTimeout(flushSettle, 0); return true; } return false; };
+  window.efCloseTopOverlay = function () {
+    var name = OV.stack.pop(), o = name && OVERLAYS[name];
+    if (!o) return false;
+    try { o.close(); } catch (e) { console.warn(e); }
+    setTimeout(flushSettle, 0); return true;
+  };
   window.efRegisterOverlay = registerOverlay;   /* lets Eagle, Networks and the new sheets join the Back-button stack */
 
   /* runs before the app's own popstate handler, so Back closes the top page instead of jumping Home */
