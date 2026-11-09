@@ -428,4 +428,45 @@
       localStorage.removeItem("ef_show_guide"); window.efShowOnboarding();
     } catch (e) {}
   }, 800);
+
+  /* =========================================================
+     7. TAB BAR ALWAYS TAPPABLE + login / edit-profile screens join the Back button
+     ========================================================= */
+  (function () {
+    var root = document.documentElement, vv = window.visualViewport, vmax = vv ? vv.height : window.innerHeight, lastTyping = 0;
+    function isText(el) {
+      if (!el || !el.tagName) return false; var t = el.tagName.toLowerCase();
+      if (t === "textarea") return true; if (t !== "input") return false;
+      return !/^(checkbox|radio|file|button|submit|range|color|hidden)$/i.test(el.type || "text");
+    }
+    function kbOpen() { var h = vv ? vv.height : window.innerHeight; if (h > vmax) vmax = h; return h < vmax - 110; }
+    /* the tab bar hides while the keyboard is up. Android Chrome does not "blur" the box when the keyboard is dismissed,
+       which left the bar hidden and untappable - bring it back whenever the keyboard is gone or the box is gone. */
+    function fixTabBar() {
+      if (!root.classList.contains("ef-typing")) return;
+      var a = document.activeElement;
+      if (!isText(a) || !a.offsetParent) { root.classList.remove("ef-typing"); return; }
+      if (vv && Date.now() - lastTyping > 900 && !kbOpen()) root.classList.remove("ef-typing");
+    }
+    document.addEventListener("focusin", function (e) { if (isText(e.target)) lastTyping = Date.now(); }, true);
+    document.addEventListener("input", function () { lastTyping = Date.now(); }, true);
+    if (vv) vv.addEventListener("resize", function () {
+      var open = kbOpen();
+      setTimeout(function () {
+        var a = document.activeElement;
+        if (open && isText(a) && a.offsetParent) root.classList.add("ef-typing"); else fixTabBar();
+      }, 160);
+    });
+    setInterval(fixTabBar, 600);
+    window.addEventListener("pageshow", fixTabBar);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") fixTabBar(); });
+  })();
+  /* phone Back closes the login / sign-up / edit-profile screens instead of leaving them behind */
+  function regAuthScreens() {
+    if (typeof window.efRegisterOverlay !== "function" || window.__efAuthReg) return; window.__efAuthReg = true;
+    [["login", "loginModal"], ["signup", "signupModal"]].forEach(function (p) {
+      var el = $(p[1]); if (el) { try { window.efRegisterOverlay(p[0], el, function () { el.classList.remove("show"); }); } catch (e) {} }
+    });
+  }
+  regAuthScreens(); window.addEventListener("load", regAuthScreens);
 })();
