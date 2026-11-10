@@ -86,7 +86,17 @@
 })();
 
 </script>
-<link rel="stylesheet" href="css/elitefounders.css?v=21">
+<script>
+/* start-up skeleton: only for a Home start, and not when the last feed can be painted immediately */
+(function(){try{
+  var h=location.hash||"",home=!h||h==="#"||h==="#home",tok=null;
+  for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i)||"";if(/^sb-.*auth-token$/.test(k)){try{var j=JSON.parse(localStorage.getItem(k)||"null");var u=j&&(j.user||(j.currentSession&&j.currentSession.user));tok=(u&&u.id)||"x"}catch(e){tok="x"}break}}
+  var f=localStorage.getItem("ef_feed_v1"),m=f&&/^\{"uid":(null|"[^"]*"),"ts":(\d+)/.exec(f.slice(0,160)),cached=false;
+  if(m){var fu=m[1]==="null"?null:m[1].slice(1,-1);cached=(Date.now()-(+m[2])<3*864e5)&&(fu||null)===(tok&&tok!=="x"?tok:null)&&/"(posts|ideas|launches)":\[\{/.test(f)}   /* an empty saved feed cannot paint anything, so it must not hide the skeleton */
+  if(home&&!cached){var r=document.documentElement;r.classList.add("ef-boot");if(tok)r.classList.add("ef-boot-in")}
+}catch(e){}})();
+</script>
+<link rel="stylesheet" href="css/elitefounders.css?v=22">
 <style id="efLoaderCss">
 #loadingScreen{position:fixed;inset:0;z-index:300;background:#f6f1e7;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .22s ease}
 .ef-ld{display:grid;justify-items:center;gap:14px;padding:24px;text-align:center}
@@ -97,22 +107,36 @@
 @keyframes efLdSlide{0%{transform:translateX(-105%)}100%{transform:translateX(260%)}}
 @media(prefers-reduced-motion:reduce){.ef-ld-track i{animation:none;width:100%}}
 html[data-theme="dark"] #loadingScreen{background:#12110d}html[data-theme="dark"] .ef-ld-word{color:#efe9dc}html[data-theme="dark"] .ef-ld-track{background:#34302a}
-#loadingScreen{align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 16px;box-sizing:border-box}
 </style>
 </head>
 <body>
-<div id="loadingScreen" role="status" aria-live="polite" aria-label="Loading The EliteFounders">
-  <div class="ef-ld-wrap">
-    <div class="ef-ld"><img src="/logo.png" alt="" width="52" height="52"><div class="ef-ld-word">The EliteFounders</div></div>
-    <div class="ef-start-skeleton" aria-hidden="true">
-      <div class="ef-sk-kicker"></div><div class="ef-sk-title"></div><div class="ef-sk-title short"></div><div class="ef-sk-copy"></div><div class="ef-sk-copy short"></div>
-      <div class="ef-sk-actions"><i></i><i></i></div>
-      <div class="ef-sk-section"><div class="ef-sk-heading"></div><div class="ef-sk-rail"><i></i><i></i></div></div>
-      <div class="ef-sk-section"><div class="ef-sk-heading"></div><div class="ef-sk-rail"><i></i><i></i></div></div>
-      <div class="ef-sk-section"><div class="ef-sk-heading"></div><div class="ef-sk-rail"><i></i><i></i></div></div>
-    </div>
-    <div class="ef-ld-track" aria-hidden="true"><i></i></div>
+<div id="efBoot" role="status" aria-live="polite" aria-label="Loading EliteFounders">
+ <div class="efb-wrap">
+  <div class="efb-in">
+   <div class="efb-head"><div><i class="efb-l" style="width:120px;height:24px"></i><i class="efb-l" style="width:160px;height:12px"></i></div><i class="efb-l" style="width:84px;height:14px"></i></div>
+   <div class="efb-dm"><div class="efb-dmi"><i class="efb-c"></i><i class="efb-l" style="width:44px;height:10px"></i><i class="efb-l" style="width:58px;height:8px"></i></div><div class="efb-dmi"><i class="efb-c"></i><i class="efb-l" style="width:44px;height:10px"></i><i class="efb-l" style="width:58px;height:8px"></i></div><div class="efb-dmi"><i class="efb-c"></i><i class="efb-l" style="width:44px;height:10px"></i><i class="efb-l" style="width:58px;height:8px"></i></div><div class="efb-dmi"><i class="efb-c"></i><i class="efb-l" style="width:44px;height:10px"></i><i class="efb-l" style="width:58px;height:8px"></i></div></div>
+   <div class="efb-card efb-daily"><i class="efb-l" style="width:110px;height:10px"></i><i class="efb-l" style="width:72%;height:22px"></i><i class="efb-l" style="width:100%;height:11px"></i><i class="efb-l" style="width:86%;height:11px"></i><div class="efb-row"><i class="efb-pill"></i><i class="efb-pill w2"></i></div></div>
+   <div class="efb-head"><div><i class="efb-l" style="width:130px;height:22px"></i><i class="efb-l" style="width:180px;height:12px"></i></div></div>
+   <div class="efb-rail"><div class="efb-card efb-post"><div class="efb-who"><i class="efb-c sm"></i><i class="efb-l" style="width:110px;height:12px"></i></div><i class="efb-l efb-img"></i><i class="efb-l" style="width:92%;height:10px"></i><i class="efb-l" style="width:64%;height:10px"></i></div><div class="efb-card efb-post"><div class="efb-who"><i class="efb-c sm"></i><i class="efb-l" style="width:110px;height:12px"></i></div><i class="efb-l efb-img"></i><i class="efb-l" style="width:92%;height:10px"></i><i class="efb-l" style="width:64%;height:10px"></i></div></div>
+   <div class="efb-head"><div><i class="efb-l" style="width:120px;height:22px"></i><i class="efb-l" style="width:170px;height:12px"></i></div></div>
+   <div class="efb-card efb-idea"><i class="efb-l efb-ico"></i><div><i class="efb-l" style="width:40px;height:10px"></i><i class="efb-l" style="width:88%;height:16px"></i><i class="efb-l" style="width:100%;height:10px"></i><i class="efb-l" style="width:76%;height:10px"></i></div></div>
   </div>
+  <div class="efb-out">
+   <i class="efb-l" style="width:170px;height:12px"></i><i class="efb-l" style="width:88%;height:34px"></i><i class="efb-l" style="width:100%;height:12px"></i><i class="efb-l" style="width:92%;height:12px"></i>
+   <div class="efb-row"><i class="efb-pill w3"></i><i class="efb-pill w4"></i></div>
+   <div class="efb-card efb-note"><i class="efb-l" style="width:160px;height:16px"></i><i class="efb-l" style="width:70%;height:12px"></i><i class="efb-l" style="width:100%;height:11px"></i></div>
+   <div class="efb-head"><div><i class="efb-l" style="width:130px;height:22px"></i><i class="efb-l" style="width:180px;height:12px"></i></div></div>
+   <div class="efb-card efb-idea"><i class="efb-l efb-ico"></i><div><i class="efb-l" style="width:40px;height:10px"></i><i class="efb-l" style="width:88%;height:16px"></i><i class="efb-l" style="width:100%;height:10px"></i><i class="efb-l" style="width:76%;height:10px"></i></div></div><div class="efb-card efb-idea"><i class="efb-l efb-ico"></i><div><i class="efb-l" style="width:40px;height:10px"></i><i class="efb-l" style="width:88%;height:16px"></i><i class="efb-l" style="width:100%;height:10px"></i><i class="efb-l" style="width:76%;height:10px"></i></div></div>
+  </div>
+  <div class="efb-msg" hidden>
+   <b class="efb-msg-t">Still loading...</b><span class="efb-msg-s">This is taking longer than usual. Check your connection.</span>
+   <div class="efb-msg-b"><button type="button" class="efb-btn" data-efb="retry">Try again</button><button type="button" class="efb-btn ghost" data-efb="continue">Continue anyway</button></div>
+  </div>
+ </div>
+</div>
+
+<div id="loadingScreen" role="status" aria-live="polite" aria-label="Loading The EliteFounders">
+  <div class="ef-ld"><img src="/logo.png" alt="" width="68" height="68"><div class="ef-ld-word">The EliteFounders</div><div class="ef-ld-track" aria-hidden="true"><i></i></div></div>
 </div>
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 
@@ -492,32 +516,33 @@ html[data-theme="dark"] #loadingScreen{background:#12110d}html[data-theme="dark"
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<script src="js/nav.js?v=21"></script>
-<script src="js/data.js?v=21"></script>
-<script src="js/render.js?v=21"></script>
-<script src="js/auth.js?v=21"></script>
-<script src="js/badges.js?v=21"></script>
-<script src="js/analytics.js?v=21"></script>
-<script src="js/main.js?v=21"></script>
-<script src="js/pwa.js?v=21"></script>
-<script src="js/extras.js?v=21"></script>
-<script src="js/challenge.js?v=21"></script>
-<script src="js/verified.js?v=21"></script>
-<script src="js/create-sheet.js?v=21"></script>
-<script src="js/chat-media.js?v=21"></script>
-<script src="js/chatkit.js?v=21"></script>
-<script src="js/update9.js?v=21"></script>
-<script src="js/chat-actions.js?v=21"></script>
-<script src="js/post-preview.js?v=21"></script>
-<script src="js/update2.js?v=21"></script>
-<script src="js/update3.js?v=21"></script>
-<script src="js/update4.js?v=21"></script>
-<script src="js/update5.js?v=21"></script>
-<script src="js/eagle.js?v=21"></script>
-<script src="js/theme.js?v=21"></script>
-<script src="js/networks.js?v=21"></script>
-<script src="js/onboarding.js?v=21"></script>
-<script src="js/push.js?v=21"></script>
-<script src="js/feedback.js?v=21"></script>
+<script src="js/boot.js?v=22"></script>
+<script src="js/nav.js?v=22"></script>
+<script src="js/data.js?v=22"></script>
+<script src="js/render.js?v=22"></script>
+<script src="js/auth.js?v=22"></script>
+<script src="js/badges.js?v=22"></script>
+<script src="js/analytics.js?v=22"></script>
+<script src="js/main.js?v=22"></script>
+<script src="js/pwa.js?v=22"></script>
+<script src="js/extras.js?v=22"></script>
+<script src="js/challenge.js?v=22"></script>
+<script src="js/verified.js?v=22"></script>
+<script src="js/create-sheet.js?v=22"></script>
+<script src="js/chat-media.js?v=22"></script>
+<script src="js/chatkit.js?v=22"></script>
+<script src="js/update9.js?v=22"></script>
+<script src="js/chat-actions.js?v=22"></script>
+<script src="js/post-preview.js?v=22"></script>
+<script src="js/update2.js?v=22"></script>
+<script src="js/update3.js?v=22"></script>
+<script src="js/update4.js?v=22"></script>
+<script src="js/update5.js?v=22"></script>
+<script src="js/eagle.js?v=22"></script>
+<script src="js/theme.js?v=22"></script>
+<script src="js/networks.js?v=22"></script>
+<script src="js/onboarding.js?v=22"></script>
+<script src="js/push.js?v=22"></script>
+<script src="js/feedback.js?v=22"></script>
 </body>
 </html>
