@@ -86,7 +86,7 @@ self.addEventListener('push', event => {
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     /* the app is open and on screen: it already shows this live, so no system notification (Chrome allows this) */
-    if (wins.some(c => c.visibilityState === 'visible' && c.focused)) { wins.forEach(c => c.postMessage({ type: 'ef-push', data })); return; }
+    if (data.kind !== 'test' && wins.some(c => c.visibilityState === 'visible' && c.focused)) { wins.forEach(c => c.postMessage({ type: 'ef-push', data })); return; }
     await self.registration.showNotification(String(data.title || 'The EliteFounders').slice(0, 80), {
       body: String(data.body || '').slice(0, 200),
       icon: '/icon-192.png', badge: '/badge-72.png',
