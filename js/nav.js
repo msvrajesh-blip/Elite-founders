@@ -20,9 +20,7 @@
   function pushBase(page) { try { history.pushState({ efPage: page || "home", efBase: 1 }, "", "#" + (page || "home")); } catch (e) {} }
   function disarm(repush) { if (!armed) return; armed = false; clearTimeout(timer); if (repush) pushBase(curPage()); }
 
-  /* one guard entry underneath the app, so the first Back can be caught instead of closing the app.
-     It is created on the FIRST TAP, not at start-up: Android Chrome silently skips history entries a page adds before
-     the person has touched it, which made Back leave the app straight from Eagle. */
+  /* one guard entry underneath the app, so the first Back can be caught instead of closing the app */
   var ready = false, tries = 0;
   function init() {
     if (ready) return;
@@ -50,34 +48,26 @@
     };
     window.showPage.__nav = true;
   }
-  function onFirstTouch() {
-    ["click", "touchend", "keydown"].forEach(function (t) { document.removeEventListener(t, onFirstTouch, true); });
-    init();
-  }
-  function start() {
-    wrapShowPage();
-    var s = st();
-    if (s.efRoot || s.efBase || (navigator.userActivation && navigator.userActivation.hasBeenActive)) init();
-    else ["click", "touchend", "keydown"].forEach(function (t) { document.addEventListener(t, onFirstTouch, true); });
-  }
+  function start() { init(); wrapShowPage(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   window.addEventListener("load", wrapShowPage);
-
-  function restoreGuard() { if (st().efRoot && !armed) pushBase(curPage()); }
 
   window.addEventListener("popstate", function (e) {
     var s = e.state || {};
     if (!s.efRoot) return;                  /* not our guard entry: other handlers deal with it */
     e.stopImmediatePropagation();
-    /* a screen closed itself and the browser skipped our guard entry: swallow the event, then put the guard back */
-    try { if (window.efOverlaySwallow && window.efOverlaySwallow()) { setTimeout(restoreGuard, 60); return; } } catch (er) {}
-    /* Back landed on the bottom entry while Eagle / Networks / a sheet is open: close it, stay on the same page */
-    try { var oi = window.efOverlayInfo && window.efOverlayInfo(); if (oi && oi.open > 0 && window.efCloseTopOverlay()) { pushBase(curPage()); return; } } catch (er) {}
     /* something is open that has no history entry of its own: close it and stay where we are */
     var ob = document.querySelector("#efOnboard [data-ob=skip]");
     if (ob) { ob.click(); pushBase(curPage()); return; }
     var dr = document.getElementById("drawer");
-    if (dr && dr.classList.contains("open")) { try { closeMenu(); } catch (er) {} pushBase(curPage()); return; }
+    if (dr && (dr.classList.contains("open") || dr.classList.contains("show"))) { try { closeMenu(); } catch (er) {} pushBase(curPage()); return; }
+    /* Defensive TWA fallback if Back arrives before the overlay observer has registered Eagle. */
+    var eagle = document.getElementById("eaglePage");
+    if (eagle && eagle.classList.contains("show")) {
+      var eagleBack = eagle.querySelector("#egBack");
+      if (eagleBack) eagleBack.click(); else eagle.classList.remove("show");
+      pushBase(curPage()); return;
+    }
     var md = document.querySelector(".modal.show");
     if (md) { md.classList.remove("show"); pushBase(curPage()); return; }
     if (curPage() !== "home") {
