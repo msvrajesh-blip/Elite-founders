@@ -308,7 +308,7 @@
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     syncFab();
   }
-  window.addEventListener("popstate", function () { if (isOpen()) close(); });   /* phone Back button closes Eagle */
+  /* Android/browser Back is handled by efRegisterOverlay; avoid a competing popstate listener. */
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", fitToViewport, { passive: true });
     window.visualViewport.addEventListener("scroll", fitToViewport, { passive: true });
