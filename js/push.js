@@ -122,16 +122,31 @@
       var r = await fetch("/api/push-test", { method: "POST", headers: { Authorization: "Bearer " + tok } });
       var j = {}; try { j = await r.json(); } catch (e) {} return { status: r.status, j: j };
     }
+    function nice(m) { return String(m || "").replace(/^push_failed$/, "The server could not send the test. Please try again."); }
     try {
       var o = await call(false);
       if (o.status === 401) o = await call(true);                      /* one retry with a freshly refreshed session */
       var j = o.j || {};
+      /* the server has no saved address for this phone: save it now and try once more */
+      if (o.status === 200 && j.ok === false && j.devices === 0) {
+        var sub = await currentSub();
+        if (sub && (await save(sub))) { say("Registering this phone, one moment..."); await new Promise(function (r) { setTimeout(r, 8500); }); o = await call(false); j = o.j || {}; }
+        else { say("This phone could not be registered. Turn notifications off and on again."); return; }
+      }
       if (o.status === 0) say("Your session has expired. Please log in again.");
       else if (o.status === 429) say(j.error || "Please wait a few seconds.");
       else if (o.status === 503 && j.missing && j.missing.length) say("Server is missing: " + j.missing.join(", ") + ". Add it in Vercel, then Redeploy.");
-      else if (o.status === 503) say(j.error || "Notifications are not set up on the server yet.");
+      else if (o.status === 503) say(nice(j.error) || "Notifications are not set up on the server yet.");
       else if (o.status === 401) say(j.error || "Your login could not be verified. Please log out and log in again.");
-      else if (j.ok) say("Test sent. It should arrive in a few seconds."); else say(j.error || "The test could not be delivered.");
+      else if (o.status >= 500) say(nice(j.error));
+      else if (j.ok) say("Test sent. It should arrive in a few seconds.");
+      else {
+        var w = (j.why || []).join(",");
+        if (/401|403/.test(w)) say("The push service rejected the keys. VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY in Vercel must be one matching pair.");
+        else if (/404|410/.test(w)) say("This phone's address expired. Turn notifications off and on again.");
+        else if (/vapid_key_invalid/.test(w)) say("VAPID_PRIVATE_KEY in Vercel is not valid. Make a new pair and Redeploy.");
+        else say(nice(j.error) || ("The test could not be delivered" + (w ? " (" + w + ")" : "") + "."));
+      }
     } catch (e) { say("Could not reach the server."); }
   }
 
