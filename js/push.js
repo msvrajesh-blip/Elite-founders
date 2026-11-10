@@ -21,9 +21,8 @@
   async function getKey() {
     if (S.key) return S.key;
     var r = await fetch("/api/push-config", { cache: "no-store" });
-    if (!r.ok && r.status !== 503) throw new Error("push_not_configured");
-    var j = {}; try { j = await r.json(); } catch (e) {}
-    if (!j.publicKey) throw new Error("push_not_configured");
+    if (!r.ok) throw new Error("push_not_configured");
+    var j = await r.json(); if (!j.publicKey) throw new Error("push_not_configured");
     return (S.key = j.publicKey);
   }
   async function getReg() {
@@ -31,7 +30,24 @@
     if (!reg) reg = await navigator.serviceWorker.register("/sw.js");
     return navigator.serviceWorker.ready;
   }
-  async function token() { try { var s = await sb().auth.getSession(); return (s && s.data && s.data.session && s.data.session.access_token) || ""; } catch (e) { return ""; } }
+  async function token() {
+    var client = sb();
+    if (!client || !client.auth) throw new Error("auth_unavailable");
+    /* getSession restores persisted sessions; refresh early so the API never receives an expired JWT. */
+    var result = await client.auth.getSession();
+    if (result && result.error) throw result.error;
+    var session = result && result.data && result.data.session;
+    var expiresAt = session && Number(session.expires_at || 0);
+    if (!session || !session.access_token || (expiresAt && expiresAt * 1000 <= Date.now() + 60000)) {
+      var refreshed = await client.auth.refreshSession();
+      if (refreshed && refreshed.error) throw refreshed.error;
+      session = refreshed && refreshed.data && refreshed.data.session;
+    }
+    if (!session || !session.access_token) throw new Error("session_missing");
+    var expectedUid = uid();
+    if (expectedUid && session.user && session.user.id !== expectedUid) throw new Error("session_user_mismatch");
+    return session.access_token;
+  }
 
   async function save(sub) {
     var j = sub.toJSON(), k = j.keys || {};
@@ -107,11 +123,15 @@
   async function test() {
     if (!S.active) { say("Turn on notifications first."); return; }
     try {
-      var r = await fetch("/api/push-test", { method: "POST", headers: { Authorization: "Bearer " + await token() } });
+      var accessToken = await token();
+      var r = await fetch("/api/push-test", { method: "POST", cache: "no-store", headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" } });
       var j = {}; try { j = await r.json(); } catch (e) {}
-      if (r.status === 429) say(j.error || "Please wait a few seconds."); else if (r.status === 503) say(j.missing && j.missing.length ? "Server is missing: " + j.missing.join(", ") + ". Add it in Vercel, then Redeploy." : "Notifications are not set up on the server yet.");
+      if (r.status === 429) say(j.error || "Please wait a few seconds."); else if (r.status === 503) say("Notifications are not set up on the server yet.");
       else if (j.ok) say("Test sent. It should arrive in a few seconds."); else say(j.error || "The test could not be delivered.");
-    } catch (e) { say("Could not reach the server."); }
+    } catch (e) {
+      console.warn("push test authentication/request failed:", e && e.message);
+      say(e && /session|auth/i.test(e.message || "") ? "Your session needs to refresh. Please try again." : "Could not reach the server.");
+    }
   }
 
   /* keep this device registered while signed in (and tidy up if permission was taken away) */
