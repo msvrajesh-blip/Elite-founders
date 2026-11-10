@@ -97,11 +97,22 @@
 @keyframes efLdSlide{0%{transform:translateX(-105%)}100%{transform:translateX(260%)}}
 @media(prefers-reduced-motion:reduce){.ef-ld-track i{animation:none;width:100%}}
 html[data-theme="dark"] #loadingScreen{background:#12110d}html[data-theme="dark"] .ef-ld-word{color:#efe9dc}html[data-theme="dark"] .ef-ld-track{background:#34302a}
+#loadingScreen{align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 16px;box-sizing:border-box}
 </style>
 </head>
 <body>
 <div id="loadingScreen" role="status" aria-live="polite" aria-label="Loading The EliteFounders">
-  <div class="ef-ld"><img src="/logo.png" alt="" width="68" height="68"><div class="ef-ld-word">The EliteFounders</div><div class="ef-ld-track" aria-hidden="true"><i></i></div></div>
+  <div class="ef-ld-wrap">
+    <div class="ef-ld"><img src="/logo.png" alt="" width="52" height="52"><div class="ef-ld-word">The EliteFounders</div></div>
+    <div class="ef-start-skeleton" aria-hidden="true">
+      <div class="ef-sk-kicker"></div><div class="ef-sk-title"></div><div class="ef-sk-title short"></div><div class="ef-sk-copy"></div><div class="ef-sk-copy short"></div>
+      <div class="ef-sk-actions"><i></i><i></i></div>
+      <div class="ef-sk-section"><div class="ef-sk-heading"></div><div class="ef-sk-rail"><i></i><i></i></div></div>
+      <div class="ef-sk-section"><div class="ef-sk-heading"></div><div class="ef-sk-rail"><i></i><i></i></div></div>
+      <div class="ef-sk-section"><div class="ef-sk-heading"></div><div class="ef-sk-rail"><i></i><i></i></div></div>
+    </div>
+    <div class="ef-ld-track" aria-hidden="true"><i></i></div>
+  </div>
 </div>
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 
