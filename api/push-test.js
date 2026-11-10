@@ -5,10 +5,14 @@ const last = new Map();
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  if (!core.getVapid() || !core.sbEnv()) return res.status(503).json({ error: "push_not_configured" });
-  const authHeader = req.headers.authorization || req.headers.Authorization || "";
-  const user = await core.verifyUserToken(authHeader);
-  if (!user) return res.status(401).json({ error: "Your session is missing or expired. Please sign in again." });
+  const missing = core.missingEnv();
+  if (missing.length || !core.getVapid() || !core.sbEnv()) return res.status(503).json({ error: "push_not_configured", missing });   /* names only, never values */
+  const auth = await core.verifyUser(req.headers.authorization);
+  if (!auth.user) {
+    const msg = { no_token: "Your session was not sent. Please close and reopen the app, then try again.", invalid_token: "Your login could not be verified. Please log out and log in again.", auth_unreachable: "Could not verify your login right now. Please try again in a moment." }[auth.error] || "Please log in first.";
+    return res.status(auth.status || 401).json({ error: msg, reason: auth.error });
+  }
+  const user = auth.user;
   const now = Date.now();
   if (now - (last.get(user.id) || 0) < 8000) return res.status(429).json({ error: "Please wait a few seconds and try again." });
   last.set(user.id, now); if (last.size > 500) last.clear();
