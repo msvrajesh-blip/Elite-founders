@@ -147,12 +147,6 @@ document.addEventListener("click", async (event)=>{
     if(action==="open-create-sheet"){
       if(typeof window.efOpenCreateSheet === "function") window.efOpenCreateSheet();
     }
-    else if(action==="retry-community"){
-      el.disabled=true; el.textContent="Retrying…";
-      try{ await loadCommunityData(); toast("Community content updated."); }
-      catch(err){ console.error("EliteFounders community retry failed:",err); toast("Still having trouble loading. Check your connection."); }
-      finally{ el.disabled=false; el.textContent="Try again"; }
-    }
     else if(action==="openMenu") openMenu();
     else if(action==="closeMenu") closeMenu();
     else if(action.startsWith("page-")) showPage(action.slice(5));
@@ -532,32 +526,23 @@ safeSetupFilters();
       toast("Authentication could not be initialized.");
     }
   })();
-  let initialFeedFailed=false;
   const feedP=(async()=>{
     try{
       if(typeof loadCommunityData==="function"){ await loadCommunityData(); feedUser=uidNow(); }
     }catch(err){
-      initialFeedFailed=true;
       console.error("EliteFounders community load failed:", err);
     }
   })();
 
   await authP;
+  /* The feed shows skeleton cards while it loads, so the splash no longer waits for it. */
+  if(window.__EFStatus){ window.__EFStatus.ready(); }
   await feedP;
 
   /* If the feed finished before we knew who is signed in, load it once more so liked hearts are right. */
   if(uidNow() && feedUser!==uidNow()){
     try{ await loadCommunityData(); }catch(err){ console.error("EliteFounders community reload failed:", err); }
   }
-  if(initialFeedFailed){
-    ["homePosts","homeLaunches","homeIdeas","homePeople"].forEach(id=>{
-      const el=document.getElementById(id);
-      if(el && el.querySelector(".skeleton-card")) el.innerHTML='<div class="rail-empty">Could not load this section. Check your connection and try again. <button type="button" class="text-link" data-action="retry-community">Try again</button></div>';
-    });
-  }
-  /* Reveal the real Home only after auth + initial feed have settled. The 8s safety release
-     below still prevents a slow or stalled network from trapping the user on the loader. */
-  if(window.__EFStatus){ window.__EFStatus.ready(); }
 })();
 
 // Safety net: never leave users stuck on the loading screen on a slow connection
