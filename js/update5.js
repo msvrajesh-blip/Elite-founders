@@ -48,19 +48,10 @@
     clearTimeout(typingTimer);
     if (isTextField(e.target)) root.classList.add("ef-typing");
   });
-  function syncTypingState() {
-    clearTimeout(typingTimer);
-    if (!isTextField(document.activeElement)) root.classList.remove("ef-typing");
-    else root.classList.add("ef-typing");
-  }
   document.addEventListener("focusout", function () {
     clearTimeout(typingTimer);
-    typingTimer = setTimeout(syncTypingState, 140);
+    typingTimer = setTimeout(function () { if (!isTextField(document.activeElement)) root.classList.remove("ef-typing"); }, 140);
   });
-  /* TWA Back can dismiss a focused full-screen composer without a normal tap. */
-  window.addEventListener("popstate", function () { setTimeout(syncTypingState, 0); });
-  window.addEventListener("pageshow", syncTypingState);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(syncTypingState, 0); });
 
   /* 4) stay on the newest message when the keyboard opens or closes */
   var pinned = true, queued = false;
