@@ -58,7 +58,7 @@
         OV.stack.push(name);
         try { history.pushState({ efPage: pageId(), efDepth: OV.stack.length }, "", location.href); } catch (_) {}
       } else if (!open && idx >= 0) {
-        OV.stack.splice(idx, 1);
+        OV.stack.splice(idx, 1); window.__efOverlayClosedAt = Date.now();
         var st = history.state;
         if (st && st.efDepth > OV.stack.length) { OV.swallow++; try { history.back(); } catch (_) { OV.swallow = 0; Promise.resolve().then(flushSettle); } }
         else Promise.resolve().then(flushSettle);
