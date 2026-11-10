@@ -26,7 +26,16 @@ module.exports = async function handler(req, res) {
     const q = m.match(/^supabase_(\d{3})(?:_(.+))?$/); let msg, reason = "unknown";
     if (q) {
       const st = +q[1], code = q[2] || ""; reason = "supabase_" + st + (code ? "_" + code : "");
-      if (st === 401 || st === 403) msg = "Server cannot read the database: SUPABASE_SERVICE_ROLE_KEY in Vercel is wrong. Use the Secret key, then Redeploy.";
+      if (st === 401 || st === 403) {
+        const d = core.keyDiag(); reason += " key=" + d.kind + (d.role ? "/" + d.role : "") + " len=" + d.len;
+        if (code === "42501") msg = "Permission denied on push_subscriptions (" + reason + "). In Supabase SQL Editor run: grant all on public.push_subscriptions to service_role;";
+        else if (d.kind === "publishable") msg = "SUPABASE_SERVICE_ROLE_KEY holds the PUBLISHABLE key. Put the Secret key (sb_secret_...) there, then Redeploy.";
+        else if (d.kind === "personal-access-token") msg = "SUPABASE_SERVICE_ROLE_KEY holds an access token (sbp_...). Use the Secret key from API Keys instead.";
+        else if (d.kind === "jwt" && d.role && d.role !== "service_role") msg = "SUPABASE_SERVICE_ROLE_KEY holds the " + d.role + " key. Use the service_role key (or an sb_secret_ key), then Redeploy.";
+        else if (d.kind === "jwt" && d.keyRef && d.urlRef && d.keyRef !== d.urlRef) msg = "The key is from project " + d.keyRef + " but SUPABASE_URL is project " + d.urlRef + ". Use the key and URL of the same project.";
+        else if (d.kind === "unknown") msg = "SUPABASE_SERVICE_ROLE_KEY does not look like a Supabase key (length " + d.len + "). Copy the Secret key again.";
+        else msg = "Supabase refused the " + d.kind + " key (" + reason + "). The key may be disabled or copied incompletely. Create a new key, paste it, Redeploy.";
+      }
       else if (st === 404 || code === "42P01" || code === "PGRST205") msg = "Table push_subscriptions was not found. Run supabase/push-notifications.sql in Supabase.";
       else if (st === 400) msg = "push_subscriptions has a missing column. Run supabase/push-notifications.sql again.";
       else msg = "Database error (" + reason + ").";
