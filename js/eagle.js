@@ -166,10 +166,10 @@
         '<div class="eg-foot">Eagle is AI and can make mistakes. Check important facts.</div>' +
       '</div>';
     document.body.appendChild(pageEl);
-    if (typeof window.efRegisterOverlay === "function") { try { window.efRegisterOverlay("eagle", pageEl, close); } catch (er) {} }   /* phone Back button closes Eagle */
+    if (typeof window.efRegisterOverlay === "function") { try { window.efRegisterOverlay("eagle", pageEl, function () { leave(); }); } catch (er) {} }   /* phone Back button closes Eagle */
     msgsEl = $("egMsgs"); inputEl = $("egInput"); sendEl = $("egSend");
 
-    $("egBack").addEventListener("click", close);
+    $("egBack").addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); leave(); });
     $("egNew").addEventListener("click", newChat);
     $("egTheme").addEventListener("click", function () {
       var t = pageEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -192,7 +192,7 @@
       var cp = e.target.closest("[data-copy]"); if (cp) { copyText(cp); return; }
       var rt = e.target.closest("[data-retry]"); if (rt) { retry(); }
     });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen()) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen()) leave(); });
     applyTheme(theme());
     render();
   }
@@ -308,7 +308,17 @@
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     syncFab();
   }
-  window.addEventListener("popstate", function () { if (isOpen()) close(); });   /* phone Back button closes Eagle */
+  /* leave(): close Eagle and land on the EliteFounders Home screen (used by the arrow and by the phone Back button) */
+  function leave() {
+    close();
+    try {
+      var a = document.querySelector(".page.active");
+      if (a && a.id !== "home" && typeof window.showPage === "function") window.showPage("home", false);
+      setTimeout(function () { var s = history.state || {}; if (!s.efRoot && !s.efDepth) { try { history.replaceState({ efPage: "home", efBase: 1 }, "", "#home"); } catch (e) {} } }, 400);
+    } catch (e) {}
+  }
+  window.efEagleLeave = leave;
+  window.addEventListener("popstate", function () { if (isOpen()) leave(); });   /* phone Back button closes Eagle */
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", fitToViewport, { passive: true });
     window.visualViewport.addEventListener("scroll", fitToViewport, { passive: true });
