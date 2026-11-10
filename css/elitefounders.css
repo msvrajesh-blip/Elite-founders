@@ -1707,7 +1707,7 @@ html[data-theme="dark"]{--chat-bg:#14130f;--chat-pattern:url("data:image/svg+xml
 @media(max-width:560px){.site-footer-inner{padding:0 16px}}
 
 /* ---- Eagle: clean bottom bar ---- */
-.eg-page{height:100dvh;display:flex;flex-direction:column}
+.eg-page{height:100dvh;flex-direction:column}
 .eg-composer{display:flex;align-items:flex-end;gap:8px;margin:0;padding:10px 12px 6px;border-top:1px solid var(--line);background:var(--surface)}
 .eg-input{flex:1;min-height:44px;max-height:140px;padding:11px 14px;border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4;resize:none;outline:none;box-shadow:none}
 .eg-input:focus{border-color:var(--accent);box-shadow:none}
@@ -2269,3 +2269,11 @@ html[data-theme="dark"] .efb-l::after,html[data-theme="dark"] .efb-c::after,html
 .efb-btn.ghost{background:var(--surface-soft);color:var(--ink)}
 html[data-theme="dark"] .efb-btn:not(.ghost){color:#0e1a15}
 @media(prefers-reduced-motion:reduce){.efb-l::after,.efb-c::after,.efb-pill::after{animation:none}#efBoot{transition:none}}
+
+
+/* =====================================================================
+   UPDATE 14 - ROOT-CAUSE FIX for Eagle: an older rule gave .eg-page display:flex all the time, so after the first visit
+   Eagle stayed on screen (full-screen, invisible to the script) when it was "closed". Back / the arrow looked dead and
+   the Home exit toast appeared on top of Eagle. Eagle is now hidden unless it has .show.
+   ===================================================================== */
+.eg-page:not(.show){display:none !important}
