@@ -5,10 +5,10 @@ const last = new Map();
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  const missing = core.missingEnv();
-  if (missing.length || !core.getVapid() || !core.sbEnv()) return res.status(503).json({ error: "push_not_configured", missing });   /* names only, never values */
-  const user = await core.verifyUserToken(req.headers.authorization);
-  if (!user) return res.status(401).json({ error: "Please log in first." });
+  if (!core.getVapid() || !core.sbEnv()) return res.status(503).json({ error: "push_not_configured" });
+  const authHeader = req.headers.authorization || req.headers.Authorization || "";
+  const user = await core.verifyUserToken(authHeader);
+  if (!user) return res.status(401).json({ error: "Your session is missing or expired. Please sign in again." });
   const now = Date.now();
   if (now - (last.get(user.id) || 0) < 8000) return res.status(429).json({ error: "Please wait a few seconds and try again." });
   last.set(user.id, now); if (last.size > 500) last.clear();
