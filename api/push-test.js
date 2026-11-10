@@ -20,6 +20,18 @@ module.exports = async function handler(req, res) {
     const rows = await core.sbGet("push_subscriptions?select=id,user_id,endpoint,p256dh,auth&user_id=eq." + encodeURIComponent(user.id));
     if (!rows.length) return res.status(200).json({ ok: false, devices: 0, error: "No device is registered for push yet." });
     const r = await core.deliver(rows, { title: "Notifications are on", body: "You will get message and activity alerts from The EliteFounders, even when the app is closed.", tag: "ef-test", url: "/#home", ts: Date.now(), kind: "test" }, { urgency: "high", ttl: 600 });
-    return res.status(200).json({ ok: r.sent > 0, devices: rows.length, sent: r.sent, failed: r.failed });
-  } catch (e) { console.error("push-test error:", e && e.message); return res.status(500).json({ error: "push_failed" }); }
+    return res.status(200).json({ ok: r.sent > 0, devices: rows.length, sent: r.sent, failed: r.failed, why: r.why || [] });
+  } catch (e) {
+    const m = String((e && e.message) || ""); console.error("push-test error:", m);
+    const q = m.match(/^supabase_(\d{3})(?:_(.+))?$/); let msg, reason = "unknown";
+    if (q) {
+      const st = +q[1], code = q[2] || ""; reason = "supabase_" + st + (code ? "_" + code : "");
+      if (st === 401 || st === 403) msg = "Server cannot read the database: SUPABASE_SERVICE_ROLE_KEY in Vercel is wrong. Use the Secret key, then Redeploy.";
+      else if (st === 404 || code === "42P01" || code === "PGRST205") msg = "Table push_subscriptions was not found. Run supabase/push-notifications.sql in Supabase.";
+      else if (st === 400) msg = "push_subscriptions has a missing column. Run supabase/push-notifications.sql again.";
+      else msg = "Database error (" + reason + ").";
+    } else if (m === "supabase_not_configured") { msg = "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing in Vercel."; reason = m; }
+    else { msg = "Test could not run (" + (m.replace(/[^A-Za-z0-9 _:.-]/g, "").slice(0, 60) || "unknown") + ")."; }
+    return res.status(500).json({ error: msg, reason });
+  }
 };
