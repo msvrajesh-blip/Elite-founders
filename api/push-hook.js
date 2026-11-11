@@ -12,7 +12,7 @@ module.exports = async function handler(req, res) {
   if (typeof event === "string") { try { event = JSON.parse(event); } catch (e) { return res.status(400).json({ error: "bad_json" }); } }
   try {
     const job = await events.build(event);
-    if (!job) return res.status(200).json({ ok: true, skipped: true });
+    if (!job || job.skip) { console.log("push-hook skipped:", (job && job.skip) || "skipped"); return res.status(200).json({ ok: true, skipped: true, reason: (job && job.skip) || "skipped" }); }
     const subs = await core.subscriptionsFor(job.recipients, job.kind);
     if (!subs.length) return res.status(200).json({ ok: true, devices: 0 });
     const r = await core.deliver(subs, job.payload, job.opts);
