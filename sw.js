@@ -80,20 +80,41 @@ self.addEventListener('fetch', event => {
 
 
 /* ================= PUSH NOTIFICATIONS (work with the app closed) ================= */
+/* The browser only accepts `timestamp` as a plain number (milliseconds).
+   A date string from the database (for example "2026-11-11T10:20:30Z") makes showNotification throw,
+   so the real message never pops up while the Settings test (which sends no timestamp) works fine. */
+function efSafeTimestamp(value) {
+  let n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) n = Date.parse(value);
+  if (!Number.isFinite(n) || n <= 0) return Date.now();
+  if (n < 1e12) n = n * 1000;            /* seconds -> milliseconds */
+  return n;
+}
+
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  if (!data || typeof data !== 'object') data = {};
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     /* the app is open and on screen: it already shows this live, so no system notification (Chrome allows this) */
     if (data.kind !== 'test' && wins.some(c => c.visibilityState === 'visible' && c.focused)) { wins.forEach(c => c.postMessage({ type: 'ef-push', data })); return; }
-    await self.registration.showNotification(String(data.title || 'The EliteFounders').slice(0, 80), {
+    const title = String(data.title || 'The EliteFounders').slice(0, 80);
+    const tag = data.tag ? String(data.tag) : '';
+    const meta = { url: String(data.url || '/#home'), kind: String(data.kind || '') };
+    const options = {
       body: String(data.body || '').slice(0, 200),
       icon: '/icon-192.png', badge: '/badge-72.png',
-      tag: data.tag || undefined, renotify: !!data.tag,
-      timestamp: data.ts || Date.now(), vibrate: [90, 40, 90],
-      data: { url: data.url || '/#home', kind: data.kind || '' }
-    });
+      timestamp: efSafeTimestamp(data.ts), vibrate: [90, 40, 90],
+      data: meta
+    };
+    if (tag) { options.tag = tag; options.renotify = true; }
+    try {
+      await self.registration.showNotification(title, options);
+    } catch (err) {
+      /* last resort: a plain notification, so a message is never silently lost */
+      await self.registration.showNotification(title, { body: options.body, icon: options.icon, data: meta });
+    }
   })());
 });
 
