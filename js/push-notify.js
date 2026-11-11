@@ -6,12 +6,22 @@
   var sb = null; try { sb = typeof efSupabase !== "undefined" ? efSupabase : null; } catch (e) {}
   if (!sb || typeof sb.from !== "function") return;
 
-  async function notify(table, row) {
+  /* remembers what the server said about the last alert this phone triggered, so Settings > Notifications can show it */
+  function remember(o) { try { o.at = Date.now(); window.efPushLast = o; localStorage.setItem("ef_push_last", JSON.stringify(o)); } catch (e) {} }
+
+  async function notify(table, row, attempt) {
     try {
-      var s = ((await sb.auth.getSession()).data || {}).session; var tok = s && s.access_token; if (!tok) return;
+      var s = ((await sb.auth.getSession()).data || {}).session; var tok = s && s.access_token;
+      if (!tok) { remember({ reason: "no_session" }); return; }
       var body = table === "messages" ? { kind: "chat", conversation_id: row.conversation_id } : { kind: "network", network_id: row.network_id, message_id: row.id };
-      fetch("/api/push-message", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(body), keepalive: true }).catch(function () {});
-    } catch (e) {}
+      var r = await fetch("/api/push-message", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(body), keepalive: true });
+      var j = {}; try { j = await r.json(); } catch (e) {}
+      if (r.status >= 500 && !attempt) { setTimeout(function () { notify(table, row, 1); }, 1500); return; }     /* one quiet retry */
+      remember({ status: r.status, reason: j.reason || j.error || (j.ok ? "ok" : "error"), devices: j.devices, sent: j.sent, failed: j.failed, why: j.why });
+    } catch (e) {
+      if (!attempt) { setTimeout(function () { notify(table, row, 1); }, 1500); return; }
+      remember({ reason: "no_connection" });
+    }
   }
 
   var origFrom = sb.from.bind(sb);
