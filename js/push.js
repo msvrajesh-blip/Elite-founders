@@ -203,6 +203,27 @@
   };
   function sw(on, key) { return '<button type="button" class="ef4-switch" role="switch" aria-checked="' + (on ? "true" : "false") + '" data-efpush-pref="' + key + '"></button>'; }
   function prefRow(title, sub, key) { return '<div class="ef4-set-row" data-efpush-row><span><strong>' + title + '</strong><small>' + sub + '</small></span>' + sw(S.prefs[key], key) + '</div>'; }
+  /* plain-words result of the last message alert THIS phone sent to someone else (see js/push-notify.js) */
+  function lastAlertText() {
+    var o = null; try { o = window.efPushLast || JSON.parse(ls("ef_push_last") || "null"); } catch (e) {}
+    if (!o) return "No message sent from this phone yet.";
+    var r = String(o.reason || ""), map = {
+      sent: "Delivered to the other person's phone.",
+      ok: "Accepted by the server.",
+      recipient_has_no_phone_registered: "The other person has not turned on notifications on any phone, so there was nobody to alert.",
+      push_service_refused: "The push service refused it" + (o.why && o.why.length ? " (" + o.why.join(",") + ")" : "") + ".",
+      message_not_found: "The server could not find the message you just sent.",
+      message_too_old: "The server thought the message was too old.",
+      conversation_not_found: "The server could not find this conversation.",
+      sender_not_in_conversation: "The server did not recognise you in this conversation.",
+      network_not_found: "The server could not find this network.",
+      no_recipient: "Nobody to alert for this message.",
+      no_session: "You were signed out. Log in again.",
+      no_connection: "The phone could not reach the server.",
+      push_not_configured: "Notifications are not set up on the server."
+    };
+    return map[r] || ("Server answer: " + (r || o.status || "unknown") + ".");
+  }
   function ui() {
     try { if (typeof window.efRefreshAlertUI === "function") window.efRefreshAlertUI(); } catch (e) {}
     var status = document.querySelector('[data-ef3="notify-status"]'); if (!status) return;
@@ -210,7 +231,8 @@
     var old = document.querySelectorAll("[data-efpush-row]"); old.forEach(function (n) { n.remove(); });
     if (!S.active) return;
     var html = prefRow("Messages", "Chats and replies in your conversations", "messages") + prefRow("Founder Networks", "New messages and invitations", "networks") + prefRow("Activity", "Likes, comments, replies and new followers", "activity") +
-      '<div class="ef4-set-row" data-efpush-row><span><strong>Send a test notification</strong><small>Checks that this phone receives alerts</small></span><button type="button" class="ef4-btn" data-efpush-test>Test</button></div>';
+      '<div class="ef4-set-row" data-efpush-row><span><strong>Send a test notification</strong><small>Checks that this phone receives alerts</small></span><button type="button" class="ef4-btn" data-efpush-test>Test</button></div>' +
+      '<div class="ef4-set-row" data-efpush-row><span><strong>Last message alert you sent</strong><small>' + lastAlertText().replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + '</small></span></div>';
     row.insertAdjacentHTML("afterend", html);
   }
   document.addEventListener("click", function (e) {
