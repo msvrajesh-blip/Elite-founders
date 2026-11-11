@@ -23,25 +23,33 @@ module.exports = async function handler(req, res) {
   body = body || {};
   try {
     let event = null, row = null;
-    if (body.kind === "chat" && events.isUuid(body.conversation_id)) {
-      const rows = await core.sbGet("messages?select=*&conversation_id=eq." + body.conversation_id + "&sender_id=eq." + uid + "&order=created_at.desc&limit=1");
+    if (body.kind === "chat" && events.isId(body.conversation_id)) {
+      const rows = await core.sbGet("messages?select=*&conversation_id=eq." + encodeURIComponent(body.conversation_id) + "&sender_id=eq." + encodeURIComponent(uid) + "&order=created_at.desc&limit=1");
       row = rows[0]; if (row) event = { type: "INSERT", table: "messages", record: row };
-    } else if (body.kind === "network" && events.isUuid(body.network_id)) {
-      const q = events.isUuid(body.message_id) ? "&id=eq." + body.message_id : "";
-      const rows = await core.sbGet("network_messages?select=*&network_id=eq." + body.network_id + "&sender_id=eq." + uid + q + "&order=created_at.desc&limit=1");
+    } else if (body.kind === "network" && events.isId(body.network_id)) {
+      const q = events.isId(body.message_id) ? "&id=eq." + encodeURIComponent(body.message_id) : "";
+      const rows = await core.sbGet("network_messages?select=*&network_id=eq." + encodeURIComponent(body.network_id) + "&sender_id=eq." + encodeURIComponent(uid) + q + "&order=created_at.desc&limit=1");
       row = rows[0]; if (row) event = { type: "INSERT", table: "network_messages", record: row };
-    } else return res.status(400).json({ error: "bad_request" });
+    } else return res.status(400).json({ error: "bad_request", reason: "bad_request" });
 
-    /* only a message that was saved a moment ago, and only the caller's own */
-    if (!row || row.sender_id !== uid || !row.created_at || now - new Date(row.created_at).getTime() > 120000) return res.status(200).json({ ok: true, skipped: true });
+    /* only a message that was saved a moment ago, and only the caller's own.
+       A timestamp without a time zone ("2026-11-11T08:00:00") is UTC in Supabase - add the Z so it is never read as local time. */
+    if (!row) return done(res, { ok: true, skipped: true, reason: "message_not_found" });
+    if (row.sender_id !== uid) return done(res, { ok: true, skipped: true, reason: "not_your_message" });
+    const ca = String(row.created_at || ""), t = ca ? new Date(/(Z|[+-]\d\d:?\d\d)$/i.test(ca) ? ca : ca + "Z").getTime() : NaN;
+    if (!isFinite(t)) return done(res, { ok: true, skipped: true, reason: "no_timestamp" });
+    if (now - t > 120000) return done(res, { ok: true, skipped: true, reason: "message_too_old" });
     const job = await events.build(event);
-    if (!job) return res.status(200).json({ ok: true, skipped: true });
+    if (!job || job.skip) return done(res, { ok: true, skipped: true, reason: (job && job.skip) || "skipped" });
     const subs = await core.subscriptionsFor(job.recipients, job.kind);
-    if (!subs.length) return res.status(200).json({ ok: true, devices: 0 });
+    if (!subs.length) return done(res, { ok: true, devices: 0, reason: "recipient_has_no_phone_registered" });
     const r = await core.deliver(subs, job.payload, job.opts);
-    return res.status(200).json({ ok: true, devices: subs.length, sent: r.sent, failed: r.failed });
+    return done(res, { ok: true, devices: subs.length, sent: r.sent, failed: r.failed, why: r.why || [], reason: r.sent ? "sent" : "push_service_refused" });
   } catch (e) {
     console.error("push-message error:", e && e.message);
-    return res.status(500).json({ error: "push_failed" });
+    return res.status(500).json({ error: "push_failed", reason: String((e && e.message) || "error").replace(/[^A-Za-z0-9 _:.-]/g, "").slice(0, 60) });
   }
 };
+
+/* every outcome is written to the Vercel function log (names and counts only, never message text) and returned to the app */
+function done(res, out) { console.log("push-message:", JSON.stringify({ reason: out.reason, devices: out.devices, sent: out.sent, failed: out.failed, why: out.why })); return res.status(200).json(out); }
