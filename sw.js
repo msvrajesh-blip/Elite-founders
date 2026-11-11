@@ -1,17 +1,17 @@
-/* EliteFounders service worker v23
+/* EliteFounders service worker v24
    - Pages (HTML): network first with a short timeout, so deployed updates always arrive; cached copy only if offline/slow.
    - Versioned CSS/JS/icons (the ?v=NN in index.html): cache first, so repeat visits start almost instantly.
    - Everything else same-origin: network first, cache as fallback.
    Bump EF_VERSION together with the ?v= number in index.html whenever you deploy changes. */
-const EF_VERSION = 'v23';
+const EF_VERSION = 'v24';
 const EF_CACHE = 'elitefounders-shell-' + EF_VERSION;
 const EF_ASSETS = [
   './', './index.html',
-  './css/elitefounders.css?v=23', './js/boot.js?v=23', './js/nav.js?v=23', './js/push.js?v=23', './js/feedback.js?v=23', './badge-72.png', './logo.png', './js/onboarding.js?v=23', './js/update9.js?v=23',
-  './js/data.js?v=23', './js/render.js?v=23', './js/auth.js?v=23', './js/analytics.js?v=23', './js/main.js?v=23',
-  './js/extras.js?v=23', './js/challenge.js?v=23', './js/verified.js?v=23', './js/create-sheet.js?v=23',
-  './js/chat-media.js?v=23', './js/chat-actions.js?v=23', './js/post-preview.js?v=23',
-  './js/update2.js?v=23', './js/update3.js?v=23', './js/update4.js?v=23', './js/update5.js?v=23', './js/eagle.js?v=23', './js/chatkit.js?v=23', './js/theme.js?v=23', './js/networks.js?v=23', './js/badges.js?v=23', './js/pwa.js?v=23', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
+  './css/elitefounders.css?v=24', './js/boot.js?v=24', './js/nav.js?v=24', './js/push.js?v=24', './js/feedback.js?v=24', './js/push-notify.js?v=24', './badge-72.png', './logo.png', './js/onboarding.js?v=24', './js/update9.js?v=24',
+  './js/data.js?v=24', './js/render.js?v=24', './js/auth.js?v=24', './js/analytics.js?v=24', './js/main.js?v=24',
+  './js/extras.js?v=24', './js/challenge.js?v=24', './js/verified.js?v=24', './js/create-sheet.js?v=24',
+  './js/chat-media.js?v=24', './js/chat-actions.js?v=24', './js/post-preview.js?v=24',
+  './js/update2.js?v=24', './js/update3.js?v=24', './js/update4.js?v=24', './js/update5.js?v=24', './js/eagle.js?v=24', './js/chatkit.js?v=24', './js/theme.js?v=24', './js/networks.js?v=24', './js/badges.js?v=24', './js/pwa.js?v=24', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
