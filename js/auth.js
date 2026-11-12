@@ -566,13 +566,30 @@ async function finishProfileSetup() {
         return;
       }
 
-      // Analytics is optional and must never block account creation.
-      if (typeof window.efTrackEvent === "function") {
-        window.efTrackEvent("sign_up", data.session?.user?.id || null);
+      // Supabase hides "already registered" by returning a user with an empty identities list.
+      if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        toast("This email already has an account. Please log in instead.");
+        return;
       }
 
-      currentUser = data.session?.user || null;
-      if (!data.session) {
+      // Log the new member in straight away so they never have to type the email and password again.
+      // If "Confirm email" is off in Supabase, signUp already returns a session. If it did not,
+      // try a normal sign-in with the same details (it only fails while email confirmation is still required).
+      let session = data.session || null;
+      if (!session) {
+        try {
+          const signedIn = await efSupabase.auth.signInWithPassword({ email, password });
+          if (!signedIn.error && signedIn.data?.session) session = signedIn.data.session;
+        } catch (e) { /* handled by the email-confirmation message below */ }
+      }
+
+      // Analytics is optional and must never block account creation.
+      if (typeof window.efTrackEvent === "function") {
+        window.efTrackEvent("sign_up", session?.user?.id || null);
+      }
+
+      currentUser = session?.user || null;
+      if (!session) {
         localStorage.setItem("elitefounders_pending_profile", JSON.stringify({ profile, projects }));
         closeModal("signupModal");
         toast("Account created. Check your email, then return to EliteFounders.");
@@ -735,10 +752,41 @@ function emptyTabState(tab, isOwn) {
   return `<div class="empty" style="grid-column:1/-1">No ${label} yet.${cta}</div>`;
 }
 
+// Only the newest profile / tab request may paint the screen, so a slow answer for a profile you opened earlier can never overwrite the one you are looking at now.
+let efProfileSeq = 0;
+let efProfileTabSeq = 0;
+
+function efResetProfileView() {
+  const text = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  const name = document.getElementById("profileName");
+  if (name) name.textContent = "Loading…";
+  ["profileHandle", "profileTagline", "profileHeadline"].forEach(id => text(id, ""));
+  ["statProjects", "statFollowers", "statFollowing", "statLikes"].forEach(id => text(id, "–"));
+  ["profilePhoto", "profileMetaRow", "profileConnect"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
+  const cover = document.getElementById("profileCover");
+  if (cover) cover.style.backgroundImage = "";
+  ["followActionWrap", "profileActionsTop"].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = "none"; });
+  const box = document.getElementById("profileBox");
+  if (box) box.dataset.profileId = "";
+  const tabs = document.getElementById("profileTabContent");
+  if (tabs) tabs.innerHTML = `<div class="profile-empty">Loading…</div>`;
+}
+
 async function renderProfileTab(profileId, isOwn, tab) {
   if (!requireSupabase() || !profileId) return;
-  const wrap = document.getElementById("profileTabContent");
-  if (!wrap) return;
+  const realWrap = document.getElementById("profileTabContent");
+  if (!realWrap) return;
+  const tabSeq = ++efProfileTabSeq;
+  // Writes from an older request (another tab or another person) are dropped.
+  const wrap = {
+    get innerHTML() { return realWrap.innerHTML; },
+    set innerHTML(html) {
+      const box = document.getElementById("profileBox");
+      if (tabSeq !== efProfileTabSeq) return;
+      if (box && box.dataset.profileId && String(box.dataset.profileId) !== String(profileId)) return;
+      realWrap.innerHTML = html;
+    }
+  };
   wrap.innerHTML = `<div class="profile-empty">Loading…</div>`;
   if (tab === "posts") {
     const { data } = await efSupabase.from("posts").select("*, profiles(name,avatar_url)").eq("profile_id", profileId).order("created_at", { ascending: false });
@@ -958,6 +1006,7 @@ function renderProfile(p, isOwn = true) {
 
 async function viewProfile(id) {
   if (!requireSupabase() || !id) return;
+  const seq = ++efProfileSeq;
 
   const { data, error } = await efSupabase
     .from("profiles")
@@ -979,6 +1028,9 @@ async function viewProfile(id) {
   const followInfo = await getFollowInfo(id);
   const likesReceived = await computeLikesReceived(id);
 
+  // The person opened another profile (or their own) while this one was loading: drop this answer.
+  if (seq !== efProfileSeq) return;
+
   renderProfile(
     {
       ...data,
@@ -998,6 +1050,7 @@ async function viewProfile(id) {
 
 async function loadCurrentProfile() {
   if (!requireSupabase() || !currentUser) return false;
+  const seq = ++efProfileSeq;
 
   const { data, error } = await efSupabase
     .from("profiles")
@@ -1018,8 +1071,10 @@ async function loadCurrentProfile() {
 
   const followInfo = await getFollowInfo(currentUser.id);
   const likesReceived = await computeLikesReceived(currentUser.id);
+  if (!currentUser) return !!data;
 
   if (!data) {
+    if (seq !== efProfileSeq) return false;
     renderProfile(
       {
         id: currentUser.id,
@@ -1049,6 +1104,9 @@ async function loadCurrentProfile() {
     .eq("profile_id", currentUser.id)
     .order("created_at", { ascending: true });
 
+  // A newer profile request (for example opening someone else's profile) is already running: do not paint over it.
+  if (seq !== efProfileSeq || !currentUser) return true;
+
   renderProfile(
     {
       ...data,
@@ -1067,8 +1125,11 @@ async function loadCurrentProfile() {
   return true;
 }
 
+let efLastAuthUserId = null;
+
 async function handleAuthState(user) {
   currentUser = user;
+  efLastAuthUserId = user ? user.id : null;
   updateAuthUI();
   if (typeof efBadgesSync === "function") efBadgesSync(user);
 
@@ -1156,6 +1217,10 @@ async function initAuth() {
   const { data } = await efSupabase.auth.getSession();
   await handleAuthState(data.session?.user || null);
   efSupabase.auth.onAuthStateChange((_event, session) => {
+    // Supabase repeats SIGNED_IN / TOKEN_REFRESHED every time the tab comes back to the front.
+    // For the same signed-in person that must not rebuild the profile page (it replaced the profile you were viewing).
+    const nextId = session?.user?.id || null;
+    if (nextId && nextId === efLastAuthUserId) { currentUser = session.user; return; }
     setTimeout(() => handleAuthState(session?.user || null), 0);
   });
 }
