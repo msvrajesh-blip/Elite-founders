@@ -153,6 +153,8 @@ document.addEventListener("click", async (event)=>{
     else if(action==="openLogin") openLogin();
     else if(action==="my-profile"){
       if(!currentUser){ toast("Please sign in to see your profile"); openLogin(); return; }
+      // If the page still holds somebody else's profile, clear it first so it is never shown as yours while loading.
+      try{ if(document.getElementById("profileBox")?.dataset.profileId !== currentUser.id && typeof efResetProfileView==="function") efResetProfileView(); }catch(e){}
       showPage("profile");
       if(currentUser){
         if(el.classList.contains("ef-tab")){
