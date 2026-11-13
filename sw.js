@@ -1,23 +1,28 @@
-/* EliteFounders service worker v26
+/* EliteFounders service worker v27
    - Pages (HTML): network first with a short timeout, so deployed updates always arrive; cached copy only if offline/slow.
    - Versioned CSS/JS/icons (the ?v=NN in index.html): cache first, so repeat visits start almost instantly.
    - Everything else same-origin: network first, cache as fallback.
    Bump EF_VERSION together with the ?v= number in index.html whenever you deploy changes. */
-const EF_VERSION = 'v26';
+const EF_VERSION = 'v27';
 const EF_CACHE = 'elitefounders-shell-' + EF_VERSION;
+/* The data library (Supabase) comes from a CDN. It is versioned, so it is saved here once and then starts instantly from the phone
+   instead of waiting for the CDN every time the app opens. */
+const EF_CDN_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4';
 const EF_ASSETS = [
   './', './index.html',
-  './css/elitefounders.css?v=26', './js/boot.js?v=26', './js/nav.js?v=26', './js/push.js?v=26', './js/feedback.js?v=26', './js/push-notify.js?v=26', './js/message-alert.js?v=26', './badge-72.png', './logo.png', './js/onboarding.js?v=26', './js/update9.js?v=26',
-  './js/data.js?v=26', './js/render.js?v=26', './js/auth.js?v=26', './js/analytics.js?v=26', './js/main.js?v=26',
-  './js/extras.js?v=26', './js/challenge.js?v=26', './js/verified.js?v=26', './js/create-sheet.js?v=26',
-  './js/chat-media.js?v=26', './js/chat-actions.js?v=26', './js/post-preview.js?v=26',
-  './js/update2.js?v=26', './js/update3.js?v=26', './js/update4.js?v=26', './js/update5.js?v=26', './js/eagle.js?v=26', './js/chatkit.js?v=26', './js/theme.js?v=26', './js/networks.js?v=26', './js/badges.js?v=26', './js/pwa.js?v=26', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
+  './css/elitefounders.css?v=27', './js/boot.js?v=27', './js/nav.js?v=27', './js/push.js?v=27', './js/feedback.js?v=27', './js/push-notify.js?v=27', './js/message-alert.js?v=27', './badge-72.png', './logo.png', './js/onboarding.js?v=27', './js/update9.js?v=27',
+  './js/data.js?v=27', './js/render.js?v=27', './js/auth.js?v=27', './js/analytics.js?v=27', './js/main.js?v=27',
+  './js/extras.js?v=27', './js/challenge.js?v=27', './js/verified.js?v=27', './js/create-sheet.js?v=27',
+  './js/chat-media.js?v=27', './js/chat-actions.js?v=27', './js/post-preview.js?v=27',
+  './js/update2.js?v=27', './js/update3.js?v=27', './js/update4.js?v=27', './js/update5.js?v=27', './js/eagle.js?v=27', './js/chatkit.js?v=27', './js/theme.js?v=27', './js/networks.js?v=27', './js/badges.js?v=27', './js/pwa.js?v=27', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(EF_CACHE)
-      .then(cache => Promise.all(EF_ASSETS.map(path => cache.add(new Request(path, { cache: 'reload' })).catch(() => {}))))
+      .then(cache => Promise.all(EF_ASSETS.map(path => cache.add(new Request(path, { cache: 'reload' })).catch(() => {})).concat([
+        fetch(EF_CDN_LIB, { mode: 'cors' }).then(r => { if (r && r.ok) return cache.put(EF_CDN_LIB, r); }).catch(() => {})
+      ])))
       .then(() => self.skipWaiting())
   );
 });
@@ -62,6 +67,14 @@ function pageStaleWhileRevalidate(request) {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
+  if (request.url === EF_CDN_LIB) {
+    /* saved copy first (rebuilt as a plain script response), the CDN only if nothing is saved yet */
+    event.respondWith(caches.open(EF_CACHE).then(c => c.match(EF_CDN_LIB, { ignoreVary: true })).then(hit => {
+      if (hit) return hit.blob().then(b => new Response(b, { status: 200, headers: { 'Content-Type': 'application/javascript; charset=utf-8' } }));
+      return fetch(request);
+    }).catch(() => fetch(request)));
+    return;
+  }
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   const isPage = request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html');
@@ -91,6 +104,19 @@ function efSafeTimestamp(value) {
   return n;
 }
 
+/* Number on the app icon = notifications still waiting in the tray (a chat with 3 new messages counts 3).
+   Works where the phone supports the Badging API; on every other phone it is silently ignored. */
+async function efUpdateBadge() {
+  try {
+    const list = await self.registration.getNotifications();
+    let n = 0;
+    list.forEach(x => { const d = x.data || {}; if (d.kind !== 'test') n += Math.max(1, Number(d.count) || 1); });
+    const nav = self.navigator;
+    if (nav && n > 0 && nav.setAppBadge) await nav.setAppBadge(n);
+    else if (nav && nav.clearAppBadge) await nav.clearAppBadge();
+  } catch (e) {}
+}
+
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
@@ -99,11 +125,25 @@ self.addEventListener('push', event => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     /* the app is open and on screen: it already shows this live, so no system notification (Chrome allows this) */
     if (data.kind !== 'test' && wins.some(c => c.visibilityState === 'visible' && c.focused)) { wins.forEach(c => c.postMessage({ type: 'ef-push', data })); return; }
-    const title = String(data.title || 'The EliteFounders').slice(0, 80);
+    let title = String(data.title || 'The EliteFounders').slice(0, 80);
     const tag = data.tag ? String(data.tag) : '';
-    const meta = { url: String(data.url || '/#home'), kind: String(data.kind || '') };
+    const meta = { url: String(data.url || '/#home'), kind: String(data.kind || ''), count: 1, ids: [] };
+    let body = String(data.body || '').slice(0, 200);
+    /* messages of the same chat share one notification: keep a running count, and ignore the same message arriving twice */
+    if (tag && (data.kind === 'message' || data.kind === 'network')) {
+      try {
+        const prev = (await self.registration.getNotifications({ tag }))[0];
+        const pd = (prev && prev.data) || {};
+        const ids = Array.isArray(pd.ids) ? pd.ids.slice(-30) : [];
+        if (data.mid && ids.indexOf(String(data.mid)) >= 0) return;          /* duplicate delivery of a message already shown */
+        meta.count = prev ? (Number(pd.count) || 1) + 1 : 1;
+        meta.ids = ids;
+        if (meta.count > 1) body = (meta.count + ' new messages \u00b7 ' + body).slice(0, 200);
+      } catch (e) {}
+    }
+    if (data.mid) meta.ids.push(String(data.mid));
     const options = {
-      body: String(data.body || '').slice(0, 200),
+      body,
       icon: '/icon-192.png', badge: '/badge-72.png',
       timestamp: efSafeTimestamp(data.ts), vibrate: [90, 40, 90],
       data: meta
@@ -115,11 +155,13 @@ self.addEventListener('push', event => {
       /* last resort: a plain notification, so a message is never silently lost */
       await self.registration.showNotification(title, { body: options.body, icon: options.icon, data: meta });
     }
+    if (data.kind !== 'test') await efUpdateBadge();
   })());
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
+  event.waitUntil(efUpdateBadge());
   let target; try { target = new URL((event.notification.data && event.notification.data.url) || '/#home', self.location.origin); } catch (e) { target = new URL('/#home', self.location.origin); }
   if (target.origin !== self.location.origin) target = new URL('/#home', self.location.origin);
   event.waitUntil((async () => {
