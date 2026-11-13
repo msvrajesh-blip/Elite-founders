@@ -1,20 +1,20 @@
-/* EliteFounders service worker v28
+/* EliteFounders service worker v29
    - Pages (HTML): network first with a short timeout, so deployed updates always arrive; cached copy only if offline/slow.
    - Versioned CSS/JS/icons (the ?v=NN in index.html): cache first, so repeat visits start almost instantly.
    - Everything else same-origin: network first, cache as fallback.
    Bump EF_VERSION together with the ?v= number in index.html whenever you deploy changes. */
-const EF_VERSION = 'v28';
+const EF_VERSION = 'v29';
 const EF_CACHE = 'elitefounders-shell-' + EF_VERSION;
 /* The data library (Supabase) comes from a CDN. It is versioned, so it is saved here once and then starts instantly from the phone
    instead of waiting for the CDN every time the app opens. */
 const EF_CDN_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4';
 const EF_ASSETS = [
   './', './index.html',
-  './css/elitefounders.css?v=28', './js/boot.js?v=28', './js/nav.js?v=28', './js/push.js?v=28', './js/feedback.js?v=28', './js/push-notify.js?v=28', './js/message-alert.js?v=28', './badge-72.png', './logo.png', './js/onboarding.js?v=28', './js/update9.js?v=28',
-  './js/data.js?v=28', './js/render.js?v=28', './js/auth.js?v=28', './js/analytics.js?v=28', './js/main.js?v=28',
-  './js/extras.js?v=28', './js/challenge.js?v=28', './js/verified.js?v=28', './js/create-sheet.js?v=28',
-  './js/chat-media.js?v=28', './js/chat-actions.js?v=28', './js/post-preview.js?v=28',
-  './js/update2.js?v=28', './js/update3.js?v=28', './js/update4.js?v=28', './js/update5.js?v=28', './js/eagle.js?v=28', './js/chatkit.js?v=28', './js/theme.js?v=28', './js/networks.js?v=28', './js/badges.js?v=28', './js/pwa.js?v=28', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
+  './css/elitefounders.css?v=29', './js/boot.js?v=29', './js/nav.js?v=29', './js/push.js?v=29', './js/feedback.js?v=29', './js/push-notify.js?v=29', './js/message-alert.js?v=29', './badge-72.png', './logo.png', './js/onboarding.js?v=29', './js/update9.js?v=29',
+  './js/data.js?v=29', './js/render.js?v=29', './js/auth.js?v=29', './js/analytics.js?v=29', './js/main.js?v=29',
+  './js/extras.js?v=29', './js/challenge.js?v=29', './js/verified.js?v=29', './js/create-sheet.js?v=29',
+  './js/chat-media.js?v=29', './js/chat-actions.js?v=29', './js/post-preview.js?v=29',
+  './js/update2.js?v=29', './js/update3.js?v=29', './js/update4.js?v=29', './js/update5.js?v=29', './js/eagle.js?v=29', './js/chatkit.js?v=29', './js/theme.js?v=29', './js/networks.js?v=29', './js/badges.js?v=29', './js/pwa.js?v=29', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
@@ -129,13 +129,21 @@ self.addEventListener('push', event => {
     const tag = data.tag ? String(data.tag) : '';
     const meta = { url: String(data.url || '/#home'), kind: String(data.kind || ''), count: 1, ids: [] };
     let body = String(data.body || '').slice(0, 200);
-    /* messages of the same chat share one notification: keep a running count, and ignore the same message arriving twice */
-    if (tag && (data.kind === 'message' || data.kind === 'network')) {
+    let finalTag = tag, dup = false;
+    if (tag && data.mid && (data.kind === 'message' || data.kind === 'network')) {
+      /* every message is its own notification, so the number on the app icon = the number of unread messages */
+      finalTag = tag + '~' + String(data.mid).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      meta.group = tag;
+      try {
+        if ((await self.registration.getNotifications({ tag: finalTag })).length) dup = true;   /* same message delivered twice: refresh it quietly (Chrome needs every push to show something) */
+        const same = (await self.registration.getNotifications()).filter(n => n.data && n.data.group === tag).sort((x, y) => (x.timestamp || 0) - (y.timestamp || 0));
+        while (!dup && same.length >= 20) same.shift().close();                                          /* keep the tray tidy: newest 20 per chat */
+      } catch (e) {}
+    } else if (tag && (data.kind === 'message' || data.kind === 'network')) {
       try {
         const prev = (await self.registration.getNotifications({ tag }))[0];
         const pd = (prev && prev.data) || {};
         const ids = Array.isArray(pd.ids) ? pd.ids.slice(-30) : [];
-        if (data.mid && ids.indexOf(String(data.mid)) >= 0) return;          /* duplicate delivery of a message already shown */
         meta.count = prev ? (Number(pd.count) || 1) + 1 : 1;
         meta.ids = ids;
         if (meta.count > 1) body = (meta.count + ' new messages \u00b7 ' + body).slice(0, 200);
@@ -148,7 +156,7 @@ self.addEventListener('push', event => {
       timestamp: efSafeTimestamp(data.ts), vibrate: [90, 40, 90],
       data: meta
     };
-    if (tag) { options.tag = tag; options.renotify = true; }
+    if (finalTag) { options.tag = finalTag; options.renotify = !dup; if (dup) options.silent = true; }
     try {
       await self.registration.showNotification(title, options);
     } catch (err) {
@@ -161,7 +169,12 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  event.waitUntil(efUpdateBadge());
+  const grp = event.notification.data && event.notification.data.group;
+  event.waitUntil((async () => {
+    /* opening a chat clears all of its waiting alerts, then the icon number is recounted */
+    if (grp) { try { (await self.registration.getNotifications()).forEach(n => { if (n.data && n.data.group === grp) n.close(); }); } catch (e) {} }
+    await efUpdateBadge();
+  })());
   let target; try { target = new URL((event.notification.data && event.notification.data.url) || '/#home', self.location.origin); } catch (e) { target = new URL('/#home', self.location.origin); }
   if (target.origin !== self.location.origin) target = new URL('/#home', self.location.origin);
   event.waitUntil((async () => {
@@ -172,6 +185,8 @@ self.addEventListener('notificationclick', event => {
     await self.clients.openWindow(target.href);      /* app was closed: opens the app straight on the right chat / screen */
   })());
 });
+
+self.addEventListener('notificationclose', event => { event.waitUntil(efUpdateBadge()); });
 
 /* the browser rotated the push address: get a new one; the app saves it to the database the next time it opens */
 self.addEventListener('pushsubscriptionchange', event => {
