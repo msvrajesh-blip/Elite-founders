@@ -13,9 +13,12 @@ module.exports = async function handler(req, res) {
   try {
     const job = await events.build(event);
     if (!job || job.skip) { console.log("push-hook skipped:", (job && job.skip) || "skipped"); return res.status(200).json({ ok: true, skipped: true, reason: (job && job.skip) || "skipped" }); }
+    const dkey = job.payload.mid ? job.payload.kind + ":" + job.payload.mid : "";
+    if (dkey && core.wasSent(dkey)) return res.status(200).json({ ok: true, skipped: true, reason: "already_sent" });
     const subs = await core.subscriptionsFor(job.recipients, job.kind);
     if (!subs.length) return res.status(200).json({ ok: true, devices: 0 });
     const r = await core.deliver(subs, job.payload, job.opts);
+    if (dkey && r.sent) core.markSent(dkey);
     return res.status(200).json({ ok: true, devices: subs.length, sent: r.sent, failed: r.failed, removed: r.removed });
   } catch (e) {
     console.error("push-hook error:", e && e.message);
