@@ -115,36 +115,38 @@
   }
 
   /* ---------- send a photo ---------- */
-  window.efSendChatPhoto=async function(file){
-    if(sendingPhoto) return;
-    if(typeof requireSupabase==="function"&&!requireSupabase()) return;
-    if(!currentConversationId||!currentUser){ toast("Open a chat first"); return; }
-    if(!file||!/^image\//i.test(file.type||"")){ toast("Please choose an image"); return; }
-    if(file.size>MAX_PICK){ toast("Image is too large (max 15 MB)"); return; }
+  window.efSendChatPhoto=async function(file,label){
+    if(sendingPhoto) return false;
+    if(typeof requireSupabase==="function"&&!requireSupabase()) return false;
+    if(!currentConversationId||!currentUser){ toast("Open a chat first"); return false; }
+    if(!file||!/^image\//i.test(file.type||"")){ toast("Please choose an image"); return false; }
+    if(file.size>MAX_PICK){ toast("Image is too large (max 15 MB)"); return false; }
     var cm=(typeof efChatComposerMode==="function")?efChatComposerMode():{};
-    if(cm.editId){ toast("Finish or cancel editing first"); return; }
+    if(cm.editId){ toast("Finish or cancel editing first"); return false; }
     var convId=currentConversationId, userId=currentUser.id, replyId=cm.replyId||null;
     var attach=document.getElementById("chatAttachBtn");
     sendingPhoto=true; if(attach){attach.disabled=true; attach.setAttribute("aria-busy","true");}
-    toast("Sending photo…");
+    toast(label||"Sending photo…");
     var path=String(convId)+"/"+uid()+".jpg";
     try{
       var blob=await compress(file);
       var up=await efSupabase.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
-      if(up.error){ toast("Photo upload failed: "+(up.error.message||"storage error")); return; }
+      if(up.error){ toast("Photo upload failed: "+(up.error.message||"storage error")); return false; }
       var row={conversation_id:convId,sender_id:userId,text:"",image_path:path};
       if(replyId) row.reply_to=replyId;
       var ins=await efSupabase.from("messages").insert(row);
       if(ins.error){
         efSupabase.storage.from(BUCKET).remove([path]).catch(function(){});
         toast("Photo could not be sent: "+(ins.error.message||"database error"));
-        return;
+        return false;
       }
       if(replyId&&typeof efChatClearMode==="function") efChatClearMode();
       if(typeof scheduleMessageBadgeRefresh==="function") scheduleMessageBadgeRefresh(0);
+      return true;
     }catch(err){
       console.warn("Photo send failed:",err&&err.message);
       toast("Photo could not be sent. Please try again.");
+      return false;
     }finally{
       sendingPhoto=false; if(attach){attach.disabled=false; attach.removeAttribute("aria-busy");}
     }
@@ -209,11 +211,33 @@
   });
   document.addEventListener("change",function(e){
     if(e.target&&e.target.id==="chatPhotoInput"){
-      var f=e.target.files&&e.target.files[0];
+      var list=Array.prototype.slice.call(e.target.files||[]);
       e.target.value="";
-      if(f) efSendChatPhoto(f);
+      if(!list.length) return;
+      if(list.length===1){ efSendChatPhoto(list[0]); return; }
+      sendMany(list);
     }
   });
+  /* several photos picked at once: they are sent one after another, in the order they were chosen */
+  var MAX_MANY=10, sendingMany=false;
+  async function sendMany(list){
+    if(sendingMany) return;
+    list=list.filter(function(f){return f&&/^image\//i.test(f.type||"");});
+    if(!list.length){ toast("Please choose images"); return; }
+    if(list.length>MAX_MANY){ toast("You can send up to "+MAX_MANY+" photos at a time"); list=list.slice(0,MAX_MANY); }
+    sendingMany=true;
+    var ok=0, convAtStart=currentConversationId;
+    try{
+      for(var i=0;i<list.length;i++){
+        if(currentConversationId!==convAtStart) break;          // the person left this chat
+        var done=await efSendChatPhoto(list[i],"Sending photo "+(i+1)+" of "+list.length+"…");
+        if(done) ok++; else if(currentConversationId!==convAtStart) break;
+      }
+    }finally{ sendingMany=false; }
+    if(ok&&ok<list.length) toast(ok+" of "+list.length+" photos sent");
+    else if(ok) toast(ok+" photos sent");
+  }
+
   // Esc closes the photo first, without also closing the chat underneath.
   document.addEventListener("keydown",function(e){
     if(e.key==="Escape"&&viewer&&viewer.classList.contains("show")){
