@@ -110,7 +110,7 @@
         '<div class="nw-msgs" id="nwMsgs" aria-live="polite"></div>' +
         '<div class="nw-banner" id="nwBanner" hidden><div class="nw-banner-text"><b></b><span></span></div><button type="button" class="nw-banner-x" aria-label="Cancel">' + ICON.x + '</button></div>' +
         '<div class="nw-composer" id="nwComposer">' +
-          '<button type="button" class="nw-attach" id="nwAttach" aria-label="Send a photo">' + ICON.image + '</button><input type="file" id="nwPhoto" accept="image/*" hidden>' +
+          '<button type="button" class="nw-attach" id="nwAttach" aria-label="Send a photo">' + ICON.image + '</button><input type="file" id="nwPhoto" accept="image/*" multiple hidden>' +
           '<textarea id="nwInput" rows="1" maxlength="4000" placeholder="Message the network…" aria-label="Message" enterkeyhint="send"></textarea>' +
           '<button type="button" class="nw-send" id="nwSend" aria-label="Send" disabled>' + ICON.send + '</button>' +
         '</div>' +
@@ -150,7 +150,7 @@
       if (!S.member) { say("Join this network to send photos"); return; }
       $("nwPhoto").click();
     });
-    $("nwPhoto").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) sendPhoto(f); });
+    $("nwPhoto").addEventListener("change", async function (e) { var list = Array.prototype.slice.call(e.target.files || [], 0, 10); e.target.value = ""; for (var i = 0; i < list.length; i++) { if (list.length > 1) say("Sending photo " + (i + 1) + " of " + list.length + "…"); await sendPhoto(list[i]); } });
     msgsEl.addEventListener("click", function (e) { var im = e.target.closest("img.nm-img"); if (im && im.getAttribute("src")) openViewer(im.getAttribute("src")); });
 
     K.bind(msgsEl, {
