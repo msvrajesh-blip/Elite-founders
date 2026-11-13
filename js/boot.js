@@ -12,7 +12,7 @@
   function stripReady() { return !!document.querySelector(".ef4-dm-rail"); }
   function finish() {
     if (done) return; done = true; clearInterval(iv); clearTimeout(slow); clearTimeout(hard);
-    var wait = Math.max(0, 260 - (Date.now() - t0));                 /* never flash: keep it on screen for at least a moment */
+    var wait = Math.max(0, 120 - (Date.now() - t0));                 /* never flash: keep it on screen for at least a moment */
     setTimeout(function () {
       el.classList.add("out");
       setTimeout(function () { root.classList.remove("ef-boot", "ef-boot-in"); el.remove(); }, 240);
@@ -26,7 +26,7 @@
   var iv = setInterval(function () {
     if (!realReady()) return;
     if (!loadedAt) loadedAt = Date.now();
-    var grace = Date.now() - loadedAt > 1200;                        /* some people simply have no messages yet - do not wait for ever */
+    var grace = Date.now() - loadedAt > 450;                        /* some people simply have no messages yet - do not wait for ever */
     if (!signedIn || ((stripReady() || grace) && (dailyReady() || grace))) finish();
   }, 100);
   /* slow connection: say so and offer a way out, but keep waiting */
