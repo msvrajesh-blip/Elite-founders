@@ -41,9 +41,12 @@ module.exports = async function handler(req, res) {
     if (now - t > 120000) return done(res, { ok: true, skipped: true, reason: "message_too_old" });
     const job = await events.build(event);
     if (!job || job.skip) return done(res, { ok: true, skipped: true, reason: (job && job.skip) || "skipped" });
+    const dkey = job.payload.mid ? job.payload.kind + ":" + job.payload.mid : "";
+    if (dkey && core.wasSent(dkey)) return done(res, { ok: true, skipped: true, reason: "already_sent" });
     const subs = await core.subscriptionsFor(job.recipients, job.kind);
     if (!subs.length) return done(res, { ok: true, devices: 0, reason: "recipient_has_no_phone_registered" });
     const r = await core.deliver(subs, job.payload, job.opts);
+    if (dkey && r.sent) core.markSent(dkey);
     return done(res, { ok: true, devices: subs.length, sent: r.sent, failed: r.failed, why: r.why || [], reason: r.sent ? "sent" : "push_service_refused" });
   } catch (e) {
     console.error("push-message error:", e && e.message);
