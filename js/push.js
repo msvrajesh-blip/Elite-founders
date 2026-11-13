@@ -220,7 +220,9 @@
       no_recipient: "Nobody to alert for this message.",
       no_session: "You were signed out. Log in again.",
       no_connection: "The phone could not reach the server.",
-      push_not_configured: "Notifications are not set up on the server."
+      push_not_configured: "Notifications are not set up on the server.",
+      already_sent: "Delivered (the server had already sent it).",
+      message_deleted: "The message was deleted before it could be sent."
     };
     return map[r] || ("Server answer: " + (r || o.status || "unknown") + ".");
   }
