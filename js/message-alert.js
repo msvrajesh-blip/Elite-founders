@@ -134,10 +134,45 @@
     } catch (e) { console.warn("message alert:", e && e.message); }
   }
 
+  /* ---------- backup check ----------
+     The live connection can silently drop (weak signal, phone sleeping, realtime not enabled for the table).
+     Every few seconds while the app is on screen, ask the database for new unread messages too.
+     A message that already alerted through the live connection is never alerted twice (see "seen"). */
+  var pollSince = null, polling = false;
+  async function pollBase() {
+    try {
+      var uid = me(); if (!uid || !sb()) return;
+      var r = await sb().from("messages").select("created_at").neq("sender_id", uid).order("created_at", { ascending: false }).limit(1);
+      if (!r || r.error) return;
+      if (me() !== uid) return;
+      pollSince = (r.data && r.data[0] && r.data[0].created_at) || new Date().toISOString();
+    } catch (e) {}
+  }
+  async function pollNow() {
+    if (polling || document.hidden) return;
+    var uid = me(); if (!uid || !sb() || uid !== subUser) return;
+    if (!pollSince) { await pollBase(); return; }
+    polling = true;
+    try {
+      var r = await sb().from("messages").select("id,conversation_id,sender_id,text,image_path,deleted_at,created_at")
+        .neq("sender_id", uid).eq("seen", false).gt("created_at", pollSince).order("created_at", { ascending: true }).limit(10);
+      if (!r || r.error || !r.data || me() !== uid) return;
+      for (var i = 0; i < r.data.length; i++) {
+        var m = r.data[i];
+        if (m.created_at && (!pollSince || m.created_at > pollSince)) pollSince = m.created_at;
+        await onInsert({ new: m });
+      }
+    } catch (e) { /* try again on the next tick */ }
+    finally { polling = false; }
+  }
+  setInterval(pollNow, 10000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(pollNow, 600); });
+
   function subscribe(uid) {
     var c = sb(); if (!c || !c.channel) return;
     unsubscribe();
     subUser = uid;
+    pollSince = null; pollBase();
     try {
       channel = c.channel("ef-msg-alert-" + uid)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, onInsert)
@@ -147,7 +182,7 @@
   function unsubscribe() {
     var c = sb();
     if (channel && c) { try { c.removeChannel(channel); } catch (e) {} }
-    channel = null; subUser = null; convCache = {}; seen = {};
+    channel = null; subUser = null; convCache = {}; seen = {}; pollSince = null;
     hide();
   }
 
