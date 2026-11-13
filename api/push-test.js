@@ -17,8 +17,11 @@ module.exports = async function handler(req, res) {
   if (now - (last.get(user.id) || 0) < 8000) return res.status(429).json({ error: "Please wait a few seconds and try again." });
   last.set(user.id, now); if (last.size > 500) last.clear();
   try {
+    let delay = 0;
+    try { let b = req.body; if (typeof b === "string") b = JSON.parse(b); delay = Math.max(0, Math.min(7, Number(b && b.delay) || 0)); } catch (e) { delay = 0; }
     const rows = await core.sbGet("push_subscriptions?select=id,user_id,endpoint,p256dh,auth&user_id=eq." + encodeURIComponent(user.id));
     if (!rows.length) return res.status(200).json({ ok: false, devices: 0, error: "No device is registered for push yet." });
+    if (delay) await new Promise((ok) => setTimeout(ok, delay * 1000));      /* lets the person close the app first, to prove closed-app delivery */
     const r = await core.deliver(rows, { title: "Notifications are on", body: "You will get message and activity alerts from The EliteFounders, even when the app is closed.", tag: "ef-test", url: "/#home", ts: Date.now(), kind: "test" }, { urgency: "high", ttl: 600 });
     return res.status(200).json({ ok: r.sent > 0, devices: rows.length, sent: r.sent, failed: r.failed, why: r.why || [] });
   } catch (e) {
