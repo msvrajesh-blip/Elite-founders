@@ -14,6 +14,27 @@ function requireSupabase() {
   return false;
 }
 
+/* Shrinks a big photo on the phone before it is uploaded (posts, launches, profile and cover photos), so the feed loads faster for everyone.
+   Small files, GIFs and anything that cannot be re-encoded are returned unchanged - it can never block an upload. */
+async function efShrinkImage(file, maxEdge) {
+  try {
+    if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type || "") || file.size < 350 * 1024) return file;
+    let src;
+    try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { return file; }
+    const w0 = src.width, h0 = src.height; if (!w0 || !h0) return file;
+    const k = Math.min(1, (maxEdge || 1600) / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    cv.getContext("2d").drawImage(src, 0, 0, w, h);
+    if (src.close) src.close();
+    const type = String(file.type).toLowerCase();                                  /* same format as the original, so storage rules never object */
+    const blob = await new Promise(r => cv.toBlob(r, type, 0.82));
+    if (!blob || blob.type !== type || blob.size >= file.size) return file;        /* only use it when it is really smaller */
+    const ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
+    return new File([blob], (file.name || "photo").replace(/\.[^.]+$/, "") + "." + ext, { type });
+  } catch (e) { return file; }
+}
+
 let efPeopleCacheLoaded = false;
 let efPeopleCacheLoading = null;
 
@@ -379,6 +400,7 @@ function updateAuthUI() {
 
 async function uploadProfilePhoto(userId, file) {
   if (!requireSupabase() || !file) return null;
+  file = await efShrinkImage(file, 800);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${userId}/${Date.now()}.${ext || "jpg"}`;
 
@@ -814,9 +836,10 @@ async function renderProfileTab(profileId, isOwn, tab) {
 }
 
 async function uploadCoverPhotoFromInput(e) {
-  const file = e.target.files?.[0];
+  let file = e.target.files?.[0];
   if (!file || !currentUser) return;
   toast("Uploading cover photo...");
+  file = await efShrinkImage(file, 1600);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${currentUser.id}/cover/${Date.now()}.${ext || "jpg"}`;
   const { error } = await efSupabase.storage.from("avatars").upload(path, file, { upsert: true, contentType: file.type || "image/jpeg" });
@@ -1244,6 +1267,7 @@ function skipLaunchPhoto() {
 
 async function uploadLaunchImage(userId, file) {
   if (!requireSupabase() || !file) return null;
+  file = await efShrinkImage(file, 1600);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${userId}/launches/${Date.now()}.${ext || "jpg"}`;
 
@@ -1275,6 +1299,7 @@ function previewPostPhoto(e) {
 
 async function uploadPostImage(userId, file) {
   if (!requireSupabase() || !file) return null;
+  file = await efShrinkImage(file, 1600);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${userId}/posts/${Date.now()}.${ext || "jpg"}`;
 
