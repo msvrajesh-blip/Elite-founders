@@ -508,6 +508,7 @@ function safeSetupFilters(){
   catch(err){ console.error("EliteFounders filters setup failed:", err); }
 }
 
+try{ if(typeof currentUser!=="undefined" && currentUser && typeof updateAuthUI==="function") updateAuthUI(); }catch(_){ }
 safeRenderAll();
 safeSetupFilters();
 
