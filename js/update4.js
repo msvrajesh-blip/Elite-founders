@@ -111,7 +111,23 @@
      3. MESSAGES: one fast data layer for the badge, Home strip and Messages page
      ========================================================= */
   var TH = { list: [], loaded: false, error: false, uid: null, at: 0, loading: null, again: false, prev: {} };
-  function resetTH() { TH.list = []; TH.loaded = false; TH.error = false; TH.uid = null; TH.at = 0; TH.prev = {}; }
+  function resetTH() { TH.list = []; TH.loaded = false; TH.error = false; TH.uid = null; TH.at = 0; TH.prev = {}; TH.quiet = false; }
+
+  /* last-seen copy of the Messages list, kept on this phone only (cleared when you log out).
+     The Home message strip is drawn from it the instant the app opens, then refreshed from the server. */
+  var TH_KEY = "ef_threads_v1";
+  function saveThreadCache(id, list) {
+    try { localStorage.setItem(TH_KEY, JSON.stringify({ uid: id, ts: Date.now(), list: list.slice(0, 30) })); } catch (_) {}
+  }
+  function loadThreadCache(id) {
+    try {
+      var c = JSON.parse(localStorage.getItem(TH_KEY) || "null");
+      if (!c || c.uid !== id || !Array.isArray(c.list) || !c.list.length || Date.now() - c.ts > 14 * 864e5) return false;
+      TH.list = c.list; TH.loaded = true; TH.uid = id; TH.at = 0; TH.quiet = true;   /* quiet: no "new message" toasts for things already shown last time */
+      return true;
+    } catch (_) { return false; }
+  }
+  window.efClearMessageCache = function () { try { localStorage.removeItem(TH_KEY); } catch (_) {} };
 
   function previewOf(m, myId) {
     if (!m) return "Say hello";
@@ -158,6 +174,7 @@
       if (uid() !== id) return TH.list;
       announceIncoming(list);
       TH.list = list; TH.loaded = true; TH.error = false; TH.uid = id; TH.at = Date.now();
+      saveThreadCache(id, list);
       paintMessages();
       return list;
     }).catch(function (e) {
@@ -177,12 +194,12 @@
     return !!(m && m.classList.contains("show") && o && o.value === otherId);
   }
   function announceIncoming(list) {
-    if (TH.loaded && document.visibilityState === "visible") {
+    if (TH.loaded && !TH.quiet && document.visibilityState === "visible") {
       list.forEach(function (t) {
         if (t.unread > (TH.prev[t.otherId] || 0) && !chatOpenWith(t.otherId)) say((first(t.name) || "New message") + ": " + String(t.preview).slice(0, 44));
       });
     }
-    var next = {}; list.forEach(function (t) { next[t.otherId] = t.unread; }); TH.prev = next;
+    var next = {}; list.forEach(function (t) { next[t.otherId] = t.unread; }); TH.prev = next; TH.quiet = false;
   }
 
   function unreadTotal() { return TH.list.reduce(function (n, t) { return n + (t.unread || 0); }, 0); }
@@ -604,8 +621,9 @@
     if (id === lastUid) return;
     lastUid = id;
     resetTH(); resetNF(); SEEN.ready = false;
+    if (id) loadThreadCache(id);                                     /* Home strip appears at once from the last-seen list */
     paintMessages();
-    if (id) setTimeout(function () { refreshThreads(true); refreshNotifs(false); }, 400); /* prefetch so both pages open instantly */
+    if (id) { refreshThreads(true); setTimeout(function () { refreshNotifs(false); }, 250); } /* prefetch so both pages open instantly */
   }
 
   function init() {
