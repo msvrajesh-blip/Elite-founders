@@ -211,7 +211,7 @@ function findPostOwner(type, id) {
 let editingProfile = false;
 let profilePhotoFile = null;
 let profileLocationWasSkipped = false;
-let currentUser = null;
+let currentUser = (typeof window !== "undefined" && window.__efKnownUser) || null;   /* saved sign-in read by js/fastboot.js: no logged-out flash */
 let editingLaunchId = null;
 let launchImageFile = null;
 let editingIdeaId = null;
@@ -1074,26 +1074,23 @@ async function viewProfile(id) {
 async function loadCurrentProfile() {
   if (!requireSupabase() || !currentUser) return false;
   const seq = ++efProfileSeq;
+  const uidNow = currentUser.id;
 
-  const { data, error } = await efSupabase
-    .from("profiles")
-    .select("*")
-    .eq("id", currentUser.id)
-    .maybeSingle();
+  /* All the pieces of your profile are asked for AT THE SAME TIME (before: one after the other, about six round trips in a row). */
+  const [profRes, unreadRes, followInfo, likesReceived, projRes] = await Promise.all([
+    efSupabase.from("profiles").select("*").eq("id", uidNow).maybeSingle(),
+    efSupabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", uidNow).eq("read", false),
+    getFollowInfo(uidNow),
+    computeLikesReceived(uidNow),
+    efSupabase.from("projects").select("title,url,tags,status,icon").eq("profile_id", uidNow).order("created_at", { ascending: true })
+  ]);
 
+  const { data, error } = profRes;
   if (error) {
     console.error("Current profile load failed", error);
     return false;
   }
-
-  const { count: unreadCount } = await efSupabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("recipient_id", currentUser.id)
-    .eq("read", false);
-
-  const followInfo = await getFollowInfo(currentUser.id);
-  const likesReceived = await computeLikesReceived(currentUser.id);
+  const unreadCount = unreadRes && unreadRes.count;
   if (!currentUser) return !!data;
 
   if (!data) {
@@ -1121,14 +1118,17 @@ async function loadCurrentProfile() {
     return false;
   }
 
-  const { data: projects } = await efSupabase
-    .from("projects")
-    .select("title,url,tags,status,icon")
-    .eq("profile_id", currentUser.id)
-    .order("created_at", { ascending: true });
+  const projects = projRes && projRes.data;
 
   // A newer profile request (for example opening someone else's profile) is already running: do not paint over it.
   if (seq !== efProfileSeq || !currentUser) return true;
+
+  /* remember a small copy so the next start can show your name, photo and counts at once (see js/fastboot.js) */
+  try {
+    localStorage.setItem("ef_me_v1", JSON.stringify({ uid: uidNow, ts: Date.now(), p: {
+      name: data.name || "", tagline: data.tagline || "", bio: data.bio || "", avatar_url: data.avatar_url || "",
+      projects: (projects || []).length, followers: followInfo.followers, following: followInfo.following, likes: likesReceived } }));
+  } catch (e) {}
 
   renderProfile(
     {
@@ -1157,6 +1157,7 @@ async function handleAuthState(user) {
   if (typeof efBadgesSync === "function") efBadgesSync(user);
 
   if (!user) {
+    try { localStorage.removeItem("ef_me_v1"); if (typeof window.efClearMessageCache === "function") window.efClearMessageCache(); } catch (e) {}
     stopMessageBadgeUpdates();
     stopNotificationBadgeUpdates();
     renderProfile({
@@ -1238,7 +1239,10 @@ async function handleAuthState(user) {
 async function initAuth() {
   if (!requireSupabase()) return;
   const { data } = await efSupabase.auth.getSession();
-  await handleAuthState(data.session?.user || null);
+  const startUser = data.session?.user || null;
+  /* A signed-in person is recognised right here; the profile / counts keep loading in the background instead of holding up the whole start-up. */
+  const authDone = handleAuthState(startUser).catch(e => console.warn("EliteFounders auth state:", e && e.message));
+  if (!startUser) await authDone;
   efSupabase.auth.onAuthStateChange((_event, session) => {
     // Supabase repeats SIGNED_IN / TOKEN_REFRESHED every time the tab comes back to the front.
     // For the same signed-in person that must not rebuild the profile page (it replaced the profile you were viewing).
