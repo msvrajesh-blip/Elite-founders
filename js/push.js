@@ -242,6 +242,7 @@
     var html = prefRow("Messages", "Chats and replies in your conversations", "messages") + prefRow("Founder Networks", "New messages and invitations", "networks") + prefRow("Activity", "Likes, comments, replies and new followers", "activity") +
       '<div class="ef4-set-row" data-efpush-row><span><strong>Send a test notification</strong><small>Checks that this phone receives alerts</small></span><button type="button" class="ef4-btn" data-efpush-test>Test</button></div>' +
       '<div class="ef4-set-row" data-efpush-row><span><strong>Test with the app closed</strong><small>Tap, then close the app. The alert arrives in about 8 seconds</small></span><button type="button" class="ef4-btn" data-efpush-test-closed>Test</button></div>' +
+      '<div class="ef4-set-row" data-efpush-row><span><strong>Alert late or only when you open the app?</strong><small>Our server sends it in about a second; some phones hold it back to save battery. On your phone: Settings \u203a Apps \u203a Chrome and this app \u203a Battery \u203a Unrestricted, and Notifications \u203a set to Pop on screen (Urgent). On Xiaomi, Oppo, Vivo, Realme also allow Autostart.</small></span></div>' +
       '<div class="ef4-set-row" data-efpush-row><span><strong>Last message alert you sent</strong><small>' + lastAlertText().replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + '</small></span></div>';
     row.insertAdjacentHTML("afterend", html);
   }
