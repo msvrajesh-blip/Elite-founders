@@ -242,9 +242,18 @@
     var html = prefRow("Messages", "Chats and replies in your conversations", "messages") + prefRow("Founder Networks", "New messages and invitations", "networks") + prefRow("Activity", "Likes, comments, replies and new followers", "activity") +
       '<div class="ef4-set-row" data-efpush-row><span><strong>Send a test notification</strong><small>Checks that this phone receives alerts</small></span><button type="button" class="ef4-btn" data-efpush-test>Test</button></div>' +
       '<div class="ef4-set-row" data-efpush-row><span><strong>Test with the app closed</strong><small>Tap, then close the app. The alert arrives in about 8 seconds</small></span><button type="button" class="ef4-btn" data-efpush-test-closed>Test</button></div>' +
+      '<div class="ef4-set-row" data-efpush-row><span><strong>Last alert this phone received</strong><small data-efpush-last>checking...</small></span></div>' +
       '<div class="ef4-set-row" data-efpush-row><span><strong>Alert late or only when you open the app?</strong><small>Our server sends it in about a second; some phones hold it back to save battery. On your phone: Settings \u203a Apps \u203a Chrome and this app \u203a Battery \u203a Unrestricted, and Notifications \u203a set to Pop on screen (Urgent). On Xiaomi, Oppo, Vivo, Realme also allow Autostart.</small></span></div>' +
       '<div class="ef4-set-row" data-efpush-row><span><strong>Last message alert you sent</strong><small>' + lastAlertText().replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + '</small></span></div>';
     row.insertAdjacentHTML("afterend", html);
+    try {
+      caches.open("ef-push-log").then(function (c) { return c.match("/__last-push"); }).then(function (r) { return r ? r.json() : null; }).then(function (o) {
+        var el = document.querySelector("[data-efpush-last]"); if (!el) return;
+        if (!o) { el.textContent = "Nothing received yet on this phone."; return; }
+        var t = new Date(o.at), hh = t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        el.textContent = hh + " - " + (o.kind || "alert") + " - " + (o.shown ? "shown" + (o.via === "fallback" ? " (plain)" : "") : (o.why === "app_on_screen" ? "app was open" : "NOT shown" + (o.why ? ": " + o.why : ""))) + (o.sentAt ? " - arrived " + Math.max(0, Math.round((o.at - o.sentAt) / 1000)) + "s after it was sent" : "");
+      }).catch(function () {});
+    } catch (e) {}
   }
   document.addEventListener("click", function (e) {
     var n = e.target.closest && e.target.closest('[data-ef3="notify"]');
@@ -279,7 +288,11 @@
     navigator.serviceWorker.addEventListener("message", function (e) {
       var d = e.data || {};
       if (d.type === "ef-open" && d.url) openLink(d.url);
-      else if (d.type === "ef-push") { try { if (typeof scheduleNotificationBadgeRefresh === "function") scheduleNotificationBadgeRefresh(0); } catch (x) {} }
+      else if (d.type === "ef-push") {
+        try { if (e.ports && e.ports[0]) e.ports[0].postMessage({ handled: document.visibilityState === "visible" }); } catch (x) {}   /* tells the worker the app is on screen, so no second pop-up */
+        try { if (typeof scheduleNotificationBadgeRefresh === "function") scheduleNotificationBadgeRefresh(0); } catch (x) {}
+        try { if (typeof window.refreshBadges === "function") window.refreshBadges(); } catch (x) {}
+      }
       else if (d.type === "ef-resubscribed") { ls("ef_push_saved_" + uid(), "0"); sync(); }
     });
   }
