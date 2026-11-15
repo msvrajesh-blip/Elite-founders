@@ -31,6 +31,8 @@
       if (total > 0 && navigator.setAppBadge) navigator.setAppBadge(total);
       else if (navigator.clearAppBadge) navigator.clearAppBadge();
     } catch (_) {}
+    /* the service worker keeps this number, so the icon stays right when the next alert arrives with the app closed */
+    try { const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (sw) sw.postMessage({ type: "ef-badge", n: total }); } catch (_) {}
   }
 
   async function fetchCounts(me) {
