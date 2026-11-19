@@ -254,7 +254,10 @@ function closeModal(id) {
 }
 
 function resetSignupSteps() {
-  document.getElementById("setupAccount").classList.toggle("active", !editingProfile);
+  const meetStep = document.getElementById("setupMeet");
+  if (meetStep) meetStep.classList.toggle("active", !editingProfile);   /* new accounts start on the name + Instagram step */
+  document.getElementById("setupAccount").classList.remove("active");
+  if (!editingProfile) ["meetName", "meetInstagram", "signupEmail", "signupPassword"].forEach(id => { const f = document.getElementById(id); if (f) f.value = ""; });
   document.getElementById("setupProfile").classList.toggle("active", editingProfile);
   document.getElementById("signupModal").classList.toggle("ef-edit-mode", !!editingProfile);   /* editing = its own clean screen, not the sign-up steps */
   document.getElementById("signupTitle").textContent = editingProfile ? "Edit your profile" : "Create your account";
@@ -266,14 +269,78 @@ function resetSignupSteps() {
 }
 
 function nextProfileStep() {
-  const e = document.getElementById("signupEmail").value.trim();
-  const pw = document.getElementById("signupPassword").value;
-  if (!e || !pw) {
-    toast("Please fill in the required account details");
+  /* step 1 of creating an account: name (required) + Instagram (optional), then email and password */
+  const name = document.getElementById("meetName").value.trim();
+  if (!name) {
+    toast("Please enter your name");
     return;
   }
+  document.getElementById("setupMeet").classList.remove("active");
+  document.getElementById("setupAccount").classList.add("active");
+}
+
+function backToMeetStep() {
   document.getElementById("setupAccount").classList.remove("active");
-  document.getElementById("setupProfile").classList.add("active");
+  document.getElementById("setupMeet").classList.add("active");
+}
+
+async function createAccountNow() {
+  if (!requireSupabase()) return;
+  const name = document.getElementById("meetName").value.trim();
+  const instagram = document.getElementById("meetInstagram").value.trim();
+  const email = document.getElementById("signupEmail").value.trim();
+  const password = document.getElementById("signupPassword").value;
+  if (!name) { backToMeetStep(); toast("Please enter your name"); return; }
+  if (!/^\S+@\S+\.\S+$/.test(email)) { toast("Enter a valid email address"); return; }
+  if (password.length < 6) { toast("Use a password with at least 6 characters"); return; }
+
+  const button = document.querySelector("#setupAccount .ef-auth-go");
+  if (button) { button.disabled = true; button.textContent = "Creating…"; }
+  try {
+    const { data, error } = await efSupabase.auth.signUp({
+      email,
+      password,
+      options: { data: { name }, emailRedirectTo: "https://www.elitefounders.online/" }
+    });
+    if (error) { toast(error.message); return; }
+    if (!data?.user) { toast("Account could not be created"); return; }
+    // Supabase hides "already registered" by returning a user with an empty identities list.
+    if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      toast("This email already has an account. Please sign in instead.");
+      return;
+    }
+
+    // Signed in straight away: signUp returns a session when "Confirm email" is off in Supabase;
+    // otherwise try a normal sign-in with the same details.
+    let session = data.session || null;
+    if (!session) {
+      try {
+        const r = await efSupabase.auth.signInWithPassword({ email, password });
+        if (!r.error && r.data?.session) session = r.data.session;
+      } catch (e) { /* email confirmation is still required */ }
+    }
+
+    const profile = { name, avatar_url: null, tagline: "", instagram, contact_email: "", location: "", bio: "", offer: "", looking_for: "" };
+    if (!session) {
+      localStorage.setItem("elitefounders_pending_profile", JSON.stringify({ profile, projects: [] }));
+      closeModal("signupModal");
+      toast("Confirm your email with the link we sent, then sign in.");
+      return;
+    }
+
+    currentUser = session.user;
+    try { localStorage.setItem("ef_show_guide", "1"); } catch (e) {}   /* the instruction slides open once the profile is showing */
+    if (typeof window.efTrackEvent === "function") window.efTrackEvent("sign_up", session.user.id);
+    await saveProfileToDatabase(currentUser, profile, []);   /* a failure shows its own message; the profile row is also auto-created on sign-in */
+    editingProfile = false;
+    closeModal("signupModal");
+    await loadCurrentProfile();
+    await loadPeopleFromDatabase("");
+    showPage("profile");
+    updateAuthUI();
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Create account"; }
+  }
 }
 
 function backToAccountStep() {
@@ -1205,6 +1272,7 @@ async function handleAuthState(user) {
       document.getElementById("accountEmailField").style.display = "none";
       document.getElementById("signupTitle").textContent = "Finish your profile";
       document.getElementById("signupSub").textContent = "Complete the details the community sees.";
+      document.getElementById("signupModal").classList.add("ef-edit-mode");
       document.getElementById("signupModal").classList.add("show");
     } catch (e) {
       console.error(e);
@@ -1230,6 +1298,7 @@ async function handleAuthState(user) {
     if (error) {
       console.warn("Auto profile creation failed:", error.message);
     } else {
+      try { localStorage.setItem("ef_show_guide", "1"); } catch (e) {}   /* brand-new account (e.g. Google): show the instruction slides */
       await loadCurrentProfile();
       await loadPeopleFromDatabase("");
     }
