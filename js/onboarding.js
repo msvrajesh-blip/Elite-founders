@@ -3,6 +3,7 @@
   "use strict";
   var KEY = "ef_onboarded_v1";
   function shouldAuto() {
+    return false;   /* the slides now open only right after an account is created (see efShowOnboarding) */
     try {
       if (localStorage.getItem(KEY)) return false;
       for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i) || ""; if (/^sb-.*auth-token$/.test(k)) return false; } /* already a signed-in member */
@@ -52,13 +53,13 @@
       '<div class="ob-bottom"><div class="ob-dots" aria-hidden="true">' + dots + '</div><button type="button" class="ob-next" data-ob="next">Next</button><button type="button" class="ob-login" data-ob="login" hidden>I already have an account</button></div>';
     document.body.appendChild(el);
     document.documentElement.classList.add("ob-lock");
-    var idx = 0, track = el.querySelector("#obTrack"), nextBtn = el.querySelector(".ob-next"), loginBtn = el.querySelector(".ob-login");
+    var loggedIn = (typeof currentUser !== "undefined" && !!currentUser), idx = 0, track = el.querySelector("#obTrack"), nextBtn = el.querySelector(".ob-next"), loginBtn = el.querySelector(".ob-login");
     function go(n) {
       idx = Math.max(0, Math.min(SLIDES.length - 1, n));
       track.style.transform = "translateX(" + (-idx * 100) + "%)";
       [].forEach.call(el.querySelectorAll(".ob-dots i"), function (d, i) { d.classList.toggle("on", i === idx); });
       var last = idx === SLIDES.length - 1;
-      nextBtn.textContent = last ? "Get started" : "Next"; loginBtn.hidden = !last;
+      nextBtn.textContent = last ? "Get started" : "Next"; loginBtn.hidden = !last || loggedIn;
       el.querySelector(".ob-skip").style.visibility = last ? "hidden" : "visible";
     }
     function done(then) {
@@ -68,7 +69,7 @@
     }
     el.addEventListener("click", function (e) {
       var b = e.target.closest("[data-ob]"); if (!b) return; var k = b.getAttribute("data-ob");
-      if (k === "next") { if (idx === SLIDES.length - 1) done(function () { if (typeof openSignup === "function") openSignup(); }); else go(idx + 1); }
+      if (k === "next") { if (idx === SLIDES.length - 1) done(function () { if (!loggedIn && typeof openSignup === "function") openSignup(); }); else go(idx + 1); }
       else if (k === "skip") done();
       else if (k === "login") done(function () { if (typeof openLogin === "function") openLogin(); });
     });
