@@ -177,6 +177,8 @@ document.addEventListener("click", async (event)=>{
     else if(action==="email-login") await signInWithEmail();
     else if(action==="next-profile") nextProfileStep();
     else if(action==="back-account") backToAccountStep();
+    else if(action==="back-meet") backToMeetStep();
+    else if(action==="create-account") await createAccountNow();
     else if(action==="skip-photo") skipProfilePhoto();
     else if(action==="finish-profile") await finishProfileSetup();
     else if(action==="add-project") addProject();
