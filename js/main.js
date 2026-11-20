@@ -174,6 +174,9 @@ document.addEventListener("click", async (event)=>{
     else if(action==="close-signup") closeModal("signupModal");
     else if(action==="close-promo") closeModal("promoModal");
     else if(action==="google") await signInWithGoogle();
+    else if(action==="github") await signInWithGithub();
+    else if(action==="toggle-pass") togglePasswordField(el);
+    else if(action==="signup-back") backFromSignup();
     else if(action==="email-login") await signInWithEmail();
     else if(action==="next-profile") nextProfileStep();
     else if(action==="back-account") backToAccountStep();
