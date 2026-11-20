@@ -226,6 +226,7 @@ function openLogin() {
     showPage("profile");
     return;
   }
+  efaPrepareLogin();
   document.getElementById("loginModal").classList.add("show");
 }
 
@@ -257,7 +258,7 @@ function resetSignupSteps() {
   const meetStep = document.getElementById("setupMeet");
   if (meetStep) meetStep.classList.toggle("active", !editingProfile);   /* new accounts start on the name + Instagram step */
   document.getElementById("setupAccount").classList.remove("active");
-  if (!editingProfile) ["meetName", "meetInstagram", "signupEmail", "signupPassword"].forEach(id => { const f = document.getElementById(id); if (f) f.value = ""; });
+  if (!editingProfile) { ["meetName", "meetInstagram", "signupEmail", "signupPassword", "signupConfirm"].forEach(id => { const f = document.getElementById(id); if (f) f.value = ""; }); efaResetSignupUI(); }
   document.getElementById("setupProfile").classList.toggle("active", editingProfile);
   document.getElementById("signupModal").classList.toggle("ef-edit-mode", !!editingProfile);   /* editing = its own clean screen, not the sign-up steps */
   document.getElementById("signupTitle").textContent = editingProfile ? "Edit your profile" : "Create your account";
@@ -269,19 +270,22 @@ function resetSignupSteps() {
 }
 
 function nextProfileStep() {
-  /* step 1 of creating an account: name (required) + Instagram (optional), then email and password */
+  /* step 1 of creating an account: name (required), Instagram and what they are building (both optional) */
   const name = document.getElementById("meetName").value.trim();
   if (!name) {
-    toast("Please enter your name");
+    efaBad("meetName", "Please enter your name");
     return;
   }
-  document.getElementById("setupMeet").classList.remove("active");
-  document.getElementById("setupAccount").classList.add("active");
+  efaShowStep("setupAccount");
 }
 
 function backToMeetStep() {
-  document.getElementById("setupAccount").classList.remove("active");
-  document.getElementById("setupMeet").classList.add("active");
+  efaShowStep("setupMeet");
+}
+
+function backFromSignup() {
+  if (document.getElementById("setupAccount").classList.contains("active")) backToMeetStep();
+  else openLogin();
 }
 
 async function createAccountNow() {
@@ -290,17 +294,23 @@ async function createAccountNow() {
   const instagram = document.getElementById("meetInstagram").value.trim();
   const email = document.getElementById("signupEmail").value.trim();
   const password = document.getElementById("signupPassword").value;
-  if (!name) { backToMeetStep(); toast("Please enter your name"); return; }
-  if (!/^\S+@\S+\.\S+$/.test(email)) { toast("Enter a valid email address"); return; }
-  if (password.length < 6) { toast("Use a password with at least 6 characters"); return; }
+  const confirm = document.getElementById("signupConfirm").value;
+  if (!name) { backToMeetStep(); efaBad("meetName", "Please enter your name"); return; }
+  if (!/^\S+@\S+\.\S+$/.test(email)) { efaBad("signupEmail", "Enter a valid email address"); return; }
+  if (password.length < 6) { efaBad("signupPassword", "Use a password with at least 6 characters"); return; }
+  if (confirm !== password) { efaBad("signupConfirm", "The two passwords do not match"); return; }
 
-  const button = document.querySelector("#setupAccount .ef-auth-go");
-  if (button) { button.disabled = true; button.textContent = "Creating…"; }
+  const building = efaChosenChips();
+  const tagline = building.filter(c => c.k !== "cofounder").map(c => c.label).join(" · ");
+  const lookingFor = building.some(c => c.k === "cofounder") ? "Co-founders" : "";
+
+  const button = document.getElementById("efaCreate");
+  efaBusy(button, true);
   try {
     const { data, error } = await efSupabase.auth.signUp({
       email,
       password,
-      options: { data: { name }, emailRedirectTo: "https://www.elitefounders.online/" }
+      options: { data: { name, building: building.map(c => c.label) }, emailRedirectTo: "https://www.elitefounders.online/" }
     });
     if (error) { toast(error.message); return; }
     if (!data?.user) { toast("Account could not be created"); return; }
@@ -320,7 +330,7 @@ async function createAccountNow() {
       } catch (e) { /* email confirmation is still required */ }
     }
 
-    const profile = { name, avatar_url: null, tagline: "", instagram, contact_email: "", location: "", bio: "", offer: "", looking_for: "" };
+    const profile = { name, avatar_url: null, tagline, instagram, contact_email: "", location: "", bio: "", offer: "", looking_for: lookingFor };
     if (!session) {
       localStorage.setItem("elitefounders_pending_profile", JSON.stringify({ profile, projects: [] }));
       closeModal("signupModal");
@@ -339,7 +349,7 @@ async function createAccountNow() {
     showPage("profile");
     updateAuthUI();
   } finally {
-    if (button) { button.disabled = false; button.textContent = "Create account"; }
+    efaBusy(button, false);
   }
 }
 
@@ -405,18 +415,23 @@ async function signInWithEmail() {
   if (!requireSupabase()) return;
   const email = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value;
-  if (!email || !password) {
-    toast("Enter your email and password");
-    return;
-  }
+  if (!email) { efaBad("loginEmail", "Enter your email address"); return; }
+  if (!password) { efaBad("loginPassword", "Enter your password"); return; }
 
-  const { error } = await efSupabase.auth.signInWithPassword({ email, password });
-  if (error) {
-    toast(error.message);
-    return;
+  const button = document.querySelector('#loginModal [data-action="email-login"]');
+  efaBusy(button, true);
+  try {
+    const { error } = await efSupabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      efaBad("loginPassword", error.message);
+      return;
+    }
+    efaRememberEmail(email);
+    closeModal("loginModal");
+    toast("Signed in");
+  } finally {
+    efaBusy(button, false);
   }
-  closeModal("loginModal");
-  toast("Signed in");
 }
 
 async function signInWithGoogle() {
@@ -427,6 +442,151 @@ async function signInWithGoogle() {
   });
   if (error) toast(error.message);
 }
+
+async function signInWithGithub() {
+  if (!requireSupabase()) return;
+  const { error } = await efSupabase.auth.signInWithOAuth({
+    provider: "github",
+    options: { redirectTo: window.location.origin + window.location.pathname }
+  });
+  if (error) toast(error.message);
+}
+
+/* ---------- sign-in / create-account screens (UPDATE 22) ---------- */
+const EFA_EMAIL_KEY = "ef_remember_email";
+
+function efaPrepareLogin() {
+  try {
+    const saved = localStorage.getItem(EFA_EMAIL_KEY) || "";
+    const email = document.getElementById("loginEmail");
+    const box = document.getElementById("loginRemember");
+    if (email && !email.value) email.value = saved;
+    if (box) box.checked = !!saved;
+  } catch (e) {}
+  const pw = document.getElementById("loginPassword");
+  if (pw) { pw.value = ""; efaSetPasswordVisible(pw, false); }
+  document.querySelectorAll("#loginModal .is-bad").forEach(n => n.classList.remove("is-bad"));
+}
+
+function efaRememberEmail(email) {
+  try {
+    const box = document.getElementById("loginRemember");
+    if (box && box.checked) localStorage.setItem(EFA_EMAIL_KEY, email);
+    else localStorage.removeItem(EFA_EMAIL_KEY);
+  } catch (e) {}
+}
+
+function efaBad(id, message) {
+  const input = document.getElementById(id);
+  const wrap = input && input.closest(".efa-field");
+  if (wrap) {
+    wrap.classList.remove("is-bad");
+    void wrap.offsetWidth;   /* restart the shake */
+    wrap.classList.add("is-bad");
+  }
+  if (input) { try { input.focus({ preventScroll: false }); } catch (e) { input.focus(); } }
+  if (message) toast(message);
+}
+
+function efaBusy(button, on) {
+  if (!button) return;
+  button.classList.toggle("is-busy", !!on);
+  button.disabled = !!on;
+}
+
+function efaSetPasswordVisible(input, visible) {
+  if (!input) return;
+  input.type = visible ? "text" : "password";
+  const eye = input.closest(".efa-field")?.querySelector(".efa-eye");
+  if (eye) {
+    eye.setAttribute("aria-pressed", visible ? "true" : "false");
+    eye.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+  }
+}
+
+function togglePasswordField(button) {
+  const input = document.getElementById(button.dataset.target || "");
+  if (!input) return;
+  efaSetPasswordVisible(input, input.type === "password");
+}
+
+function efaChosenChips() {
+  return Array.from(document.querySelectorAll("#efaSignup .efa-chip[aria-pressed='true']")).map(c => ({ k: c.dataset.chip, label: c.dataset.label }));
+}
+
+function efaSyncStep(stepId) {
+  const second = stepId === "setupAccount";
+  const label = document.getElementById("efaStepLabel");
+  const bar = document.getElementById("efaBar");
+  const sub = document.getElementById("efaSignupSub");
+  if (label) label.textContent = second ? "Step 2 of 2" : "Step 1 of 2";
+  if (bar) bar.style.width = second ? "100%" : "50%";
+  if (sub) sub.textContent = second ? "Last step. Choose the email and password you will sign in with." : "Join the founder community and become part of something bigger.";
+}
+
+function efaShowStep(stepId) {
+  const root = document.getElementById("efaSignup");
+  const from = root && root.querySelector(".setup-step.active");
+  const to = document.getElementById(stepId);
+  if (!root || !to || from === to) return;
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const swap = () => {
+    if (from) from.classList.remove("active", "efa-leave");
+    root.classList.add("efa-switching");
+    to.classList.add("active");
+    efaSyncStep(stepId);
+    const modal = document.getElementById("signupModal");
+    if (modal) modal.scrollTop = 0;
+    if (stepId === "setupAccount") setTimeout(() => { const f = document.getElementById("signupEmail"); if (f && to.classList.contains("active")) f.focus({ preventScroll: true }); }, 380);
+  };
+  if (from && !calm) { from.classList.add("efa-leave"); setTimeout(swap, 170); } else swap();
+}
+
+function efaResetSignupUI() {
+  const root = document.getElementById("efaSignup");
+  if (root) root.classList.remove("efa-switching");
+  document.querySelectorAll("#efaSignup .efa-chip").forEach(c => c.setAttribute("aria-pressed", "false"));
+  document.querySelectorAll("#efaSignup .is-bad").forEach(n => n.classList.remove("is-bad"));
+  ["signupPassword", "signupConfirm"].forEach(id => efaSetPasswordVisible(document.getElementById(id), false));
+  document.querySelectorAll("#efaSignup .setup-step").forEach(n => n.classList.remove("efa-leave"));
+  efaSyncStep("setupMeet");
+}
+
+(function efaWire() {
+  /* chips: pick any that fit */
+  document.addEventListener("click", e => {
+    const chip = e.target.closest && e.target.closest("#efaSignup .efa-chip");
+    if (chip) chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true");
+  });
+  /* typing clears a red field */
+  document.addEventListener("input", e => {
+    const f = e.target.closest && e.target.closest(".efa-field.is-bad");
+    if (f) f.classList.remove("is-bad");
+  });
+  /* Enter sends the form */
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.isComposing || !e.target.matches || !e.target.matches(".efa .efa-field input")) return;
+    const scope = e.target.closest("#setupMeet, #setupAccount, .efa-panel");
+    const go = scope && scope.querySelector("[data-action='next-profile'], [data-action='create-account'], [data-action='email-login']");
+    if (go) { e.preventDefault(); go.click(); }
+  });
+  /* the status bar takes the screen colour while these screens are open */
+  const sync = (() => {
+    let saved = null;
+    return () => {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (!meta) return;
+      const l = document.getElementById("loginModal"), g = document.getElementById("signupModal");
+      const open = (l && l.classList.contains("show")) || (g && g.classList.contains("show") && !g.classList.contains("ef-edit-mode"));
+      if (open) { if (saved === null) saved = meta.getAttribute("content"); meta.setAttribute("content", "#021326"); }
+      else if (saved !== null) { meta.setAttribute("content", saved); saved = null; }
+    };
+  })();
+  ["loginModal", "signupModal"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && window.MutationObserver) new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ["class"] });
+  });
+})();
 
 async function signOutUser() {
   if (!requireSupabase()) return;
@@ -1286,6 +1446,7 @@ async function handleAuthState(user) {
     const fallbackName =
       user.user_metadata?.full_name ||
       user.user_metadata?.name ||
+      user.user_metadata?.user_name ||
       user.email?.split("@")[0] ||
       "Founder";
 
