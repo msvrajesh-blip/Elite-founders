@@ -78,7 +78,17 @@
     if (d < 604800) return Math.floor(d / 86400) + "d"; return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
   }
   function readAt(id) { try { return localStorage.getItem("ef_nw_read_" + id) || ""; } catch (e) { return ""; } }
-  function markRead(id) { try { localStorage.setItem("ef_nw_read_" + id, new Date().toISOString()); } catch (e) {} }
+  function markRead(id) { try { localStorage.setItem("ef_nw_read_" + id, new Date().toISOString()); } catch (e) {} scheduleAlerts(250); }
+  /* messages from before this device first ran the alerts never count as new, so a fresh login does not light up every network */
+  var BASE = null;
+  function base() {
+    if (BASE) return BASE;
+    try { BASE = localStorage.getItem("ef_nw_base"); } catch (e) {}
+    if (!BASE) { BASE = new Date().toISOString(); try { localStorage.setItem("ef_nw_base", BASE); } catch (e) {} }
+    return BASE;
+  }
+  function marker(id) { var r = readAt(id), b = base(); return r && new Date(r) > new Date(b) ? r : b; }
+  function isNew(id, m, uid) { return !!(m && !m.deleted_at && m.sender_id !== uid && new Date(m.created_at) > new Date(marker(id))); }
   function snippet(m) { if (!m) return "Original message unavailable"; if (m.deleted_at) return "Message deleted"; if (m.image_path && !m.text) return "Photo"; return String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 90) || "…"; }
 
   /* =========================================================
@@ -251,7 +261,7 @@
         await loadProfiles(Object.keys(latest).map(function (k) { return latest[k].sender_id; }));
         list.sort(function (a, b) { return new Date((latest[b.id] || b).created_at) - new Date((latest[a.id] || a).created_at); });
         listEl.innerHTML = list.map(function (n) {
-          var l = latest[n.id], unread = !!(l && l.sender_id !== u.id && (!readAt(n.id) || new Date(l.created_at) > new Date(readAt(n.id))));
+          var l = latest[n.id], unread = isNew(n.id, l, u.id);
           return cardHtml(n, { count: res[2][n.id], latest: l, unread: unread, mine: true });
         }).join("");
       } else {
@@ -318,7 +328,7 @@
     if (btn) { btn.disabled = true; btn.textContent = "Joining…"; }
     var r = await db().from("network_members").insert({ network_id: id, user_id: u.id, role: "member" });
     if (r.error && r.error.code !== "23505") { say("Could not join" + why(r.error)); if (btn) { btn.disabled = false; btn.textContent = "Join"; } return; }
-    S.joined.add(id); say("You joined the network");
+    S.joined.add(id); markRead(id); say("You joined the network");
     loadTab();
   }
   async function acceptInvite(invId, btn) {
@@ -326,7 +336,7 @@
     var r = await db().rpc("accept_network_invite", { p_invite: invId });
     if (r.error) { say("Could not accept the invitation" + why(r.error)); if (btn) { btn.disabled = false; btn.textContent = "Accept"; } return; }
     say("You joined the network"); refreshInviteBadge();
-    if (r.data) { S.joined.add(r.data); openNetwork(r.data); } else loadTab();
+    if (r.data) { S.joined.add(r.data); markRead(r.data); openNetwork(r.data); } else loadTab();
   }
   async function declineInvite(invId, btn) {
     if (btn) btn.disabled = true;
@@ -334,19 +344,125 @@
     refreshInviteBadge(); loadTab();
   }
 
-  /* ---------- invite badge on the menu / tabs ---------- */
-  function setBadge(n) {
-    S.invCount = n;
-    document.querySelectorAll(".nw-badge").forEach(function (b) { b.textContent = String(n); b.hidden = !n; });
-    document.querySelectorAll(".nw-menu-badge").forEach(function (b) { b.textContent = String(n); b.hidden = !n; });
+  /* ---------- new activity: header badge, menu badge, Home strip ---------- */
+  var AL = { invites: [], nets: [], busy: false, again: false, t: null, chan: null, sig: "", n: 0, lastTotal: null, lastInv: null };
+  function setBadge(n) { S.invCount = n; paintAlerts(); }
+  function refreshInviteBadge() { scheduleAlerts(150); }
+  function scheduleAlerts(ms) { clearTimeout(AL.t); AL.t = setTimeout(refreshAlerts, ms == null ? 300 : ms); }
+  function unsubscribeAlerts() {
+    if (AL.chan && db()) { try { db().removeChannel(AL.chan); } catch (e) {} }
+    AL.chan = null; AL.sig = "";
   }
-  async function refreshInviteBadge() {
-    var u = me(); if (!u || !db()) { setBadge(0); return; }
+  async function refreshAlerts() {
+    var u = me(), c = db();
+    if (!u || !c) { AL.invites = []; AL.nets = []; AL.lastTotal = null; AL.lastInv = null; unsubscribeAlerts(); paintAlerts(); return; }
+    if (AL.busy) { AL.again = true; return; }
+    AL.busy = true;
     try {
-      var r = await db().from("network_invites").select("id", { count: "exact", head: true }).eq("invited_user_id", u.id).eq("status", "pending");
-      if (!r.error) setBadge(r.count || 0);
-    } catch (e) {}
+      var inv = await c.from("network_invites").select("id,network_id,invited_by,created_at").eq("invited_user_id", u.id).eq("status", "pending").order("created_at", { ascending: false }).limit(20);
+      if (inv.error) throw inv.error;
+      var mem = await c.from("network_members").select("network_id").eq("user_id", u.id);
+      if (mem.error) throw mem.error;
+      if (!me() || me().id !== u.id) return;                       /* signed out or switched account while loading */
+      var ids = (mem.data || []).map(function (x) { return x.network_id; }), invs = inv.data || [];
+      var all = Array.from(new Set(ids.concat(invs.map(function (i) { return i.network_id; })))), nets = {}, rows = [];
+      if (all.length) {
+        var q = [c.from("networks").select("id,name,type").in("id", all)];
+        if (ids.length) {
+          var oldest = ids.map(marker).sort(function (a, b) { return new Date(a) - new Date(b); })[0];
+          q.push(c.from("network_messages").select("network_id,sender_id,text,image_path,created_at,deleted_at").in("network_id", ids).gt("created_at", oldest).order("created_at", { ascending: false }).limit(300));
+        }
+        var res = await Promise.all(q);
+        if (res[0].error) throw res[0].error;
+        (res[0].data || []).forEach(function (n) { nets[n.id] = n; });
+        rows = (res[1] && res[1].data) || [];
+      }
+      var per = {};
+      rows.forEach(function (m) {
+        if (!isNew(m.network_id, m, u.id)) return;
+        var p = per[m.network_id] || (per[m.network_id] = { n: 0, last: m }); p.n++;
+      });
+      await loadProfiles(Object.keys(per).map(function (k) { return per[k].last.sender_id; }).concat(invs.map(function (i) { return i.invited_by; })));
+      AL.invites = invs.filter(function (i) { return nets[i.network_id]; }).map(function (i) { return { inv: i, net: nets[i.network_id] }; });
+      AL.nets = Object.keys(per).filter(function (k) { return nets[k]; }).map(function (k) { return { net: nets[k], n: per[k].n, last: per[k].last }; })
+        .sort(function (a, b) { return new Date(b.last.created_at) - new Date(a.last.created_at); });
+      subscribeAlerts(ids);
+    } catch (err) {
+      if (isSetupError(err)) { AL.invites = []; AL.nets = []; } else { try { console.warn("Networks alerts:", err); } catch (e) {} }
+    } finally {
+      AL.busy = false; paintAlerts();
+      if (AL.again) { AL.again = false; scheduleAlerts(300); }
+    }
   }
+  function subscribeAlerts(ids) {
+    var u = me(), c = db(); if (!u || !c) return;
+    var sig = u.id + "|" + ids.slice().sort().join(",");
+    if (AL.chan && AL.sig === sig) return;
+    unsubscribeAlerts(); AL.sig = sig;
+    try {
+      var ch = c.channel("nw-alerts-" + u.id + "-" + (++AL.n))
+        .on("postgres_changes", { event: "*", schema: "public", table: "network_invites", filter: "invited_user_id=eq." + u.id }, function () { scheduleAlerts(400); });
+      if (ids.length && ids.length <= 100) {
+        ch = ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "network_messages", filter: "network_id=in.(" + ids.join(",") + ")" }, function (p) {
+          var m = p && p.new; if (!m || m.sender_id === u.id) return;
+          if (S.cur && S.cur.id === m.network_id && chatEl && chatEl.classList.contains("show")) return;   /* already reading it */
+          scheduleAlerts(500);
+        });
+      }
+      AL.chan = ch.subscribe();
+    } catch (e) { AL.chan = null; AL.sig = ""; }
+  }
+  function ring(btn) { if (!btn) return; btn.classList.remove("ring-now"); void btn.offsetWidth; btn.classList.add("ring-now"); }
+  function paintAlerts() {
+    var u = me(), inv = u ? AL.invites.length : 0, nets = u ? AL.nets.length : 0, t = inv + nets;
+    S.invCount = inv;
+    document.querySelectorAll(".nw-badge").forEach(function (b) { b.textContent = String(inv); b.hidden = !inv; });
+    document.querySelectorAll(".nw-menu-badge").forEach(function (b) { b.textContent = t > 99 ? "99+" : String(t); b.hidden = !t; });
+    var hb = $("nwBadge"), hbtn = $("nwBtn");
+    if (hb) { hb.textContent = t > 99 ? "99+" : String(t); hb.style.display = t ? "flex" : "none"; }
+    if (hbtn) hbtn.setAttribute("aria-label", t ? "Founder Networks, " + t + " new" : "Founder Networks");
+    if (u && AL.lastTotal !== null && t > AL.lastTotal) {
+      ring(hbtn);
+      if (inv > (AL.lastInv || 0) && document.visibilityState === "visible") say("New network invitation");
+    }
+    AL.lastTotal = u ? t : null; AL.lastInv = u ? inv : null;
+    renderHomeStrip();
+  }
+  function stripSnippet(m) {
+    if (!m) return "";
+    var who = nameOf(m.sender_id), first = String(who).split(/\s+/)[0];
+    return first + ": " + (m.image_path && !m.text ? "Photo" : String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 40));
+  }
+  function renderHomeStrip() {
+    var home = $("home"); if (!home) return;
+    var el = $("nwHomeStrip"), u = me(), total = AL.invites.length + AL.nets.length;
+    if (!u || !total) { if (el) el.hidden = true; return; }
+    var items = AL.invites.map(function (o) {
+      return '<button type="button" class="nwh-card invite" data-nwh="invite" data-id="' + esc(o.net.id) + '" aria-label="Invitation to ' + esc(o.net.name) + '">' + netAva(o.net) +
+        '<span class="nwh-body"><b>' + esc(o.net.name) + '</b><small>Invited by ' + esc(nameOf(o.inv.invited_by)) + '</small></span><i class="nwh-tag">Invite</i></button>';
+    }).concat(AL.nets.map(function (o) {
+      return '<button type="button" class="nwh-card" data-nwh="net" data-id="' + esc(o.net.id) + '" aria-label="' + esc(o.net.name) + ', ' + o.n + ' new">' + netAva(o.net) +
+        '<span class="nwh-body"><b>' + esc(o.net.name) + '</b><small>' + esc(stripSnippet(o.last)) + '</small></span><i class="nwh-tag">' + (o.n > 9 ? "9+" : o.n) + '</i></button>';
+    })).join("");
+    var html = '<div class="section-head"><div><div class="section-title">Networks</div><div class="section-sub">' + total + ' new</div></div><button type="button" class="text-link" data-efnet="open">Open networks \u2192</button></div><div class="nwh-rail">' + items + '</div>';
+    if (!el) {
+      el = document.createElement("section"); el.id = "nwHomeStrip"; el.className = "section nwh";
+      var dm = $("ef4DmStrip");
+      if (dm && dm.parentNode === home) home.insertBefore(el, dm.nextSibling); else home.insertBefore(el, home.firstChild);
+    }
+    el.hidden = false;
+    if (el.getAttribute("data-sig") !== html) {
+      var rail = el.querySelector(".nwh-rail"), sx = rail ? rail.scrollLeft : 0;
+      el.innerHTML = html; el.setAttribute("data-sig", html);
+      var nr = el.querySelector(".nwh-rail"); if (nr && sx) nr.scrollLeft = sx;
+    }
+  }
+  document.addEventListener("click", function (e) {
+    var c = e.target && e.target.closest ? e.target.closest("[data-nwh]") : null; if (!c) return;
+    e.preventDefault();
+    if (!me()) return;
+    if (c.getAttribute("data-nwh") === "invite") { openList(); setTab("invites"); } else openNetwork(c.getAttribute("data-id"));
+  });
 
   /* =========================================================
      CREATE NETWORK
@@ -847,7 +963,10 @@
         var tries = 0, iv = setInterval(function () { tries++; if (db()) { clearInterval(iv); build(); openList(); openNetwork(id); } else if (tries > 30) clearInterval(iv); }, 300);
       }
     } catch (e) {}
+    base();
     var n = 0, iv2 = setInterval(function () { n++; if (me()) { clearInterval(iv2); refreshInviteBadge(); } else if (n > 20) clearInterval(iv2); }, 1500);
+    setInterval(function () { if (me() && document.visibilityState === "visible") scheduleAlerts(0); }, 45000);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && me()) scheduleAlerts(200); });
     var c = db(); if (c && c.auth && c.auth.onAuthStateChange) { try { c.auth.onAuthStateChange(function () { setTimeout(refreshInviteBadge, 600); if (built) { S.joined = new Set(); if ($("efNet") && $("efNet").classList.contains("show")) loadTab(); } }); } catch (e) {} }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
