@@ -2588,3 +2588,39 @@ html.efp-anim *,html.efp-anim *::before,html.efp-anim *::after{transition:backgr
 html[data-palette] .topbar,html[data-palette][data-theme="dark"] .topbar{background:rgba(255,255,255,.94);background:color-mix(in srgb,var(--bg) 94%,transparent)}
 html[data-palette] .eg-fab,html[data-palette][data-theme="dark"] .eg-fab{background:var(--accent);box-shadow:0 10px 24px -8px rgba(0,0,0,.45)}
 html[data-palette][data-theme="dark"] .eg-fab,html[data-palette][data-theme="dark"] .eg-fab-ico{color:#0e1a15}
+
+/* ---- logo: the sign-in emblem, used on a navy tile everywhere ---- */
+.brand-logo-wrap{width:40px;height:40px;padding:0;border:0;border-radius:10px;background:#021326;box-shadow:0 0 0 1px rgba(2,19,38,.14);overflow:hidden}
+.brand-logo{display:block;width:100%;height:100%;object-fit:contain;border-radius:0;transform:none}
+html[data-theme="dark"] .brand-logo-wrap{background:#021326;box-shadow:0 0 0 1px rgba(122,185,251,.3)}
+.drawer-head .brand-logo-wrap{width:36px;height:36px;border-radius:9px}
+.drawer-head .brand-logo{object-fit:contain}
+@media(max-width:560px){.brand-logo-wrap{width:36px;height:36px;border-radius:9px}}
+.site-footer-brand img{width:28px;height:28px;border-radius:7px}
+.ob-brand img{width:30px;height:30px;border-radius:8px}
+
+/* ---- Founder Networks: header button (signed-in only) ---- */
+body:not(.ef-authed) .nw-top-btn{display:none}
+.nw-top-btn .ef4-ico{display:block}
+
+/* ---- Founder Networks: new activity strip on Home ---- */
+.nwh{padding-top:12px}
+.nwh .section-head{margin-bottom:4px;align-items:flex-end}
+.nwh .section-title{font-size:21px;line-height:1.2}
+.nwh .section-sub{margin-top:2px;font-size:13px}
+.nwh .text-link{font-size:14px;white-space:nowrap}
+.nwh[hidden]{display:none}
+.nwh-rail{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.nwh-rail::-webkit-scrollbar{display:none}
+.nwh-card{position:relative;flex:0 0 min(268px,84%);display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,border-color .15s ease}
+.nwh-card:active{transform:scale(.98)}
+.nwh-card.invite{border-color:var(--accent)}
+.nwh-card .nw-ava{width:42px;height:42px;border-radius:13px;font-size:18px}
+.nwh-body{min-width:0;display:grid;gap:2px}
+.nwh-body b{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nwh-body small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nwh-tag{flex:none;margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:20px;background:#b3413c;color:#fff;font-style:normal;font-size:10.5px;font-weight:800;display:grid;place-items:center}
+.nwh-card.invite .nwh-tag{background:var(--accent-soft);color:var(--accent);padding:0 9px;font-size:11px}
+@media(max-width:340px){.topbar .brand-name{font-size:11.5px}}
+@media(max-width:380px){body:not(.ef-authed) .topbar .brand-name{font-size:11.5px;letter-spacing:-.1px}}
+@media(max-width:350px){body:not(.ef-authed) .topbar .brand-name{display:none}}
