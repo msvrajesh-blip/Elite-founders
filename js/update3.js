@@ -94,7 +94,7 @@
     const type=String(row.type||'community').toLowerCase();
     const title=type==='message'?'New message on EliteFounders':'Community update on EliteFounders';
     const body=row.preview|| (type==='message'?'You have a new message.':'Someone interacted with your profile or post.');
-    try{ const n=new Notification(title,{body:String(body).slice(0,140),icon:'/logo.png',tag:'ef-'+row.id}); n.onclick=()=>{window.focus();if(typeof openNotifications==='function')openNotifications();n.close();}; }catch(_){ }
+    try{ const n=new Notification(title,{body:String(body).slice(0,140),icon:'/logo.png?v=37',tag:'ef-'+row.id}); n.onclick=()=>{window.focus();if(typeof openNotifications==='function')openNotifications();n.close();}; }catch(_){ }
   }
   function startRealtimeAlerts(id){
     if(!id||!isOptedIn(id)||!('Notification' in window)||Notification.permission!=='granted')return;
