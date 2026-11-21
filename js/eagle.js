@@ -237,16 +237,25 @@
     busy = true; sendEl.disabled = true;
     var t = typingRow(); msgsEl.appendChild(t); toBottom();
     var reply = null, error = null;
-    try {
-      var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 40000);
-      var tok = ""; try { var ss = await efSupabase.auth.getSession(); tok = (ss && ss.data && ss.data.session && ss.data.session.access_token) || ""; } catch (er) {}
-      var res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok }, body: JSON.stringify({ messages: history() }), signal: ctrl.signal });
-      clearTimeout(timer);
-      var data = await res.json().catch(function () { return {}; });
-      if (res.ok && data.reply) reply = String(data.reply);
-      else error = data.error || "Eagle couldn't answer right now. Please try again.";
-    } catch (e) {
-      error = navigator.onLine === false ? "You're offline. Check your connection and try again." : "Couldn't reach Eagle. Please try again.";
+    var tok = ""; try { var ss = await efSupabase.auth.getSession(); tok = (ss && ss.data && ss.data.session && ss.data.session.access_token) || ""; } catch (er) {}
+    /* a busy server or a weak connection is retried quietly (up to 2 more times) so the member only sees an error when it really failed */
+    for (var attempt = 0; attempt < 3 && !reply; attempt++) {
+      var retryable = false, timer = null;
+      try {
+        var ctrl = new AbortController(); timer = setTimeout(function () { ctrl.abort(); }, 32000);
+        var res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok }, body: JSON.stringify({ messages: history() }), signal: ctrl.signal });
+        clearTimeout(timer);
+        var data = await res.json().catch(function () { return {}; });
+        if (res.ok && data.reply) { reply = String(data.reply); break; }
+        error = data.error || "Eagle couldn't answer right now. Please try again.";
+        retryable = res.status === 502 || res.status === 503 || res.ok;
+      } catch (e) {
+        clearTimeout(timer);
+        error = navigator.onLine === false ? "You're offline. Check your connection and try again." : "Couldn't reach Eagle. Please try again.";
+        retryable = navigator.onLine !== false && !(e && e.name === "AbortError");
+      }
+      if (!retryable || attempt === 2) break;
+      await new Promise(function (ok) { setTimeout(ok, attempt ? 1600 : 700); });
     }
     var tr = $("egTyping"); if (tr) tr.remove();
     chat.push(reply ? { role: "model", text: reply } : { role: "model", text: error, error: true });
