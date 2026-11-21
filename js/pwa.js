@@ -44,7 +44,7 @@
       ? 'Tap <b>Share</b> <span aria-hidden="true">⎙</span>, then <b>Add to Home Screen</b>.'
       : "Add it to your home screen. Opens faster and feels like a real app.";
     banner.innerHTML =
-      '<img class="install-icon" src="/icon-192.png" alt="">' +
+      '<img class="install-icon" src="/icon-192.png?v=37" alt="">' +
       '<div class="install-copy"><b>Install EliteFounders</b><span>' + sub + "</span></div>" +
       '<div class="install-actions">' +
       (mode === "ios" ? "" : '<button type="button" class="btn primary small" data-install="yes">Install</button>') +
