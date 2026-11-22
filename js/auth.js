@@ -1107,6 +1107,28 @@ async function getFollowInfo(profileId) {
   };
 }
 
+/* New follower -> a "follow" row in the other person's Notifications. Best effort: it never blocks or breaks following.
+   Remembered on this phone, so following / unfollowing / following again does not send the same person many alerts. */
+async function efNotifyFollow(targetId) {
+  try {
+    if (!currentUser || !targetId || targetId === currentUser.id) return;
+    const key = "ef_follow_notified_" + currentUser.id;
+    let done = [];
+    try { done = JSON.parse(localStorage.getItem(key) || "[]"); } catch (_) { done = []; }
+    if (!Array.isArray(done)) done = [];
+    if (done.indexOf(targetId) !== -1) return;
+    const { error } = await efSupabase.from("notifications").insert({
+      recipient_id: targetId,
+      actor_id: currentUser.id,
+      type: "follow",
+      preview: null
+    });
+    if (error) { console.warn("Follow notification not saved:", error.message); return; }
+    done.push(targetId);
+    try { localStorage.setItem(key, JSON.stringify(done.slice(-500))); } catch (_) {}
+  } catch (_e) {}
+}
+
 async function toggleFollow(profileId) {
   if (!requireSupabase()) return;
   if (toggleFollow._busy) return;
@@ -1150,6 +1172,7 @@ async function toggleFollow(profileId) {
       toast("Could not follow: " + error.message);
       return;
     }
+    efNotifyFollow(profileId);   // best effort: the person sees "started following you" in Notifications and as a phone alert
   }
 
   const btn = document.getElementById("followBtn");
