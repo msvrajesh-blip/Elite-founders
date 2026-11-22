@@ -13,7 +13,7 @@
     try {
       var s = ((await sb.auth.getSession()).data || {}).session; var tok = s && s.access_token;
       if (!tok) { remember({ reason: "no_session" }); return; }
-      var body = table === "messages" ? { kind: "chat", conversation_id: row.conversation_id } : { kind: "network", network_id: row.network_id, message_id: row.id };
+      var body = table === "messages" ? { kind: "chat", conversation_id: row.conversation_id } : table === "notifications" ? { kind: "activity", recipient_id: row.recipient_id } : { kind: "network", network_id: row.network_id, message_id: row.id };
       var r = await fetch("/api/push-message", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(body), keepalive: true });
       var j = {}; try { j = await r.json(); } catch (e) {}
       if (r.status >= 500 && !attempt) { setTimeout(function () { notify(table, row, 1); }, 1500); return; }     /* one quiet retry */
@@ -27,12 +27,13 @@
   var origFrom = sb.from.bind(sb);
   sb.from = function (table) {
     var b = origFrom.apply(null, arguments);
-    if ((table !== "messages" && table !== "network_messages") || !b || typeof b.insert !== "function") return b;
+    if ((table !== "messages" && table !== "network_messages" && table !== "notifications") || !b || typeof b.insert !== "function") return b;
     var origInsert = b.insert;
     b.insert = function (values) {
       var q = origInsert.apply(b, arguments);
       var row = Array.isArray(values) ? values[0] : values;
       if (!row || typeof q.then !== "function") return q;
+      if (table === "notifications" && String(row.type || "") !== "follow") return q;      /* only new followers are announced from here */
       var fired = false, origThen = q.then;
       q.then = function (onOk, onErr) {
         return origThen.call(q, function (res) {
