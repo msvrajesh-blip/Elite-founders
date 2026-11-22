@@ -24,7 +24,7 @@
       if (home && hero) {
         const daily = document.createElement('section');
         daily.className = 'ef2-daily'; daily.id = 'ef2DailyTask';
-        daily.innerHTML = `<div><div class="ef2-eyebrow">Your daily builder task</div><h2 id="ef2TaskTitle">Meet one builder today</h2><p id="ef2TaskDescription">Visit a builder's profile and discover what they're working on. Small connections make strong communities.</p><div class="ef2-actions"><button type="button" class="ef2-btn primary" id="ef2TaskAction">Meet a builder</button><button type="button" class="ef2-btn" id="ef2EditAnswers" style="display:none">Update goals</button></div></div><div class="ef2-streak"><strong id="ef2StreakCount">0</strong><span>day streak</span></div>`;
+        daily.innerHTML = `<div class="ef2d-top"><span class="ef2d-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="16" cy="15.3" r="1.7" fill="currentColor" stroke="none"/></svg></span><span class="ef2-eyebrow">Daily builder task</span><span class="ef2d-pill" id="ef2DonePill" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Completed</span></div><div class="ef2d-mid"><div class="ef2d-text"><h2 id="ef2TaskTitle">Meet one <em>builder</em> today</h2><p id="ef2TaskDescription">Visit a builder&#39;s profile and discover what they&#39;re working on. Small connections make strong communities.</p></div><div class="ef2-streak"><strong id="ef2StreakCount">0</strong><span>Day streak</span></div></div><div class="ef2d-foot"><button type="button" class="ef2d-status" id="ef2TaskAction">Meet a builder <svg class="ef2d-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button type="button" class="ef2d-link" id="ef2EditAnswers" style="display:none">Update goals <svg class="ef2d-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
         hero.insertAdjacentElement('afterend', daily);
       }
       const rec = document.createElement('section');
@@ -90,21 +90,26 @@
     if (typeof toast === 'function') toast('Your goals are saved. Start by meeting a builder.');
   }
 
+  /* paints the daily task card: not done / done (same elements and ids as before) */
+  function paintDaily(done){
+    const title = $('ef2TaskTitle'), desc = $('ef2TaskDescription'), btn = $('ef2TaskAction'), pill = $('ef2DonePill'), card = $('ef2DailyTask');
+    const setTitle = (t, accent) => { if (!title) return; title.innerHTML = t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(accent, '<em>' + accent + '</em>'); };
+    if (card) card.classList.toggle('is-done', !!done);
+    if (pill) pill.hidden = !done;
+    if (done) {
+      setTitle('Daily task complete', 'complete');
+      if (desc) desc.textContent = 'You connected with a builder today.';
+      if (btn) { btn.innerHTML = '<svg class="ef2d-ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Completed today'; btn.disabled = true; }
+    } else {
+      setTitle('Meet one builder today', 'builder');
+      if (desc) desc.textContent = 'Visit a builder’s profile and discover what they’re working on. Small connections make strong communities.';
+      if (btn) { btn.innerHTML = 'Meet a builder <svg class="ef2d-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'; btn.disabled = false; }
+    }
+  }
   function updateDailyUI(userId){
     const progress = getProgress(userId);
     $('ef2StreakCount').textContent = String(progress.streak || 0);
-    const today = localDateKey();
-    const done = progress.completedDate === today;
-    const title = $('ef2TaskTitle'), desc = $('ef2TaskDescription'), btn = $('ef2TaskAction');
-    if (done) {
-      if (title) title.textContent = 'Daily task complete';
-      if (desc) desc.textContent = 'Nice work — you made a real connection by visiting a builder profile. Come back tomorrow to keep your streak going.';
-      if (btn) { btn.textContent = 'Completed today'; btn.disabled = true; }
-    } else {
-      if (title) title.textContent = 'Meet one builder today';
-      if (desc) desc.textContent = 'Visit a builder’s profile and discover what they’re working on. Small connections make strong communities.';
-      if (btn) { btn.textContent = 'Meet a builder'; btn.disabled = false; }
-    }
+    paintDaily(progress.completedDate === localDateKey());
     const edit = $('ef2EditAnswers'); if (edit) edit.style.display = 'inline-flex';
   }
 
@@ -148,6 +153,7 @@
       updateRecommendations(null);
       $('ef2OnboardingBackdrop')?.classList.remove('show');
       if ($('ef2StreakCount')) $('ef2StreakCount').textContent = '0';
+      paintDaily(false);
       return;
     }
     if (lastUserId === userId) { updateRecommendations(userId); return; }
