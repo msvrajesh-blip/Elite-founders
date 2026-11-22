@@ -1,20 +1,20 @@
-/* EliteFounders service worker v37
+/* EliteFounders service worker v38
    - Pages (HTML): network first with a short timeout, so deployed updates always arrive; cached copy only if offline/slow.
    - Versioned CSS/JS/icons (the ?v=NN in index.html): cache first, so repeat visits start almost instantly.
    - Everything else same-origin: network first, cache as fallback.
    Bump EF_VERSION together with the ?v= number in index.html whenever you deploy changes. */
-const EF_VERSION = 'v37';
+const EF_VERSION = 'v38';
 const EF_CACHE = 'elitefounders-shell-' + EF_VERSION;
 /* The data library (Supabase) comes from a CDN. It is versioned, so it is saved here once and then starts instantly from the phone
    instead of waiting for the CDN every time the app opens. */
 const EF_CDN_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4';
 const EF_ASSETS = [
-  './', './index.html', './auth/emblem.png?v=37', './auth/mountain.jpg?v=37', './auth/skyline.png?v=37',
-  './css/elitefounders.css?v=37', './js/fastboot.js?v=37', './js/boot.js?v=37', './js/nav.js?v=37', './js/push.js?v=37', './js/feedback.js?v=37', './js/push-notify.js?v=37', './js/message-alert.js?v=37', './js/premium.js?v=37', './badge-72.png', './logo.png?v=37', './icon-192.png?v=37', './js/onboarding.js?v=37', './js/update9.js?v=37',
-  './js/data.js?v=37', './js/render.js?v=37', './js/auth.js?v=37', './js/analytics.js?v=37', './js/main.js?v=37',
-  './js/extras.js?v=37', './js/challenge.js?v=37', './js/verified.js?v=37', './js/create-sheet.js?v=37',
-  './js/chat-media.js?v=37', './js/chat-actions.js?v=37', './js/post-preview.js?v=37',
-  './js/update2.js?v=37', './js/update3.js?v=37', './js/update4.js?v=37', './js/update5.js?v=37', './js/eagle.js?v=37', './js/chatkit.js?v=37', './js/theme.js?v=37', './js/palette.js?v=37', './js/editprofile.js?v=37', './js/networks.js?v=37', './js/badges.js?v=37', './js/pwa.js?v=37', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
+  './', './index.html', './auth/emblem.png?v=38', './auth/mountain.jpg?v=38', './auth/skyline.png?v=38',
+  './css/elitefounders.css?v=38', './js/fastboot.js?v=38', './js/boot.js?v=38', './js/nav.js?v=38', './js/push.js?v=38', './js/feedback.js?v=38', './js/push-notify.js?v=38', './js/message-alert.js?v=38', './js/premium.js?v=38', './badge-72.png', './logo.png?v=38', './icon-192.png?v=38', './js/onboarding.js?v=38', './js/update9.js?v=38',
+  './js/data.js?v=38', './js/render.js?v=38', './js/auth.js?v=38', './js/analytics.js?v=38', './js/main.js?v=38',
+  './js/extras.js?v=38', './js/challenge.js?v=38', './js/verified.js?v=38', './js/create-sheet.js?v=38',
+  './js/chat-media.js?v=38', './js/chat-actions.js?v=38', './js/post-preview.js?v=38',
+  './js/update2.js?v=38', './js/update3.js?v=38', './js/update4.js?v=38', './js/update5.js?v=38', './js/eagle.js?v=38', './js/chatkit.js?v=38', './js/theme.js?v=38', './js/palette.js?v=38', './js/editprofile.js?v=38', './js/networks.js?v=38', './js/badges.js?v=38', './js/pwa.js?v=38', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
@@ -107,25 +107,28 @@ function efSafeTimestamp(value) {
 /* Number on the app icon = unread messages + unread notifications. The server puts the real count in every alert (data.unread) and the open app
    keeps it up to date (message "ef-badge"), so swiping an alert away does not make the number lie. Only when no count is known yet
    it falls back to counting the alerts still waiting in the tray. Phones/launchers that cannot show a number show the red dot instead. */
-async function efStoredUnread() {
+async function efStoredState() {
   try {
     const r = await (await caches.open('ef-push-log')).match('/__unread');
     const j = r ? await r.json() : null;
-    return j && Number.isFinite(j.n) && Date.now() - j.at < 7 * 864e5 ? j.n : null;
+    return j && Number.isFinite(j.n) && Date.now() - j.at < 7 * 864e5 ? { n: j.n, net: Number.isFinite(j.net) ? j.net : 0 } : null;
   } catch (e) { return null; }
 }
-async function efSetUnread(n) {
-  try { await (await caches.open('ef-push-log')).put('/__unread', new Response(JSON.stringify({ n, at: Date.now() }), { headers: { 'Content-Type': 'application/json' } })); } catch (e) {}
+async function efSetUnread(n, net) {
+  try { await (await caches.open('ef-push-log')).put('/__unread', new Response(JSON.stringify({ n, net: net || 0, at: Date.now() }), { headers: { 'Content-Type': 'application/json' } })); } catch (e) {}
 }
-async function efUpdateBadge(unread, bump) {
+/* unread = number from the server (chat messages + notifications, NOT network messages: the server cannot know what a phone has read in networks).
+   net = unread network messages this phone already knows about; they are added on top, and each new network alert adds one. */
+async function efUpdateBadge(unread, bump, isNet) {
   try {
-    let n = null;
-    if (Number.isFinite(unread)) n = Math.max(0, Math.floor(unread));
-    else { const s = await efStoredUnread(); if (s !== null) n = s + (bump ? 1 : 0); }
+    let n = null, net = 0;
+    const st = await efStoredState(); if (st) net = st.net;
+    if (Number.isFinite(unread)) n = Math.max(0, Math.floor(unread)) + net;
+    else if (st) { n = st.n + (bump ? 1 : 0); if (bump && isNet) net += 1; }
     if (n === null) {
       n = 0;
       (await self.registration.getNotifications()).forEach(x => { const d = x.data || {}; if (d.kind !== 'test') n += Math.max(1, Number(d.count) || 1); });
-    } else await efSetUnread(n);
+    } else await efSetUnread(n, net);
     const nav = self.navigator;
     if (nav && n > 0 && nav.setAppBadge) await nav.setAppBadge(n);
     else if (nav && nav.clearAppBadge) await nav.clearAppBadge();
@@ -134,7 +137,7 @@ async function efUpdateBadge(unread, bump) {
 /* the open app tells the worker the true unread number whenever it changes */
 self.addEventListener('message', event => {
   const d = event.data || {};
-  if (d.type === 'ef-badge' && Number.isFinite(d.n)) event.waitUntil(efSetUnread(Math.max(0, Math.floor(d.n))));
+  if (d.type === 'ef-badge' && Number.isFinite(d.n)) event.waitUntil(efSetUnread(Math.max(0, Math.floor(d.n)), Math.max(0, Math.floor(Number(d.net) || 0))));
 });
 
 /* Is the app REALLY on screen and able to show this message itself? A window that says "visible" is asked to confirm. If no window answers
@@ -212,7 +215,7 @@ self.addEventListener('push', event => {
       shown = 'fallback'; why = String((err && err.message) || err || '').slice(0, 80);
       try { await self.registration.showNotification(title, { body: options.body, icon: options.icon, data: meta }); } catch (err2) { shown = 'failed'; why = String((err2 && err2.message) || err2 || '').slice(0, 80); }
     }
-    if (data.kind !== 'test') await efUpdateBadge(data.unread == null ? NaN : Number(data.unread), true);
+    if (data.kind !== 'test') await efUpdateBadge(data.unread == null ? NaN : Number(data.unread), true, data.kind === 'network');
     await efLogPush({ kind: String(data.kind || ''), mid: String(data.mid || '').slice(0, 40), shown: shown !== 'failed', via: shown, why, sentAt: Number(data.ts) || 0, dup });
   })());
 });
