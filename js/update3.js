@@ -22,7 +22,7 @@
     if(home && !$('ef3FounderSpotlight')){
       const section = document.createElement('section');
       section.className = 'ef3-founder section'; section.id = 'ef3FounderSpotlight';
-      section.innerHTML = '<div class="section-head"><div><div class="section-title">Founder of the day</div><div class="section-sub">A real member from the EliteFounders community.</div></div><span class="ef3-label">COMMUNITY</span></div><div id="ef3FounderContent" class="ef3-founder-content"><div class="ef3-muted">Loading community profiles…</div></div>';
+      section.innerHTML = '<div class="section-head"><div><div class="section-title">Founder of the day</div></div><button type="button" class="text-link" data-action="page-people">View all \u2192</button></div><div id="ef3FounderContent" class="ef3-founder-content"><div class="ef3-muted">Loading community profiles…</div></div>';
       const daily = $('ef2DailyTask');
       const signals = $('homeSignals')?.closest('.section');
       if(daily) daily.insertAdjacentElement('afterend', section); else if(signals) signals.insertAdjacentElement('beforebegin',section); else home.appendChild(section);
@@ -39,7 +39,11 @@
     target.dataset.profileId=String(p.id); target.dataset.day=String(dayNumber);
     const initials=String(p.name||'Founder').split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase();
     const avatar=p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="" loading="lazy">`:esc(initials);
-    target.innerHTML=`<div class="ef3-founder-person"><div class="ef3-founder-avatar">${avatar}</div><div class="ef3-founder-info"><h3>${esc(p.name||'Founder')}</h3><p>${esc(p.offer||p.role||'Builder')} · ${esc(p.looking_for||p.skills||'Open to building')}</p><span>Selected from existing member profiles</span></div><div class="ef3-founder-actions"><button type="button" class="ef3-btn" data-ef3-profile="${esc(p.id)}">View profile</button><button type="button" class="ef3-btn primary" data-ef3-message="${esc(p.id)}">Message</button></div></div>`;
+    const crown=p.verified?'<span class="ef3f-crown" title="Verified member" aria-label="Verified member"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.8 10H4.8z"/><rect x="5" y="19.2" width="14" height="2" rx="1"/></svg></span>':'';
+    const arrow='<svg class="ef3f-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    target.innerHTML=`<div class="ef3f-card"><div class="ef3f-ava"><span class="ef3f-ring"><span class="ef3-founder-avatar">${avatar}</span></span>${crown}</div><div class="ef3f-info"><h3>${esc(p.name||'Founder')}</h3><span class="ef3f-chip">${esc(p.offer||p.role||'Builder')}</span><p class="ef3f-bio" id="ef3FounderBio">${esc(p.looking_for||p.skills||'Open to building')}</p></div><button type="button" class="ef3f-view" data-ef3-profile="${esc(p.id)}">View profile ${arrow}</button></div>`;
+    /* the short bio replaces the first line when the member has one (one small read of that member's own profile) */
+    try{ const db=(typeof efSupabase!=='undefined')?efSupabase:null; if(db){ Promise.resolve(db.from('profiles').select('bio').eq('id',p.id).maybeSingle()).then(r=>{ const t=r&&r.data&&String(r.data.bio||'').trim(); const el=$('ef3FounderBio'); if(t&&el&&target.dataset.profileId===String(p.id)) el.textContent=t; }).catch(()=>{}); } }catch(_){}
   }
   function renderFallbacks(){
     const posts=$('homePosts');
@@ -94,7 +98,7 @@
     const type=String(row.type||'community').toLowerCase();
     const title=type==='message'?'New message on EliteFounders':'Community update on EliteFounders';
     const body=row.preview|| (type==='message'?'You have a new message.':'Someone interacted with your profile or post.');
-    try{ const n=new Notification(title,{body:String(body).slice(0,140),icon:'/logo.png?v=37',tag:'ef-'+row.id}); n.onclick=()=>{window.focus();if(typeof openNotifications==='function')openNotifications();n.close();}; }catch(_){ }
+    try{ const n=new Notification(title,{body:String(body).slice(0,140),icon:'/logo.png?v=38',tag:'ef-'+row.id}); n.onclick=()=>{window.focus();if(typeof openNotifications==='function')openNotifications();n.close();}; }catch(_){ }
   }
   function startRealtimeAlerts(id){
     if(!id||!isOptedIn(id)||!('Notification' in window)||Notification.permission!=='granted')return;
