@@ -32,7 +32,7 @@
       else if (navigator.clearAppBadge) navigator.clearAppBadge();
     } catch (_) {}
     /* the service worker keeps this number, so the icon stays right when the next alert arrives with the app closed */
-    try { const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (sw) sw.postMessage({ type: "ef-badge", n: total }); } catch (_) {}
+    try { const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (sw) sw.postMessage({ type: "ef-badge", n: total, net: window.efNetUnread || 0 }); } catch (_) {}
   }
 
   async function fetchCounts(me) {
@@ -63,7 +63,7 @@
       setBadge("notifBadge", c.notif);
       if (announce && last.notif !== null && c.notif > last.notif) {
         ring("notifBtn");
-        if (typeof toast === "function" && !document.hidden) toast("New notification");
+        if (typeof toast === "function" && !document.hidden && !window.efGlassAlerts) toast("New notification");   // the glass banner replaces this toast
       }
       last.notif = c.notif;
     }
@@ -71,11 +71,11 @@
       setBadge("msgBadge", c.msg);
       if (announce && last.msg !== null && c.msg > last.msg) {
         ring("msgBtn");
-        if (typeof toast === "function" && !document.hidden) toast("New message");
+        if (typeof toast === "function" && !document.hidden && !window.efGlassAlerts) toast("New message");
       }
       last.msg = c.msg;
     }
-    setAppBadge((last.notif || 0) + (last.msg || 0));
+    setAppBadge((last.notif || 0) + (last.msg || 0) + (window.efNetUnread || 0));
   }
 
   async function refresh(announce) {
@@ -134,6 +134,8 @@
   };
 
   window.refreshBadges = () => refresh(true);
+  // networks.js calls this whenever the number of unread network messages changes, so the app icon number includes them
+  window.efBadgeRepaint = () => { if (userId && last.notif !== null) setAppBadge((last.notif || 0) + (last.msg || 0) + (window.efNetUnread || 0)); };
 
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(true); });
   window.addEventListener("online", () => refresh(true));
