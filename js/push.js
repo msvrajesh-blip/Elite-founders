@@ -154,7 +154,7 @@
   var lastUid = null, syncing = false;
   async function sync() {
     var id = uid(); if (!supported) return;
-    if (id !== lastUid) { lastUid = id; S.releasing = false; S.active = false; window.efPushActive = false; S.ep = null; if (id) setTimeout(maybeAsk, 7000); }
+    if (id !== lastUid) { lastUid = id; S.releasing = false; S.active = false; window.efPushActive = false; S.ep = null; if (id) setTimeout(maybeAsk, isInstalled() ? 2500 : 7000); }
     if (!id || syncing || S.releasing) { ui(); return; }
     if (ls("ef_push_" + id) !== "1") { ui(); return; }
     syncing = true;
@@ -168,19 +168,30 @@
     finally { syncing = false; ui(); }
   }
 
-  /* one polite, one-time question after sign-in */
+  /* is this the installed app (home-screen icon / Android app) and not a browser tab? */
+  function isInstalled() {
+    try {
+      return !!((window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: minimal-ui)").matches)) ||
+        window.navigator.standalone === true || String(document.referrer || "").indexOf("android-app://") === 0);
+    } catch (e) { return false; }
+  }
+  /* one polite question after sign-in. In the INSTALLED app it is asked on the very first opening (even if it was dismissed in the browser before),
+     so members never have to hunt for it in Settings. After "Not now" it waits 7 days. */
   function maybeAsk() {
     var id = uid(); if (!id || !supported || Notification.permission !== "default") return;
-    var t = +ls("ef_push_ask_" + id) || 0; if (Date.now() - t < 7 * 864e5) return;
+    var t = +ls("ef_push_ask_" + id) || 0;
+    var firstInstalled = isInstalled() && ls("ef_push_inst_" + id) !== "1";
+    if (!firstInstalled && Date.now() - t < 7 * 864e5) return;
     var first = document.getElementById("ef2OnboardingTitle");   /* the "first connection" dialog has its own wrapper */
     if ((first && first.offsetParent) || document.querySelector(".modal.show,#efOnboard,.eg-page.show,.nw-page.show,.ef-sheet-wrap.show")) { setTimeout(maybeAsk, 15000); return; }
+    if (firstInstalled) ls("ef_push_inst_" + id, "1");
     var w = $("efPushAsk");
     if (!w) {
       w = document.createElement("div"); w.id = "efPushAsk"; w.className = "ef-sheet-wrap"; w.setAttribute("role", "dialog");
       w.innerHTML = '<div class="ef-sheet-bg" data-pa="later"></div><div class="ef-sheet"><div class="ef-sheet-grab"></div>' +
-        '<div class="ef-push-ask"><span class="ef-push-ico">' + (typeof efIcon === "function" ? efIcon("comment", 26) : "") + '</span><b>Never miss a message</b>' +
-        '<p>Get a notification when someone messages you, replies in a Founder Network, or reacts to your posts. It works even when the app is closed.</p>' +
-        '<button type="button" class="ef-sheet-send" data-pa="yes">Turn on notifications</button><button type="button" class="ef-push-later" data-pa="later">Not now</button></div></div>';
+        '<div class="ef-push-ask"><span class="ef-push-ico">' + (typeof efIcon === "function" ? efIcon("comment", 26) : "") + '</span><b>Allow notifications from The EliteFounders?</b>' +
+        '<p>Get a notification when someone messages you, writes in a Founder Network, follows you or reacts to your posts. It works even when the app is closed.</p>' +
+        '<button type="button" class="ef-sheet-send" data-pa="yes">Allow notifications</button><button type="button" class="ef-push-later" data-pa="later">Not now</button></div></div>';
       document.body.appendChild(w);
       w.addEventListener("click", function (e) {
         var b = e.target.closest("[data-pa]"); if (!b) return; var k = b.getAttribute("data-pa");
