@@ -349,8 +349,11 @@
       rows.forEach(function (x) { if (x.actor_id && !person(x.actor_id) && need.indexOf(x.actor_id) < 0) need.push(x.actor_id); });
       var extra = {};
       var pr = need.length ? Promise.resolve(c.from("profiles").select("id,name,avatar_url").in("id", need)).then(function (q) { (q.data || []).forEach(function (p) { extra[p.id] = p; }); }, function () {}) : Promise.resolve();
-      return pr.then(function () {
-        return rows.map(function (x) { x._actor = person(x.actor_id) || extra[x.actor_id] || null; x._new = !x.read; return x; });
+      var fids = []; rows.forEach(function (x) { if (String(x.type).toLowerCase() === "follow" && x.actor_id && fids.indexOf(x.actor_id) < 0) fids.push(x.actor_id); });
+      var mine = {};
+      var fp = fids.length ? Promise.resolve(c.from("follows").select("following_id").eq("follower_id", id).in("following_id", fids)).then(function (q) { ((q && q.data) || []).forEach(function (f) { mine[f.following_id] = true; }); }, function () {}) : Promise.resolve();
+      return Promise.all([pr, fp]).then(function () {
+        return rows.map(function (x) { x._actor = person(x.actor_id) || extra[x.actor_id] || null; x._new = !x.read; x._iFollow = !!mine[x.actor_id]; return x; });
       });
     });
   }
@@ -380,22 +383,70 @@
     if (t === "comment") return "commented on your " + label;
     return "interacted with your " + label;
   }
+  /* ---- Instagram-style notifications: grouped by time, one clean line each, a small type icon on the photo, Follow back on new followers ---- */
+  var NI = {
+    like: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 5 6 5c2 0 3.4 1 4.2 2.3h3.6C14.6 6 16 5 18 5c3.3 0 5.1 3.4 3.6 6.8C19.5 16.4 12 21 12 21z" transform="translate(0 -.5) scale(.98)"/></svg>',
+    comment: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>',
+    follow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c.5-3.3 3-5 6-5M17 8v6M14 11h6"/></svg>',
+    message: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg>'
+  };
+  function nfKind(r) { var t = String(r.type || "").toLowerCase(); return t === "reply" ? "comment" : (NI[t] ? t : "comment"); }
+  function shortAgo(ts) {
+    var d = (Date.now() - new Date(ts).getTime()) / 1000;
+    if (!isFinite(d) || d < 60) return "now";
+    if (d < 3600) return Math.floor(d / 60) + "m";
+    if (d < 86400) return Math.floor(d / 3600) + "h";
+    if (d < 604800) return Math.floor(d / 86400) + "d";
+    return Math.floor(d / 604800) + "w";
+  }
+  function nfBucket(ts) {
+    var d = (Date.now() - new Date(ts).getTime()) / 86400000;
+    return d < 1 ? "Today" : d < 7 ? "This week" : d < 30 ? "This month" : "Earlier";
+  }
+  function nfFollowBtn(r) {
+    var on = !!r._iFollow;
+    return '<button type="button" class="nf-follow' + (on ? " on" : "") + '" data-nf-follow="' + esc(r.actor_id) + '" data-on="' + (on ? "1" : "0") + '">' + (on ? "Following" : "Follow back") + "</button>";
+  }
   function notifRow(r, i) {
-    var a = r._actor || {}, name = a.name || "A community member";
-    var pv = r.preview ? '<span class="notification-preview">“' + esc(r.preview) + "”</span>" : "";
-    return '<button type="button" class="notification-item' + (r._new ? " unread" : "") + '" data-ef4-notif="' + i + '" aria-label="' + esc(name + " " + verbOf(r)) + '"><span class="notification-avatar">' + avatarInner(name, a.avatar_url) + '</span><span class="notification-copy"><span><strong>' + esc(name) + "</strong> " + esc(verbOf(r)) + "</span>" + pv + '<time class="notif-time">' + esc(rel(r.created_at)) + "</time></span>" + (r._new ? '<span class="notification-unread-dot"></span>' : "") + "</button>";
+    var a = r._actor || {}, name = a.name || "A community member", t = String(r.type || "").toLowerCase(), k = nfKind(r);
+    var line;
+    if ((t === "comment" || t === "reply") && r.preview) line = "<b>" + esc(name) + "</b> " + (t === "reply" ? "replied: " : "commented: ") + '<span class="nf-q">' + esc(r.preview) + "</span>";
+    else line = "<b>" + esc(name) + "</b> " + esc(verbOf(r)) + (r.preview && t === "message" ? ': <span class="nf-q">' + esc(r.preview) + "</span>" : ".");
+    var right = t === "follow" && r.actor_id ? nfFollowBtn(r) : (r._new ? '<i class="nf-dot" aria-hidden="true"></i>' : "");
+    return '<div class="nf-row' + (r._new ? " unread" : "") + '" role="button" tabindex="0" data-ef4-notif="' + i + '" aria-label="' + esc(name + " " + verbOf(r)) + '">' +
+      '<span class="nf-ava">' + avatarInner(name, a.avatar_url) + '<i class="nf-type nf-t-' + k + '">' + NI[k] + "</i></span>" +
+      '<span class="nf-copy">' + line + ' <time class="nf-time">' + esc(shortAgo(r.created_at)) + "</time></span>" + right + "</div>";
   }
   function renderNotifs() {
     var list = $("notificationsList"); if (!list) return;
     var html;
     if (!NF.loaded) html = NF.error ? emptyBox("Could not load notifications", "Check your connection and try again.", '<div style="margin-top:12px"><button type="button" class="ef4-btn primary" data-ef4="retry-notifs">Try again</button></div>') : skeletonRows(6);
-    else if (!NF.list.length) html = emptyBox("You’re all caught up", "Likes, comments and community activity will appear here.");
+    else if (!NF.list.length) html = '<div class="nf-empty"><span class="nf-empty-ico">' + NI.like + '</span><strong>No notifications yet</strong><p>When someone follows you, likes your post or comments, you will see it here.</p></div>';
     else {
-      var fresh = [], old = [];
-      NF.list.forEach(function (r, i) { (r._new ? fresh : old).push(notifRow(r, i)); });
-      html = (fresh.length ? '<div class="ef4-group">New</div>' + fresh.join("") : "") + (old.length ? '<div class="ef4-group">' + (fresh.length ? "Earlier" : "Recent") + "</div>" + old.join("") : "");
+      var groups = [], idx = {};
+      NF.list.forEach(function (r, i) {
+        var g = r._new ? "New" : nfBucket(r.created_at);
+        if (idx[g] == null) { idx[g] = groups.length; groups.push({ n: g, rows: [] }); }
+        groups[idx[g]].rows.push(notifRow(r, i));
+      });
+      html = groups.map(function (g) { return '<div class="ef4-group">' + g.n + "</div>" + g.rows.join(""); }).join("");
     }
     var top = list.scrollTop; list.innerHTML = html; if (top) list.scrollTop = top;
+  }
+  /* Follow back / Following straight from the notification */
+  function nfToggleFollow(btn) {
+    var id = btn.getAttribute("data-nf-follow"), c = db(), u = uid();
+    if (!c || !u || !id || btn.disabled) return;
+    var was = btn.getAttribute("data-on") === "1";
+    btn.disabled = true;
+    var op = was ? c.from("follows").delete().eq("follower_id", u).eq("following_id", id) : c.from("follows").insert({ follower_id: u, following_id: id });
+    Promise.resolve(op).then(function (res) {
+      btn.disabled = false;
+      if (res && res.error && !(!was && /duplicate|23505/i.test(String(res.error.code || "") + String(res.error.message || "")))) { say("Could not update. Please try again."); return; }
+      NF.list.forEach(function (r) { if (r.actor_id === id && String(r.type).toLowerCase() === "follow") r._iFollow = !was; });
+      btn.setAttribute("data-on", was ? "0" : "1"); btn.classList.toggle("on", !was); btn.textContent = was ? "Follow back" : "Following";
+      if (!was && typeof efNotifyFollow === "function") efNotifyFollow(id);
+    }, function () { btn.disabled = false; say("Could not update. Please try again."); });
   }
   function markNotifsRead() {
     var ids = NF.list.filter(function (r) { return r._new && !r.read && !NF.marked[r.id]; }).map(function (r) { return r.id; });
@@ -562,6 +613,9 @@
 
     var th = t.closest("[data-ef4-thread]");
     if (th) { e.preventDefault(); openChat(th.getAttribute("data-ef4-thread")); return; }
+
+    var nfb = t.closest("[data-nf-follow]");
+    if (nfb) { e.preventDefault(); e.stopPropagation(); nfToggleFollow(nfb); return; }
 
     var nt = t.closest("[data-ef4-notif]");
     if (nt) { var r = NF.list[Number(nt.getAttribute("data-ef4-notif"))]; if (r) openNotifTarget(r); return; }
