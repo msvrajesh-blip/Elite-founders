@@ -134,6 +134,14 @@ document.addEventListener("click", async (event)=>{
   const pageBtn=event.target.closest("[data-page]");
   if(pageBtn && pageBtn.dataset.action!=="open-notifications"){
     event.preventDefault();
+    /* "My Profile" in the menu (and the menu user card) must always show YOUR profile, never the last one you opened */
+    if(pageBtn.dataset.page==="profile"){
+      if(!currentUser){ toast("Please sign in to see your profile"); openLogin(); return; }
+      try{ if(document.getElementById("profileBox")?.dataset.profileId !== currentUser.id && typeof efResetProfileView==="function") efResetProfileView(); }catch(e){}
+      showPage("profile");
+      try{ await loadCurrentProfile(); }catch(e){}
+      return;
+    }
     showPage(pageBtn.dataset.page);
     return;
   }
