@@ -30,12 +30,16 @@ module.exports = async function handler(req, res) {
       const q = events.isId(body.message_id) ? "&id=eq." + encodeURIComponent(body.message_id) : "";
       const rows = await core.sbGet("network_messages?select=*&network_id=eq." + encodeURIComponent(body.network_id) + "&sender_id=eq." + encodeURIComponent(uid) + q + "&order=created_at.desc&limit=1");
       row = rows[0]; if (row) event = { type: "INSERT", table: "network_messages", record: row };
+    } else if (body.kind === "activity" && events.isUuid(body.recipient_id)) {
+      /* a new follower: the caller's own newest "follow" row for that person */
+      const rows = await core.sbGet("notifications?select=*&actor_id=eq." + encodeURIComponent(uid) + "&recipient_id=eq." + encodeURIComponent(body.recipient_id) + "&type=eq.follow&order=created_at.desc&limit=1");
+      row = rows[0]; if (row) event = { type: "INSERT", table: "notifications", record: row };
     } else return res.status(400).json({ error: "bad_request", reason: "bad_request" });
 
     /* only a message that was saved a moment ago, and only the caller's own.
        A timestamp without a time zone ("2026-11-11T08:00:00") is UTC in Supabase - add the Z so it is never read as local time. */
     if (!row) return done(res, { ok: true, skipped: true, reason: "message_not_found" });
-    if (row.sender_id !== uid) return done(res, { ok: true, skipped: true, reason: "not_your_message" });
+    if ((row.sender_id || row.actor_id) !== uid) return done(res, { ok: true, skipped: true, reason: "not_your_message" });
     const ca = String(row.created_at || ""), t = ca ? new Date(/(Z|[+-]\d\d:?\d\d)$/i.test(ca) ? ca : ca + "Z").getTime() : NaN;
     if (!isFinite(t)) return done(res, { ok: true, skipped: true, reason: "no_timestamp" });
     if (now - t > 120000) return done(res, { ok: true, skipped: true, reason: "message_too_old" });
