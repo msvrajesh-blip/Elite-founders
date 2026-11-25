@@ -1,7 +1,8 @@
 /* =========================================================
    EliteFounders - colour palettes
    - Picker lives in Settings > App > Colour palette. Saved on this device (ef_palette).
-   - "forest" is the original look (no attribute). Others set <html data-palette="..."> (colours are in css/elitefounders.css).
+   - "ocean" is the default for everyone who has not picked a palette. "forest" is the original look (no attribute) and stays available.
+   - Other palettes set <html data-palette="..."> (colours are in css/elitefounders.css).
    - Works together with light / dark mode: every palette has both.
    ========================================================= */
 (function () {
@@ -16,8 +17,8 @@
     { id: "graphite", name: "Graphite", a: "#2d2d33", b: "#f2f2f1", c: "#b8892b" }
   ];
   function valid(id) { return LIST.some(function (p) { return p.id === id; }); }
-  function get() { try { var v = localStorage.getItem(KEY); return valid(v) ? v : "forest"; } catch (e) { return "forest"; } }
-  function nameOf(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i].name; return "Forest"; }
+  function get() { try { var v = localStorage.getItem(KEY); return valid(v) ? v : "ocean"; } catch (e) { return "ocean"; } }
+  function nameOf(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i].name; return "Ocean"; }
 
   function syncMeta() {
     requestAnimationFrame(function () {
