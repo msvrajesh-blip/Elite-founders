@@ -460,7 +460,7 @@
     var owner = chatUid;
     var t = typingRow(); msgsEl.appendChild(t); toBottom();
     var reply = null, error = null, imgPrompt = "";
-    var tok = await authToken();
+    var tok = await authToken(), refreshed = false;
     /* a busy server or a weak connection is retried quietly (up to 2 more times) so the member only sees an error when it really failed */
     for (var attempt = 0; attempt < 3 && !reply; attempt++) {
       var retryable = false, timer = null;
@@ -471,7 +471,12 @@
         var data = await res.json().catch(function () { return {}; });
         if (res.ok && data.reply) { reply = String(data.reply); imgPrompt = typeof data.imagePrompt === "string" ? data.imagePrompt.slice(0, 900) : ""; break; }
         error = data.error || "Eagle couldn't answer right now. Please try again.";
-        retryable = res.status === 502 || res.status === 503 || res.ok;
+        retryable = (res.status === 502 || res.status === 503 || res.ok) && data.retry !== false;
+        /* the saved login token can be out of date after the app has been closed for a while: get a fresh one and ask again, once */
+        if (res.status === 401 && !refreshed) {
+          refreshed = true;
+          try { var rs = await efSupabase.auth.refreshSession(); var nt = rs && rs.data && rs.data.session && rs.data.session.access_token; if (nt && nt !== tok) { tok = nt; attempt--; retryable = true; error = null; } } catch (er) {}
+        }
       } catch (e) {
         clearTimeout(timer);
         error = navigator.onLine === false ? "You're offline. Check your connection and try again." : "Couldn't reach Eagle. Please try again.";
