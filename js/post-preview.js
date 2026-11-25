@@ -100,11 +100,15 @@
     pv.classList.remove("show"); document.documentElement.classList.remove("ef-pp-open");
   }
 
+  window.efPostPreviewOpen=function(card){ open(card); };
   document.addEventListener("click",function(e){
     var t=e.target; if(!t||!t.closest) return;
     if(t.closest("button,a,input,textarea,select,label,[data-action]")) return;
     var hit=t.closest(".post-card .post-image, .post-card .post-caption"); if(!hit) return;
-    var card=hit.closest(".post-card"); if(card) open(card);
+    var card=hit.closest(".post-card"); if(!card) return;
+    /* UPDATE 28: open the scrolling post viewer; the old single-post preview stays as the fallback */
+    if(window.efPostViewer&&window.efPostViewer.open(card)) return;
+    open(card);
   });
   document.addEventListener("keydown",function(e){
     if(e.key==="Escape"&&pv&&pv.classList.contains("show")){ e.stopImmediatePropagation(); close(); }
