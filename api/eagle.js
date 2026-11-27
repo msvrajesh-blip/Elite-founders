@@ -97,9 +97,17 @@ async function signedIn(req) {
 }
 
 /* Newer models "think" before answering, which is slow. Eagle wants quick chat answers, so thinking is switched to the minimum. */
+/* UPDATE 29: models differ in which thinking level they accept (3.7 / 3.8 reject "minimal").
+   The first rejection is remembered per model while the server stays warm, so later questions do not
+   waste a request (the free Gemini tier only allows about 20 requests a day per model). */
+const THINK_LEVELS = ["minimal", "low"];
+const thinkState = new Map();   /* model -> index into THINK_LEVELS, or -1 = send no thinking setting */
 function thinkingFor(model) {
   if (/gemini-2\.5/.test(model)) return { thinkingBudget: 0 };
-  if (/gemini-3/.test(model)) return { thinkingLevel: "minimal" };
+  if (/gemini-3/.test(model)) {
+    const i = thinkState.has(model) ? thinkState.get(model) : 0;
+    return i >= 0 && i < THINK_LEVELS.length ? { thinkingLevel: THINK_LEVELS[i] } : null;
+  }
   return null;
 }
 function textOf(data) {
@@ -341,7 +349,12 @@ module.exports = async function handler(req, res) {
         lastCode = classify(r.status, data);
         console.error("Eagle: Gemini error", r.status, "reason=" + lastCode, "model=" + model, "try=" + (attempt + 1), redact(data && data.error && data.error.message, key));
         if (lastCode === "key" || lastCode === "leaked" || lastCode === "region") break search;   /* every model would fail the same way */
-        if (r.status === 400 && think && thinkingFor(model)) { think = false; continue; }   /* this model does not accept the thinking setting */
+        if (r.status === 400 && think && thinkingFor(model)) {   /* this model does not accept the thinking setting */
+          const msg = String(data && data.error && data.error.message || "");
+          if (/gemini-3/.test(model) && /thinking/i.test(msg)) { const i = thinkState.has(model) ? thinkState.get(model) : 0; thinkState.set(model, i + 1 < THINK_LEVELS.length ? i + 1 : -1); }
+          else think = false;
+          continue;
+        }
         if ((r.status === 429 || r.status === 500 || r.status === 503) && lastCode !== "quota_day" && attempt === 0 && deadline - Date.now() > 5000) {
           await sleep(400 + Math.random() * 600);              /* random, so many members do not retry at the same moment */
           continue;
