@@ -185,7 +185,7 @@
       if (!other) return;
       if (chatIsOpenFor(m.conversation_id)) return;                     /* already reading this chat */
       var p = await personOf(other);
-      var text = m.text ? trunc(m.text, 90) : (m.image_path ? "Sent you a photo" : "New message");
+      var text = m.text ? trunc(m.text, 90) : (m.image_path ? "Sent you a photo" : (m.file_path ? "Sent you a document" : "New message"));
       show({ kind: "chat", target: other, name: p.name || "New message", avatar: p.avatar_url, text: text });
     } catch (e) { console.warn("message alert:", e && e.message); }
   }
@@ -210,7 +210,7 @@
     if (!pollSince) { await pollBase(); return; }
     polling = true;
     try {
-      var r = await sb().from("messages").select("id,conversation_id,sender_id,text,image_path,deleted_at,created_at")
+      var r = await sb().from("messages").select("id,conversation_id,sender_id,text,image_path,file_path,deleted_at,created_at")
         .neq("sender_id", uid).eq("seen", false).gt("created_at", pollSince).order("created_at", { ascending: true }).limit(10);
       if (!r || r.error || !r.data || me() !== uid) return;
       for (var i = 0; i < r.data.length; i++) {
