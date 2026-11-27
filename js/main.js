@@ -455,12 +455,10 @@ window.addEventListener("popstate", (e)=>{
     });
   };
   scan(document);
-  const main=document.querySelector("main");
-  if(main){
-    new MutationObserver(records=>{
-      records.forEach(r=>r.addedNodes.forEach(n=>{ if(n.nodeType===1) scan(n); }));
-    }).observe(main,{childList:true,subtree:true});
-  }
+  /* UPDATE 29: watch the whole page, so cards inside the post viewer overlay also get "Read more" */
+  new MutationObserver(records=>{
+    records.forEach(r=>r.addedNodes.forEach(n=>{ if(n.nodeType===1) scan(n); }));
+  }).observe(document.body,{childList:true,subtree:true});
   let resizeTimer=null;
   window.addEventListener("resize",()=>{
     clearTimeout(resizeTimer);
