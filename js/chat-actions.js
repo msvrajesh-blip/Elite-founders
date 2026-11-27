@@ -22,6 +22,7 @@
     if(!m) return "Original message unavailable";
     if(m.deleted_at) return "Message deleted";
     if(m.image_path&&!m.text) return "Photo";
+    if(m.file_path&&!m.text) return "Document: "+oneLine(m.file_name,40);
     return oneLine(m.text,90)||"…";
   }
 
@@ -85,7 +86,7 @@
   /* ---------- save edit (called from sendMessage) ---------- */
   window.efChatSaveEdit=async function(id,text){
     var m=store.get(String(id));
-    if(!m||m.sender_id!==meId()||m.deleted_at||m.image_path) return {error:{message:"This message can't be edited"}};
+    if(!m||m.sender_id!==meId()||m.deleted_at||m.image_path||m.file_path) return {error:{message:"This message can't be edited"}};
     if(String(m.text||"")===text) return {};
     var r=await efSupabase.from("messages").update({text:text,edited_at:new Date().toISOString()}).eq("id",id).eq("sender_id",meId()).select().maybeSingle();
     if(r.error) return r;
@@ -97,9 +98,10 @@
   /* ---------- delete ---------- */
   async function doDelete(m){
     if(!m||m.sender_id!==meId()) return;
-    var r=await efSupabase.from("messages").update({deleted_at:new Date().toISOString(),text:"",image_path:null}).eq("id",m.id).eq("sender_id",meId()).select().maybeSingle();
+    var r=await efSupabase.from("messages").update({deleted_at:new Date().toISOString(),text:"",image_path:null,file_path:null,file_name:null,file_size:null}).eq("id",m.id).eq("sender_id",meId()).select().maybeSingle();
     if(r.error||!r.data){ toast("Could not delete this message"); return; }
     if(m.image_path){ try{ efSupabase.storage.from(BUCKET).remove([m.image_path]).catch(function(){}); }catch(e){} }
+    if(m.file_path){ try{ efSupabase.storage.from("chat-files").remove([m.file_path]).catch(function(){}); }catch(e){} }
     if(mode.replyId&&String(mode.replyId)===String(m.id)) clearMode(true);
     if(mode.editId&&String(mode.editId)===String(m.id)) clearMode(true);
     window.efChatApplyUpdate(r.data);
@@ -113,7 +115,7 @@
     var wrap=document.getElementById("chatMessages"); if(!wrap) return;
     var row=wrap.querySelector('[data-message-id="'+CSS.escape(key)+'"]'); if(!row) return;
     var bubble=row.querySelector(".msg-bubble");
-    var changed=!old||old.text!==merged.text||old.image_path!==merged.image_path||old.deleted_at!==merged.deleted_at||old.edited_at!==merged.edited_at||old.reply_to!==merged.reply_to;
+    var changed=!old||old.text!==merged.text||old.image_path!==merged.image_path||old.file_path!==merged.file_path||old.deleted_at!==merged.deleted_at||old.edited_at!==merged.edited_at||old.reply_to!==merged.reply_to;
     if(changed&&bubble){
       bubble.className="msg-bubble"+((typeof efMsgHasPhoto==="function"&&efMsgHasPhoto(merged))?" has-photo":"");
       bubble.innerHTML=(typeof efMsgBodyHtml==="function")?efMsgBodyHtml(merged):escapeHtml(merged.text||"");
@@ -144,7 +146,7 @@
         if(!m||m.deleted_at) return [];
         var mine=m.sender_id===meId(), a=[{id:"reply",label:"Reply",icon:"reply"}];
         if(m.text) a.push({id:"copy",label:"Copy",icon:"copy"});
-        if(mine&&m.text&&!m.image_path) a.push({id:"edit",label:"Edit",icon:"edit"});
+        if(mine&&m.text&&!m.image_path&&!m.file_path) a.push({id:"edit",label:"Edit",icon:"edit"});
         if(mine) a.push({id:"unsend",label:"Unsend",icon:"unsend",danger:true,confirm:"Unsend this message for everyone? This can't be undone."});
         a.push({id:"delete",label:"Delete",icon:"trash",danger:true});
         return a;
