@@ -156,7 +156,7 @@
       }
     });
   }
-  window.efLinks = { check: check, fields: fields, cardHtml: cardHtml, cleanUrl: cleanUrl, labelFor: labelFor };
+  window.efLinks = Object.assign(window.efLinks || {}, { check: check });   /* fields / cardHtml / imageHtml live in links-core.js */
 
   /* ---------------------------------------------------------
      2) POLLS  (a poll is a normal chat message that starts with the poll marker, plus a row in `polls`)
@@ -359,6 +359,9 @@
   }
 
   function addPollButtons() {
+    /* UPDATE 29: the "+" menu replaces the separate poll buttons */
+    Array.prototype.forEach.call(document.querySelectorAll(".ef-chat-composer > .ef-poll-btn, #nwComposer > .ef-poll-btn"), function (b) { b.remove(); });
+    return;
     var dm = document.querySelector(".ef-chat-composer");
     if (dm && !dm.querySelector(".ef-poll-btn")) {
       var b = document.createElement("button"); b.type = "button"; b.className = "ef-chat-attach ef-poll-btn"; b.setAttribute("data-pl", "open-dm"); b.setAttribute("aria-label", "Create a poll"); b.innerHTML = PIC;
@@ -420,7 +423,11 @@
       pvIO.observe(pvSentinel);
     }
   }
-  function itemHtml(x) { return '<div class="ef-pv-item" data-pv-id="' + esc(x.id) + '">' + postCard(x) + "</div>"; }
+  var CARD_FN = { post: "postCard", idea: "ideaCard", startup: "startupCard", tool: "toolCard", launch: "launchCard" };
+  function itemHtml(x, type) {
+    var fn = window[CARD_FN[type || "post"]];
+    return '<div class="ef-pv-item" data-pv-id="' + esc(x.id) + '">' + (typeof fn === "function" ? fn(x) : "") + "</div>";
+  }
   function addItems(items, atEnd) {
     var fresh = items.filter(function (x) { return x && x.image_url && !pvSeen.has(String(x.id)); });
     fresh.forEach(function (x) { pvSeen.add(String(x.id)); });
@@ -488,7 +495,53 @@
     pv.classList.remove("show"); document.documentElement.classList.remove("ef-pp-open");
     pvList.innerHTML = "";
   }
-  window.efPostViewer = { open: function (card) { try { openViewer(card).then(function (ok) { if (ok === false && window.efPostPreviewOpen) window.efPostPreviewOpen(card); }); return true; } catch (e) { return false; } } };
+  /* open one item (a shared post, idea, launch...) straight in the viewer, no feed needed */
+  function openItem(type, x, title) {
+    buildViewer();
+    pvTok++; pvSeen = new Set(); pvLast = null; pvBusy = false; pvAuthor = null; pvDone = true;
+    pvList.innerHTML = ""; pv.querySelector(".ef-pv-end").hidden = true;
+    pv.querySelector(".ef-pv-title").textContent = title || "Post";
+    pvList.insertAdjacentHTML("beforeend", itemHtml(x, type)); pvSeen.add(String(x.id));
+    if (type === "post") { pvLast = x; pvDone = false; }   /* older posts keep loading below, like the normal viewer */
+    pv.classList.add("show"); document.documentElement.classList.add("ef-pp-open");
+    pvScroll.scrollTop = 0;
+    if (type === "post") setTimeout(loadMore, 120);
+  }
+  var SHARE_SRC = { post: ["posts", "*, profiles(name,avatar_url)"], idea: ["ideas", "*, profiles(name)"], startup: ["startup_news", "*, profiles(name)"], tool: ["tools", "*, profiles(name)"], launch: ["launches", "*"] };
+  var SHARE_TITLE = { post: "Post", idea: "Idea", startup: "Startup news", tool: "Tool", launch: "Launch" };
+  function mapShared(type, r) {
+    var person = (r.profiles && r.profiles.name) || "";
+    if (!person) { try { var pp = (typeof dbPeople !== "undefined" ? dbPeople : []).find(function (p) { return p.id === r.profile_id; }); person = pp ? pp.name : ""; } catch (e) {} }
+    var o = { id: r.id, person: person || "Community member", profile_id: r.profile_id || null, created_at: r.created_at || null };
+    if (window.efLinks) Object.assign(o, window.efLinks.fields(r));
+    if (type === "post") Object.assign(o, { image_url: r.image_url, caption: r.caption || "", avatar_url: (r.profiles && r.profiles.avatar_url) || null });
+    else if (type === "idea") Object.assign(o, { title: r.title || "Untitled idea", text: r.description || "", type: r.category || "Idea", category: r.category || "Idea", skills: r.skills || "", image_url: r.image_url || null });
+    else if (type === "startup") Object.assign(o, { title: r.title || "Untitled", text: r.description || "", image_url: r.image_url || null });
+    else if (type === "tool") Object.assign(o, { name: r.name || "Untitled tool", text: r.description || "", url: r.url || "", category: r.category || "Tool", image_url: r.image_url || null });
+    else if (type === "launch") Object.assign(o, { title: r.title || "Untitled launch", text: r.discription || "", category: r.category || "Launch", url: r.url || "", image_url: r.image_url || null });
+    return o;
+  }
+  function closeOverlaysForShare() {
+    var n = 0;
+    while (window.efOverlayInfo && window.efOverlayInfo().open > 0 && n++ < 8) { if (!window.efCloseTopOverlay || !window.efCloseTopOverlay()) break; }
+    var cm = $("chatModal"); if (cm && cm.classList.contains("show") && typeof closeChat === "function") { try { closeChat(); } catch (e) {} }
+    var ib = $("inboxModal"); if (ib && ib.classList.contains("show") && typeof closeModal === "function") { try { closeModal("inboxModal"); } catch (e) {} }
+    var net = document.querySelector(".nw-chat.show,.nw-page.show"); if (net) { net.classList.remove("show"); document.documentElement.classList.remove("nw-lock"); }
+  }
+  async function openShared(type, id) {
+    if (type === "profile") { closeOverlaysForShare(); try { viewProfile(id); } catch (e) {} return; }
+    var src = SHARE_SRC[type], c = sb();
+    if (!src || !id || !c) { say("That link does not look right."); return; }
+    closeOverlaysForShare();
+    var r = null;
+    try { r = await c.from(src[0]).select(src[1]).eq("id", id).maybeSingle(); } catch (e) { r = { error: e }; }
+    if (!r || r.error || !r.data) { say("That item may have been removed."); return; }
+    var x = mapShared(type, r.data);
+    try { await attachLikesToItems([x], type); } catch (e) {}
+    openItem(type, x, SHARE_TITLE[type]);
+  }
+  window.efOpenShared = openShared;
+  window.efPostViewer = { openItem: openItem, open: function (card) { try { openViewer(card).then(function (ok) { if (ok === false && window.efPostPreviewOpen) window.efPostPreviewOpen(card); }); return true; } catch (e) { return false; } } };
 
   /* ---------------------------------------------------------
      wiring
@@ -521,6 +574,7 @@
   function onMutations() { if (mo) return; mo = requestAnimationFrame(function () { mo = 0; addPollButtons(); markNames(); hydrate(); initLinks(); }); }
   function start() {
     initLinks(); addPollButtons(); markNames(); hydrate();
+    try { var dl = window.__efDeepLink; if (dl) { window.__efDeepLink = null; var pr = String(dl).split("~"); if (pr[1] && pr[2]) setTimeout(function () { openShared(pr[1], pr[2]); }, 150); } } catch (e) {}
     new MutationObserver(onMutations).observe(document.body, { childList: true, subtree: true });
     window.addEventListener("ef-poll-refresh", function () { hydrate(); });
   }
