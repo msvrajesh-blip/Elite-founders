@@ -377,6 +377,7 @@
     setTimeout(function () { openShared(parts[0], parts[1]); }, 250);
   });
   function openShared(type, id) {
+    if (window.efOpenShared) { window.efOpenShared(type, id); return; }   /* UPDATE 29: open the preview screen */
     if (type === "profile") { try { viewProfile(id); } catch (e) {} return; }
     try { showPage("explore"); } catch (e) {}
     var tries = 0, iv = setInterval(function () {
