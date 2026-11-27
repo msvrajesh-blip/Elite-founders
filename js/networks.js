@@ -101,7 +101,7 @@
     return out;
   }
   function badgeText(n) { return n > 99 ? "99+" : String(n); }
-  function snippet(m) { if (!m) return "Original message unavailable"; if (m.deleted_at) return "Message deleted"; if (m.image_path && !m.text) return "Photo"; return String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 90) || "…"; }
+  function snippet(m) { if (!m) return "Original message unavailable"; if (m.deleted_at) return "Message deleted"; if (m.image_path && !m.text) return "Photo"; if (m.file_path && !m.text) return "Document: " + String(m.file_name || "").slice(0, 40); return String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 90) || "…"; }
 
   /* =========================================================
      BUILD SCREENS (once)
@@ -132,7 +132,7 @@
         '<div class="nw-msgs" id="nwMsgs" aria-live="polite"></div>' +
         '<div class="nw-banner" id="nwBanner" hidden><div class="nw-banner-text"><b></b><span></span></div><button type="button" class="nw-banner-x" aria-label="Cancel">' + ICON.x + '</button></div>' +
         '<div class="nw-composer" id="nwComposer">' +
-          '<button type="button" class="nw-attach" id="nwAttach" aria-label="Send a photo">' + ICON.image + '</button><input type="file" id="nwPhoto" accept="image/*" multiple hidden>' +
+          '<button type="button" class="nw-attach ef-plus" id="nwAttach" data-plus="nw" aria-label="Add photo, poll or document" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="nwPhoto" accept="image/*" multiple hidden><input type="file" id="nwDoc" hidden>' +
           '<textarea id="nwInput" rows="1" maxlength="4000" placeholder="Message the network…" aria-label="Message" enterkeyhint="send"></textarea>' +
           '<button type="button" class="nw-send" id="nwSend" aria-label="Send" disabled>' + ICON.send + '</button>' +
         '</div>' +
@@ -169,9 +169,11 @@
     $("nwAttach").addEventListener("mousedown", function (e) { e.preventDefault(); });
     $("nwAttach").addEventListener("click", function () {
       if (!me()) { say("Please sign in to send photos"); try { openLogin(); } catch (e) {} return; }
-      if (!S.member) { say("Join this network to send photos"); return; }
-      $("nwPhoto").click();
+      if (!S.member) { say("Join this network to send photos or documents"); return; }
+      if (window.efPlusMenu) window.efPlusMenu.open($("nwAttach"), "nw"); else $("nwPhoto").click();
     });
+    if (window.efDocs) $("nwDoc").setAttribute("accept", window.efDocs.ACCEPT);
+    $("nwDoc").addEventListener("change", function (e) { var f = (e.target.files || [])[0]; e.target.value = ""; if (f) sendDocument(f); });
     $("nwPhoto").addEventListener("change", async function (e) { var list = Array.prototype.slice.call(e.target.files || [], 0, 10); e.target.value = ""; for (var i = 0; i < list.length; i++) { if (list.length > 1) say("Sending photo " + (i + 1) + " of " + list.length + "…"); await sendPhoto(list[i]); } });
     msgsEl.addEventListener("click", function (e) { var im = e.target.closest("img.nm-img"); if (im && im.getAttribute("src")) openViewer(im.getAttribute("src")); });
 
@@ -184,7 +186,7 @@
         var u = me(), mine = !!u && m.sender_id === u.id, a = [];
         if (S.member) a.push({ id: "reply", label: "Reply", icon: "reply" });
         if (m.text) a.push({ id: "copy", label: "Copy", icon: "copy" });
-        if (mine && m.text && !m.image_path) a.push({ id: "edit", label: "Edit", icon: "edit" });
+        if (mine && m.text && !m.image_path && !m.file_path) a.push({ id: "edit", label: "Edit", icon: "edit" });
         if (mine) a.push({ id: "unsend", label: "Unsend", icon: "unsend", danger: true, confirm: "Unsend this message for everyone? This can't be undone." });
         if (!mine && S.role === "owner") a.push({ id: "remove", label: "Remove message", icon: "trash", danger: true, confirm: "Remove this message for everyone in the network?" });
         a.push({ id: "delete", label: "Delete", icon: "trash", danger: true });
@@ -265,7 +267,7 @@
         if (!ids.length) { listEl.innerHTML = empty(efIcon("comment",30), "No networks yet", "Join a public network or create your own.", '<button type="button" class="nw-primary" data-nw="create">Create a network</button>'); return; }
         var res = await Promise.all([
           db().from("networks").select("*").in("id", ids),
-          db().from("network_messages").select("network_id,sender_id,text,image_path,created_at,deleted_at").in("network_id", ids).order("created_at", { ascending: false }).limit(Math.min(400, ids.length * 25)),
+          db().from("network_messages").select("network_id,sender_id,text,image_path,file_path,created_at,deleted_at").in("network_id", ids).order("created_at", { ascending: false }).limit(Math.min(400, ids.length * 25)),
           memberCounts(ids)
         ]);
         if (tok !== tabTok) return;
@@ -319,7 +321,7 @@
     var sub = "", trail = "", u = me();
     if (o.latest) {
       var l = o.latest, who = (u && l.sender_id === u.id) ? "You" : String(nameOf(l.sender_id)).split(/\s+/)[0];
-      var body = l.deleted_at ? "Message deleted" : (l.image_path && !l.text ? "Sent a photo" : String(l.text || "").replace(/\s+/g, " ").trim().slice(0, 80));
+      var body = l.deleted_at ? "Message deleted" : (l.image_path && !l.text ? "Sent a photo" : l.file_path && !l.text ? "Sent a document" : String(l.text || "").replace(/\s+/g, " ").trim().slice(0, 80));
       sub = l.deleted_at ? body : who + ": " + body;
       trail = '<time>' + esc(ago(l.created_at)) + '</time>' + (o.unread ? '<i class="nw-count" aria-label="' + o.unreadN + ' new messages">' + badgeText(o.unreadN || 1) + "</i>" : "");
     } else if (o.mine) {
@@ -401,7 +403,7 @@
         var q = [c.from("networks").select("id,name,type").in("id", all)];
         if (ids.length) {
           var oldest = ids.map(marker).sort(function (a, b) { return new Date(a) - new Date(b); })[0];
-          q.push(c.from("network_messages").select("network_id,sender_id,text,image_path,created_at,deleted_at").in("network_id", ids).gt("created_at", oldest).order("created_at", { ascending: false }).limit(300));
+          q.push(c.from("network_messages").select("network_id,sender_id,text,image_path,file_path,created_at,deleted_at").in("network_id", ids).gt("created_at", oldest).order("created_at", { ascending: false }).limit(300));
         }
         var res = await Promise.all(q);
         if (res[0].error) throw res[0].error;
@@ -481,7 +483,7 @@
   function stripSnippet(m) {
     if (!m) return "";
     var who = nameOf(m.sender_id), first = String(who).split(/\s+/)[0];
-    return first + ": " + (m.image_path && !m.text ? "Photo" : String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 40));
+    return first + ": " + (m.image_path && !m.text ? "Photo" : m.file_path && !m.text ? "Document" : String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 40));
   }
   function renderHomeStrip() {
     var home = $("home"); if (!home) return;
@@ -674,6 +676,7 @@
       h += '<div class="nm-quote" data-reply-id="' + esc(m.reply_to) + '"><b>' + esc(r ? nameOf(r.sender_id) : "Message") + "</b><span>" + esc(snippet(r)) + "</span></div>";
     }
     h += imgHtml(m);
+    if (m.file_path && window.efDocs) h += window.efDocs.cardHtml(m, "nw");
     if (!m.text) return h;
     var t = typeof window.efLinkify === "function" ? window.efLinkify(m.text || "") : esc(m.text || "");
     return h + '<div class="nm-text">' + t + (m.edited_at ? ' <span class="nm-edited">edited</span>' : "") + "</div>";
@@ -823,6 +826,7 @@
     if (id === "unsend") {
       var r = await db().from("network_messages").update({ deleted_at: new Date().toISOString(), text: "" }).eq("id", m.id).eq("sender_id", u.id).select().maybeSingle();
       if (r.error || !r.data) return say("Could not unsend this message");
+      if (m.file_path) { try { db().storage.from("network-files").remove([m.file_path]).catch(function () {}); } catch (e) {} }
       S.msgs.set(String(m.id), Object.assign({}, m, r.data)); patchRow(S.msgs.get(String(m.id)));
       if (S.reply && String(S.reply.id) === String(m.id)) clearMode(false);
       return;
@@ -874,6 +878,35 @@
       say(isSetupError(ins.error) ? "Photos need the new part of founder-networks.sql (image_path column)." : "Photo could not be sent" + why(ins.error)); return;
     }
     m._pending = false; patchRow(m); markRead(net.id);
+  }
+  /* ---------- documents (UPDATE 29) ---------- */
+  var sendingDoc = false;
+  async function sendDocument(file) {
+    var u = me(); if (!u) { try { openLogin(); } catch (e) {} return; }
+    if (!S.cur || !window.efDocs) return;
+    if (!S.member) { say("Join this network to send documents"); return; }
+    if (sendingDoc) { say("Please wait, a document is still sending"); return; }
+    var v = window.efDocs.check(file); if (!v.ok) { say(v.err); return; }
+    var net = S.cur, id = uuid(), path = net.id + "/" + id + "_" + v.safe, caption = inputEl.value.trim();
+    var name = String(file.name || v.safe).slice(0, 120);
+    var m = { id: id, network_id: net.id, sender_id: u.id, text: caption, file_path: path, file_name: name, file_size: file.size, reply_to: S.reply ? S.reply.id : null, created_at: new Date().toISOString(), _pending: true };
+    sendingDoc = true; say("Sending document…");
+    try {
+      appendMsg(m, true);
+      inputEl.value = ""; grow(); sendEl.disabled = true; clearMode(false);
+      var up = await db().storage.from("network-files").upload(path, file, { contentType: v.mime, cacheControl: "3600", upsert: false });
+      if (up.error) {
+        removeRow(id); if (caption && !inputEl.value) { inputEl.value = caption; grow(); sendEl.disabled = false; }
+        say("Document could not be uploaded" + why(up.error)); return;
+      }
+      var ins = await db().from("network_messages").insert({ id: id, network_id: net.id, sender_id: u.id, text: caption, file_path: path, file_name: name, file_size: file.size, reply_to: m.reply_to });
+      if (ins.error) {
+        removeRow(id); try { db().storage.from("network-files").remove([path]); } catch (e) {}
+        say("Document could not be sent" + why(ins.error)); return;
+      }
+      m._pending = false; patchRow(m); markRead(net.id);
+    } catch (err) { removeRow(id); say("Document could not be sent. Please try again."); }
+    finally { sendingDoc = false; }
   }
   var pv = null;
   function openViewer(src) {
