@@ -97,8 +97,13 @@
   function refresh(){[renderLeaderboard,renderMatches,renderGrow,renderLaunchOfWeek,renderLoadMore].forEach(f=>{try{f()}catch(e){console.warn("extras",e.message)}})}
 
   function openDeepLink(){
-    const h=window.__efDeepLink; if(!h) return; window.__efDeepLink=null;
-    const [,type,id]=h.split("~"); if(!type||!id) return;
+    const h=window.__efDeepLink; if(!h) return;
+    const [,type,id]=h.split("~"); if(!type||!id){window.__efDeepLink=null;return}
+    /* UPDATE 29: a shared link opens that exact post/idea/launch in the preview screen (update28.js).
+       If that file has not loaded yet the link is kept and update28.js opens it as soon as it starts. */
+    if(window.efOpenShared){window.__efDeepLink=null;window.efOpenShared(type,id);return}
+    return;
+    window.__efDeepLink=null;
     if(type==="profile"){viewProfile(id);return}
     showPage("explore");
     setTimeout(()=>{
