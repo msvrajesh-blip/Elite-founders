@@ -47,6 +47,7 @@
       var p=escapeHtml(String(m.image_path));
       h+='<button type="button" class="msg-photo" data-img-path="'+p+'" aria-label="Open photo"><img alt="Photo" data-img-path="'+p+'"></button>';
     }
+    if(m&&m.file_path&&window.efDocs) h+=window.efDocs.cardHtml(m,"dm");
     if(m&&m.text) h+='<div class="msg-text">'+efLinkify(m.text)+(m.edited_at?' <span class="msg-edited">edited</span>':'')+'</div>';
     return h;
   };
@@ -124,7 +125,7 @@
     var cm=(typeof efChatComposerMode==="function")?efChatComposerMode():{};
     if(cm.editId){ toast("Finish or cancel editing first"); return false; }
     var convId=currentConversationId, userId=currentUser.id, replyId=cm.replyId||null;
-    var attach=document.getElementById("chatAttachBtn");
+    var attach=document.getElementById("chatPlusBtn");
     sendingPhoto=true; if(attach){attach.disabled=true; attach.setAttribute("aria-busy","true");}
     toast(label||"Sending photo…");
     var path=String(convId)+"/"+uid()+".jpg";
@@ -206,8 +207,6 @@
   document.addEventListener("click",function(e){
     var p=e.target.closest&&e.target.closest(".msg-photo");
     if(p&&p.dataset.imgPath){ e.preventDefault(); openViewer(p.dataset.imgPath); return; }
-    var at=e.target.closest&&e.target.closest("#chatAttachBtn");
-    if(at){ var inp=document.getElementById("chatPhotoInput"); if(inp) inp.click(); }
   });
   document.addEventListener("change",function(e){
     if(e.target&&e.target.id==="chatPhotoInput"){
