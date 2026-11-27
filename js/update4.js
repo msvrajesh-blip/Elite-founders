@@ -131,7 +131,7 @@
 
   function previewOf(m, myId) {
     if (!m) return "Say hello";
-    var body = m.deleted_at ? "Message deleted" : (m.text ? String(m.text).replace(/\s+/g, " ").slice(0, 70) : (m.image_path ? "Sent a photo" : ""));
+    var body = m.deleted_at ? "Message deleted" : (m.text ? String(m.text).replace(/\s+/g, " ").slice(0, 70) : (m.image_path ? "Sent a photo" : (m.file_path ? "Sent a document" : "")));
     return (m.sender_id === myId ? "You: " : "") + body;
   }
 
@@ -144,7 +144,7 @@
       var others = []; convs.forEach(function (cv) { var o = cv.user_a === id ? cv.user_b : cv.user_a; if (o && others.indexOf(o) < 0) others.push(o); });
       var unknown = others.filter(function (o) { return !person(o); });
       return Promise.all([
-        c.from("messages").select("id,conversation_id,sender_id,text,image_path,deleted_at,created_at").in("conversation_id", ids).order("created_at", { ascending: false }).limit(Math.min(500, ids.length * 20)),
+        c.from("messages").select("id,conversation_id,sender_id,text,image_path,file_path,deleted_at,created_at").in("conversation_id", ids).order("created_at", { ascending: false }).limit(Math.min(500, ids.length * 20)),
         c.from("messages").select("conversation_id").in("conversation_id", ids).neq("sender_id", id).eq("seen", false),
         unknown.length ? c.from("profiles").select("id,name,avatar_url").in("id", unknown) : Promise.resolve({ data: [] })
       ]).then(function (rs) {
