@@ -125,7 +125,8 @@ async function loadCommunityData() {
     category: i.category || "Idea",
     skills: i.skills || "",
     profile_id: i.profile_id || null,
-    created_at: i.created_at || null
+    created_at: i.created_at || null,
+    ...(window.efLinks ? window.efLinks.fields(i) : {})
   }));
 
   dbLaunches = (launchesRes.data || []).map(l => ({
@@ -137,7 +138,8 @@ async function loadCommunityData() {
     url: l.url || "",
     image_url: l.image_url || null,
     profile_id: l.profile_id || null,
-    created_at: l.created_at || null
+    created_at: l.created_at || null,
+    ...(window.efLinks ? window.efLinks.fields(l) : {})
   }));
 
   dbStartups = (startupsRes.data || []).map(s => ({
@@ -146,7 +148,8 @@ async function loadCommunityData() {
     text: s.description || "",
     person: s.profiles?.name || "Community member",
     profile_id: s.profile_id || null,
-    created_at: s.created_at || null
+    created_at: s.created_at || null,
+    ...(window.efLinks ? window.efLinks.fields(s) : {})
   }));
 
   dbTools = (toolsRes.data || []).map(t => ({
@@ -157,7 +160,8 @@ async function loadCommunityData() {
     category: t.category || "Tool",
     person: t.profiles?.name || "Community member",
     profile_id: t.profile_id || null,
-    created_at: t.created_at || null
+    created_at: t.created_at || null,
+    ...(window.efLinks ? window.efLinks.fields(t) : {})
   }));
 
   dbPosts = (postsRes.data || []).map(p => ({
@@ -167,7 +171,8 @@ async function loadCommunityData() {
     person: p.profiles?.name || "Community member",
     avatar_url: p.profiles?.avatar_url || null,
     profile_id: p.profile_id || null,
-    created_at: p.created_at || null
+    created_at: p.created_at || null,
+    ...(window.efLinks ? window.efLinks.fields(p) : {})
   }));
 
   const likeCounts = {};
@@ -270,12 +275,18 @@ function resetSignupSteps() {
 }
 
 function nextProfileStep() {
-  /* step 1 of creating an account: name (required), Instagram and what they are building (both optional) */
+  /* step 1 of creating an account: name and Instagram ID (both required); what they are building is optional */
   const name = document.getElementById("meetName").value.trim();
   if (!name) {
     efaBad("meetName", "Please enter your name");
     return;
   }
+  const ig = efValidateInstagram(document.getElementById("meetInstagram").value);
+  if (!ig.ok) {
+    efaBad("meetInstagram", ig.msg);
+    return;
+  }
+  document.getElementById("meetInstagram").value = ig.value;
   efaShowStep("setupAccount");
 }
 
@@ -291,11 +302,13 @@ function backFromSignup() {
 async function createAccountNow() {
   if (!requireSupabase()) return;
   const name = document.getElementById("meetName").value.trim();
-  const instagram = document.getElementById("meetInstagram").value.trim();
+  const igCheck = efValidateInstagram(document.getElementById("meetInstagram").value);
+  const instagram = igCheck.value;
   const email = document.getElementById("signupEmail").value.trim();
   const password = document.getElementById("signupPassword").value;
   const confirm = document.getElementById("signupConfirm").value;
   if (!name) { backToMeetStep(); efaBad("meetName", "Please enter your name"); return; }
+  if (!igCheck.ok) { backToMeetStep(); efaBad("meetInstagram", igCheck.msg); return; }
   if (!/^\S+@\S+\.\S+$/.test(email)) { efaBad("signupEmail", "Enter a valid email address"); return; }
   if (password.length < 6) { efaBad("signupPassword", "Use a password with at least 6 characters"); return; }
   if (confirm !== password) { efaBad("signupConfirm", "The two passwords do not match"); return; }
@@ -310,7 +323,7 @@ async function createAccountNow() {
     const { data, error } = await efSupabase.auth.signUp({
       email,
       password,
-      options: { data: { name, building: building.map(c => c.label) }, emailRedirectTo: "https://www.elitefounders.online/" }
+      options: { data: { name, building: building.map(c => c.label) }, emailRedirectTo: window.location.origin + "/" }
     });
     if (error) { toast(error.message); return; }
     if (!data?.user) { toast("Account could not be created"); return; }
@@ -334,7 +347,7 @@ async function createAccountNow() {
     if (!session) {
       localStorage.setItem("elitefounders_pending_profile", JSON.stringify({ profile, projects: [] }));
       closeModal("signupModal");
-      toast("Confirm your email with the link we sent, then sign in.");
+      toast("Almost there! Tap the link we emailed you and you will be signed in automatically.");
       return;
     }
 
@@ -757,6 +770,12 @@ async function finishProfileSetup() {
     toast("Please enter your name");
     return;
   }
+  const igEdit = efValidateInstagram(document.getElementById("signupInstagram").value);
+  if (!igEdit.ok) {
+    efaBad("signupInstagram", igEdit.msg);
+    return;
+  }
+  document.getElementById("signupInstagram").value = igEdit.value;
 
   const projects = [...document.querySelectorAll("#projectInputs .project-row-full")]
     .map(row => ({
@@ -801,7 +820,7 @@ async function finishProfileSetup() {
         password,
         options: {
           data: { name },
-          emailRedirectTo: "https://www.elitefounders.online/"
+          emailRedirectTo: window.location.origin + "/"
         }
       });
 
@@ -948,6 +967,65 @@ async function loadProfileIntoEditor() {
   document.getElementById("setupProfile").classList.add("active");
 }
 
+/* Instagram ID is required. Accepts "@name", "name" or an instagram.com link and returns the clean username. */
+function efValidateInstagram(raw) {
+  let v = String(raw || "").trim();
+  if (!v) return { ok: false, value: "", msg: "Instagram ID is required" };
+  const m = v.match(/^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^\/?#\s]+)/i);
+  if (m) v = m[1];
+  v = v.replace(/^@+/, "");
+  if (v.length > 30) return { ok: false, value: v, msg: "Instagram usernames have at most 30 characters" };
+  if (!/^[A-Za-z0-9._]+$/.test(v)) return { ok: false, value: v, msg: "Use only letters, numbers, dots and underscores" };
+  if (/^\.|\.$|\.\./.test(v)) return { ok: false, value: v, msg: "A username cannot start or end with a dot or have two dots in a row" };
+  return { ok: true, value: v, msg: "" };
+}
+
+/* Google / GitHub sign-ups have no Instagram field, so a brand-new account is stopped here until it is filled in. Nothing is saved before that. */
+async function efShowInstagramGate(user, fallbackName) {
+  /* Make sure there really is no profile row yet (a slow network must never show this to an existing member or overwrite their name). */
+  try {
+    const chk = await efSupabase.from("profiles").select("id").eq("id", user.id).maybeSingle();
+    if (chk.error || chk.data) return;
+  } catch (e) { return; }
+  if (!currentUser || currentUser.id !== user.id) return;
+  let box = document.getElementById("igGate");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "igGate";
+    box.className = "modal show ig-gate";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", "Add your Instagram ID");
+    box.innerHTML = '<div class="ig-card"><h2>One last step</h2><p>Add your Instagram ID to finish setting up your account. It is required for every EliteFounders member.</p>' +
+      '<label class="ig-field" for="igGateInput"><span aria-hidden="true">@</span><input id="igGateInput" type="text" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" placeholder="your_username" aria-required="true"></label>' +
+      '<p class="ig-err" id="igGateErr" role="alert" hidden></p>' +
+      '<button type="button" class="btn primary ig-save" id="igGateSave">Finish setup</button>' +
+      '<button type="button" class="ig-out" id="igGateOut">Sign out</button></div>';
+    document.body.appendChild(box);
+  }
+  box.classList.add("show");
+  const input = document.getElementById("igGateInput"), err = document.getElementById("igGateErr"), save = document.getElementById("igGateSave");
+  const fail = (m) => { err.textContent = m; err.hidden = false; input.classList.add("is-bad"); };
+  input.oninput = () => { err.hidden = true; input.classList.remove("is-bad"); };
+  input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); save.click(); } };
+  document.getElementById("igGateOut").onclick = async () => { box.classList.remove("show"); try { await signOutUser(); } catch (e) {} };
+  save.onclick = async () => {
+    const r = efValidateInstagram(input.value);
+    if (!r.ok) { fail(r.msg); input.focus(); return; }
+    save.disabled = true; save.textContent = "Saving...";
+    try {
+      const { error } = await efSupabase.from("profiles").upsert({ id: user.id, name: fallbackName, instagram: r.value, updated_at: new Date().toISOString() }, { onConflict: "id" });
+      if (error) { fail("Could not save: " + (error.message || "please try again")); return; }
+      box.classList.remove("show");
+      try { localStorage.setItem("ef_show_guide", "1"); } catch (e) {}
+      await loadCurrentProfile();
+      await loadPeopleFromDatabase("");
+      updateAuthUI();
+    } finally { save.disabled = false; save.textContent = "Finish setup"; }
+  };
+  setTimeout(() => { try { input.focus(); } catch (e) {} }, 120);
+}
+
 function normalizeInstagram(v) {
   const s = String(v || "").trim();
   if (!s) return "";
@@ -1039,7 +1117,7 @@ async function renderProfileTab(profileId, isOwn, tab) {
   wrap.innerHTML = `<div class="profile-empty">Loading…</div>`;
   if (tab === "posts") {
     const { data } = await efSupabase.from("posts").select("*, profiles(name,avatar_url)").eq("profile_id", profileId).order("created_at", { ascending: false });
-    const items = (data || []).map(p => ({ id: p.id, image_url: p.image_url, caption: p.caption || "", person: p.profiles?.name || "Community member", avatar_url: p.profiles?.avatar_url || null, profile_id: p.profile_id }));
+    const items = (data || []).map(p => ({ id: p.id, image_url: p.image_url, caption: p.caption || "", person: p.profiles?.name || "Community member", avatar_url: p.profiles?.avatar_url || null, profile_id: p.profile_id, ...(window.efLinks ? window.efLinks.fields(p) : {}) }));
     await attachLikesToItems(items, "post");
     wrap.innerHTML = items.length ? items.map(postCard).join("") : emptyTabState("posts", isOwn);
   } else if (tab === "projects") {
@@ -1047,12 +1125,12 @@ async function renderProfileTab(profileId, isOwn, tab) {
     wrap.innerHTML = (data && data.length) ? data.map(projectItemPro).join("") : emptyTabState("projects", isOwn);
   } else if (tab === "ideas") {
     const { data } = await efSupabase.from("ideas").select("*, profiles(name)").eq("profile_id", profileId).order("created_at", { ascending: false });
-    const items = (data || []).map(i => ({ id: i.id, title: i.title, text: i.description || "", person: i.profiles?.name || "Community member", type: i.category, category: i.category, skills: i.skills || "", profile_id: i.profile_id }));
+    const items = (data || []).map(i => ({ id: i.id, title: i.title, text: i.description || "", person: i.profiles?.name || "Community member", type: i.category, category: i.category, skills: i.skills || "", profile_id: i.profile_id, ...(window.efLinks ? window.efLinks.fields(i) : {}) }));
     await attachLikesToItems(items, "idea");
     wrap.innerHTML = items.length ? items.map(ideaCard).join("") : emptyTabState("ideas", isOwn);
   } else if (tab === "launches") {
     const { data } = await efSupabase.from("launches").select("*").eq("profile_id", profileId).order("created_at", { ascending: false });
-    const items = (data || []).map(l => ({ id: l.id, title: l.title, text: l.discription || "", person: (dbPeople.find(p => p.id === l.profile_id) || {}).name || (currentUser && l.profile_id === currentUser.id ? (document.getElementById("profileName")?.firstChild?.textContent || "").trim() : "") || "", category: l.category, url: l.url, image_url: l.image_url, profile_id: l.profile_id }));
+    const items = (data || []).map(l => ({ id: l.id, title: l.title, text: l.discription || "", person: (dbPeople.find(p => p.id === l.profile_id) || {}).name || (currentUser && l.profile_id === currentUser.id ? (document.getElementById("profileName")?.firstChild?.textContent || "").trim() : "") || "", category: l.category, url: l.url, image_url: l.image_url, profile_id: l.profile_id, ...(window.efLinks ? window.efLinks.fields(l) : {}) }));
     await attachLikesToItems(items, "launch");
     wrap.innerHTML = items.length ? items.map(launchCard).join("") : emptyTabState("launches", isOwn);
   } else if (tab === "liked") {
@@ -1190,7 +1268,7 @@ function projectItemPro(p) {
   const statusClass = status.toLowerCase() === "launched" ? "status-launched" : "";
   const safeUrl = normalizeUrl(p.url);
 
-  return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon || "◆")}</div><div class="project-item-body"><h4>${escapeHtml(p.title || "Untitled project")}</h4>${tags.length ? `<div class="tag-row">${tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>` : ""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl ? `<a class="btn small" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View project</a>` : ""}</div></div>`;
+  return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon || "◆")}</div><div class="project-item-body"><h4>${escapeHtml(p.title || "Untitled project")}</h4>${tags.length ? `<div class="tag-row">${tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>` : ""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl ? `<a class="ef-cta ef-cta-sm" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(window.efLinks ? window.efLinks.labelFor("project") : "Visit project")}</span></a>` : ""}</div></div>`;
 }
 
 function renderProfile(p, isOwn = true) {
@@ -1462,30 +1540,16 @@ async function handleAuthState(user) {
       localStorage.removeItem("elitefounders_pending_profile");
     }
   } else if (!hasProfile) {
-    // NEW: user is authenticated (e.g. via Google) but has never had a profiles
-    // row created. Auto-create a minimal one so they appear in People/profiles
-    // immediately — RLS still only allows a user to write their own row
-    // (profile_id = auth.uid()), nothing here weakens that.
+    // User is authenticated (e.g. via Google or GitHub) but has never had a profiles row.
+    // The Instagram ID is required, so the row is only created once it has been entered
+    // (see efShowInstagramGate). RLS is untouched: a user still only writes their own row.
     const fallbackName =
       user.user_metadata?.full_name ||
       user.user_metadata?.name ||
       user.user_metadata?.user_name ||
       user.email?.split("@")[0] ||
       "Founder";
-
-    const { error } = await efSupabase.from("profiles").upsert({
-      id: user.id,
-      name: fallbackName,
-      updated_at: new Date().toISOString()
-    }, { onConflict: "id" });
-
-    if (error) {
-      console.warn("Auto profile creation failed:", error.message);
-    } else {
-      try { localStorage.setItem("ef_show_guide", "1"); } catch (e) {}   /* brand-new account (e.g. Google): show the instruction slides */
-      await loadCurrentProfile();
-      await loadPeopleFromDatabase("");
-    }
+    efShowInstagramGate(user, fallbackName);
   }
 }
 
@@ -1573,6 +1637,18 @@ async function uploadPostImage(userId, file) {
   return data.publicUrl;
 }
 
+/* Optional link + capsule button (js/update28.js). Nothing is added to the saved row unless the member filled something in.
+   If the database has not had supabase/update28.sql run yet, the post is still saved without the link instead of failing. */
+function efLinkCheck(type) { return window.efLinks && window.efLinks.check ? window.efLinks.check(type) : { ok: true, payload: {} }; }
+async function efWithLinks(run, lk) {
+  let res = await run(lk || {});
+  if (res.error && lk && Object.keys(lk).length && /link_url|cta_enabled|cta_url|cta_label|schema cache|column/i.test(res.error.message || "")) {
+    res = await run({});
+    if (!res.error) toast("Saved without the link or button. Run supabase/update28.sql once in Supabase to turn them on.");
+  }
+  return res;
+}
+
 function resetPostForm() {
   editingPostId = null;
   postImageFile = null;
@@ -1612,6 +1688,9 @@ async function submitPost() {
   }
 
   const caption = document.getElementById("postCaption").value.trim();
+  const lkr = efLinkCheck("post");
+  if (!lkr.ok) return;
+  const lk = lkr.payload;
   let imageUrl = null;
 
   if (editingPostId) {
@@ -1644,16 +1723,17 @@ async function submitPost() {
 
     let error;
     if (editingPostId) {
-      ({ error } = await efSupabase.from("posts")
-        .update({ caption, image_url: imageUrl })
+      ({ error } = await efWithLinks(x => efSupabase.from("posts")
+        .update({ caption, image_url: imageUrl, ...x })
         .eq("id", editingPostId)
-        .eq("profile_id", currentUser.id));
+        .eq("profile_id", currentUser.id), lk));
     } else {
-      ({ error } = await efSupabase.from("posts").insert({
+      ({ error } = await efWithLinks(x => efSupabase.from("posts").insert({
         profile_id: currentUser.id,
         caption,
-        image_url: imageUrl
-      }));
+        image_url: imageUrl,
+        ...x
+      }), lk));
     }
 
     if (error) {
@@ -1747,6 +1827,9 @@ async function submitLaunch() {
     toast("Please enter a product name");
     return;
   }
+  const lkr = efLinkCheck("launch");
+  if (!lkr.ok) return;
+  const lk = lkr.payload;
 
   let imageUrl = null;
   if (editingLaunchId) {
@@ -1761,22 +1844,24 @@ async function submitLaunch() {
 
   let error;
   if (editingLaunchId) {
-    ({ error } = await efSupabase.from("launches").update({
+    ({ error } = await efWithLinks(x => efSupabase.from("launches").update({
       title,
       discription: description,
       category: category || "Launch",
       url,
-      image_url: imageUrl
-    }).eq("id", editingLaunchId).eq("profile_id", currentUser.id));
+      image_url: imageUrl,
+      ...x
+    }).eq("id", editingLaunchId).eq("profile_id", currentUser.id), lk));
   } else {
-    ({ error } = await efSupabase.from("launches").insert({
+    ({ error } = await efWithLinks(x => efSupabase.from("launches").insert({
       profile_id: currentUser.id,
       title,
       discription: description,
       category: category || "Launch",
       url,
-      image_url: imageUrl
-    }));
+      image_url: imageUrl,
+      ...x
+    }), lk));
   }
 
   if (error) {
@@ -1811,6 +1896,7 @@ async function deleteLaunch(id) {
 
 function resetIdeaForm() {
   editingIdeaId = null;
+  if (window.efPostImg) efPostImg.reset("idea");
   document.getElementById("ideaTitle").value = "";
   document.getElementById("ideaCategory").value = "Idea";
   document.getElementById("ideaDescription").value = "";
@@ -1827,6 +1913,7 @@ function openEditIdea(id) {
   }
 
   editingIdeaId = idea.id;
+  if (window.efPostImg) efPostImg.show("idea", idea.image_url);
   document.getElementById("ideaTitle").value = idea.title || "";
   document.getElementById("ideaCategory").value = idea.category || "Idea";
   document.getElementById("ideaDescription").value = idea.text || "";
@@ -1853,16 +1940,21 @@ async function submitIdea() {
     toast("Please enter a title");
     return;
   }
+  const lkr = efLinkCheck("idea");
+  if (!lkr.ok) return;
+  const imgp = window.efPostImg ? await efPostImg.payload("idea", currentUser.id) : {};
+  if (imgp === null) return;
+  const lk = { ...lkr.payload, ...imgp };
 
   let error;
   if (editingIdeaId) {
-    ({ error } = await efSupabase.from("ideas").update({
-      title, description, category, skills
-    }).eq("id", editingIdeaId).eq("profile_id", currentUser.id));
+    ({ error } = await efWithLinks(x => efSupabase.from("ideas").update({
+      title, description, category, skills, ...x
+    }).eq("id", editingIdeaId).eq("profile_id", currentUser.id), lk));
   } else {
-    ({ error } = await efSupabase.from("ideas").insert({
-      profile_id: currentUser.id, title, description, category, skills
-    }));
+    ({ error } = await efWithLinks(x => efSupabase.from("ideas").insert({
+      profile_id: currentUser.id, title, description, category, skills, ...x
+    }), lk));
   }
 
   if (error) {
@@ -1896,6 +1988,7 @@ async function deleteIdea(id) {
 
 function resetStartupForm() {
   editingStartupId = null;
+  if (window.efPostImg) efPostImg.reset("startup");
   document.getElementById("startupTitle").value = "";
   document.getElementById("startupDescription").value = "";
   document.querySelector("#startupModal .modal-head b").textContent = "Share startup news";
@@ -1910,6 +2003,7 @@ function openEditStartup(id) {
   }
 
   editingStartupId = s.id;
+  if (window.efPostImg) efPostImg.show("startup", s.image_url);
   document.getElementById("startupTitle").value = s.title || "";
   document.getElementById("startupDescription").value = s.text || "";
   document.querySelector("#startupModal .modal-head b").textContent = "Edit your post";
@@ -1931,16 +2025,21 @@ async function submitStartup() {
     toast("Please enter a title");
     return;
   }
+  const lkr = efLinkCheck("news");
+  if (!lkr.ok) return;
+  const imgp = window.efPostImg ? await efPostImg.payload("startup", currentUser.id) : {};
+  if (imgp === null) return;
+  const lk = { ...lkr.payload, ...imgp };
 
   let error;
   if (editingStartupId) {
-    ({ error } = await efSupabase.from("startup_news").update({
-      title, description
-    }).eq("id", editingStartupId).eq("profile_id", currentUser.id));
+    ({ error } = await efWithLinks(x => efSupabase.from("startup_news").update({
+      title, description, ...x
+    }).eq("id", editingStartupId).eq("profile_id", currentUser.id), lk));
   } else {
-    ({ error } = await efSupabase.from("startup_news").insert({
-      profile_id: currentUser.id, title, description
-    }));
+    ({ error } = await efWithLinks(x => efSupabase.from("startup_news").insert({
+      profile_id: currentUser.id, title, description, ...x
+    }), lk));
   }
 
   if (error) {
@@ -1974,6 +2073,7 @@ async function deleteStartup(id) {
 
 function resetToolForm() {
   editingToolId = null;
+  if (window.efPostImg) efPostImg.reset("tool");
   document.getElementById("toolName").value = "";
   document.getElementById("toolCategory").value = "Productivity";
   document.getElementById("toolDescription").value = "";
@@ -1990,6 +2090,7 @@ function openEditTool(id) {
   }
 
   editingToolId = t.id;
+  if (window.efPostImg) efPostImg.show("tool", t.image_url);
   document.getElementById("toolName").value = t.name || "";
   document.getElementById("toolCategory").value = t.category || "Productivity";
   document.getElementById("toolDescription").value = t.text || "";
@@ -2016,16 +2117,21 @@ async function submitTool() {
     toast("Please enter a tool name");
     return;
   }
+  const lkr = efLinkCheck("tool");
+  if (!lkr.ok) return;
+  const imgp = window.efPostImg ? await efPostImg.payload("tool", currentUser.id) : {};
+  if (imgp === null) return;
+  const lk = { ...lkr.payload, ...imgp };
 
   let error;
   if (editingToolId) {
-    ({ error } = await efSupabase.from("tools").update({
-      name, category, description, url
-    }).eq("id", editingToolId).eq("profile_id", currentUser.id));
+    ({ error } = await efWithLinks(x => efSupabase.from("tools").update({
+      name, category, description, url, ...x
+    }).eq("id", editingToolId).eq("profile_id", currentUser.id), lk));
   } else {
-    ({ error } = await efSupabase.from("tools").insert({
-      profile_id: currentUser.id, name, category, description, url
-    }));
+    ({ error } = await efWithLinks(x => efSupabase.from("tools").insert({
+      profile_id: currentUser.id, name, category, description, url, ...x
+    }), lk));
   }
 
   if (error) {
@@ -2776,7 +2882,7 @@ async function openInbox() {
     const info = namesById[otherId] || {};
     const latest = latestByConv[c.id];
     const avatar = info.avatar_url ? `<img src="${escapeHtml(info.avatar_url)}" alt="" loading="lazy">` : `<span>${escapeHtml((info.name || "?").slice(0,1).toUpperCase())}</span>`;
-    const preview = latest ? `${latest.sender_id === currentUser.id ? "You: " : ""}${latest.deleted_at ? "Message deleted" : latest.text ? String(latest.text).slice(0, 78) : (latest.image_path ? "Photo" : "")}` : "Start a conversation";
+    const preview = latest ? `${latest.sender_id === currentUser.id ? "You: " : ""}${latest.deleted_at ? "Message deleted" : latest.text ? String(latest.text).slice(0, 78) : (latest.image_path ? "Photo" : (latest.file_path ? "Document" : ""))}` : "Start a conversation";
     const stamp = latest?.created_at || c.created_at;
     return `<button type="button" class="inbox-item${unreadN ? " has-unread" : ""}" data-action="open-chat-from-inbox" data-other-id="${escapeHtml(otherId)}" aria-label="Open conversation with ${escapeHtml(info.name || "community member")}"><span class="inbox-avatar">${avatar}</span><span class="inbox-copy"><strong>${escapeHtml(info.name || "Community member")}</strong><span class="inbox-preview">${escapeHtml(preview)}</span></span><span class="inbox-trailing"><time>${efRelativeTime(stamp)}</time>${unreadN ? `<span class="notif-badge">${unreadN > 99 ? "99+" : unreadN}</span>` : ""}</span></button>`;
   }).join("") : '<div class="ef-list-empty"><strong>No conversations yet</strong><span>Visit a builder’s profile and tap Message to start your first conversation.</span></div>';
