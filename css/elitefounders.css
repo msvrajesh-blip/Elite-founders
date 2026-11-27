@@ -2967,3 +2967,70 @@ html[data-palette="ocean"] .ef2-daily h2{color:#2f3d4f}
 html[data-palette="ocean"] .ef2-modal-head h2{color:#2f3d4f}
 html[data-palette="ocean"] .ef-page-head .close,html[data-palette="ocean"] #chatModal .ef-chat-head .close{background:#e1e9f2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317202a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E") center/20px no-repeat}
 html[data-palette="ocean"] .ef4-alert{border:1px solid #d3dde9}
+
+/* =========================================================
+   UPDATE 29 - fixes + "+" menu + documents + card images
+   ========================================================= */
+
+/* the closed side menu was throwing its shadow onto the left edge of every screen */
+.drawer:not(.show){box-shadow:none!important}
+
+/* form controls: same font and look everywhere (textareas were monospace, dropdowns were the browser default) */
+.field input,.field textarea,.field select{font-family:inherit;font-size:16px;line-height:1.4;color:var(--ink)}
+.field textarea{resize:vertical;min-height:96px}
+.field select{width:100%;min-height:46px;padding:0 42px 0 14px;border-radius:12px;border:1px solid var(--line);background-color:var(--surface-soft,#f6f9fc);
+  -webkit-appearance:none;appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7686' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;background-size:18px}
+.field select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft,rgba(31,111,84,.15))}
+.photo-actions .skip-link{font:inherit;font-size:13px;font-weight:650;color:var(--muted);background:none;border:0;padding:8px 6px;cursor:pointer}
+.photo-actions .skip-link:active{color:var(--ink)}
+.modal-box .photo-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* the post viewer reused the photo viewer's class names: keep its title next to the back arrow */
+.ef-pv .ef-pv-bar{justify-content:flex-start;gap:6px}
+
+/* link under "Read more" on its own line, capsule lined up with the text */
+.ef-link-row{display:flex!important;width:fit-content;max-width:100%;margin:6px 0 0}
+.ef-cta-row{margin:10px 0 2px;padding:0}
+.ef-cta-row .ef-cta{margin-left:0}
+.ef-read-more{display:block;margin:6px 0 0}
+
+/* picture on idea / news / tool cards */
+.ef-card-img{margin:10px 0 4px;border-radius:14px;overflow:hidden;background:var(--surface-soft,#eef2f7);line-height:0}
+.ef-card-img img{display:block;width:100%;max-height:360px;object-fit:cover}
+
+/* "+" button in both composers (replaces the separate photo and poll buttons) */
+.ef-chat-attach.ef-plus,.nw-attach.ef-plus{width:44px;height:44px;flex:none;border-radius:50%;display:inline-grid;place-items:center;padding:0;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface-soft,#f6f9fc);color:var(--ink);transition:transform .18s ease,background .18s ease,color .18s ease}
+.ef-plus svg{width:22px;height:22px;display:block;transition:transform .2s ease}
+.ef-plus.open{background:var(--accent);border-color:var(--accent);color:#fff}
+.ef-plus.open svg{transform:rotate(45deg)}
+.ef-plus:active{transform:scale(.92)}
+.ef-plus-menu{position:fixed;z-index:10020;min-width:190px;padding:6px;border-radius:18px;background:var(--surface,#fff);border:1px solid var(--line);
+  box-shadow:0 18px 50px -12px rgba(20,30,45,.35);display:flex;flex-direction:column;gap:2px;animation:efPlusIn .16s ease-out}
+.ef-plus-menu[hidden]{display:none}
+.ef-plus-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+.ef-plus-menu button:active{background:var(--accent-soft,#e1ecf7)}
+.ef-plus-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft,#e1ecf7);color:var(--accent)}
+@keyframes efPlusIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+
+/* document card inside a chat bubble */
+.ef-doc{display:flex;align-items:center;gap:12px;width:100%;min-width:230px;max-width:100%;margin:2px 0 4px;padding:10px 12px;border-radius:14px;border:1px solid rgba(120,135,155,.28);background:rgba(120,135,155,.1);color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ef-doc:active{transform:scale(.985)}
+.ef-doc.busy{opacity:.6;pointer-events:none}
+.ef-doc-ic{flex:none;width:42px;height:48px;border-radius:10px;display:grid;place-items:center;background:#5b6b80;color:#fff;font-size:11px;font-weight:800;letter-spacing:.03em}
+.ef-doc-ic[data-ext="pdf"]{background:#d0453d}
+.ef-doc-ic[data-ext="doc"],.ef-doc-ic[data-ext="docx"],.ef-doc-ic[data-ext="rtf"],.ef-doc-ic[data-ext="odt"]{background:#2f6fd0}
+.ef-doc-ic[data-ext="xls"],.ef-doc-ic[data-ext="xlsx"],.ef-doc-ic[data-ext="csv"],.ef-doc-ic[data-ext="ods"]{background:#1f8a56}
+.ef-doc-ic[data-ext="ppt"],.ef-doc-ic[data-ext="pptx"],.ef-doc-ic[data-ext="odp"]{background:#d9722b}
+.ef-doc-ic[data-ext="zip"]{background:#7a5bb5}
+.ef-doc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ef-doc-t b{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.ef-doc-t small{font-size:12px;opacity:.75}
+.ef-doc-dl{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(120,135,155,.18)}
+.msg.mine .ef-doc,.nm-row.mine .ef-doc,.nm-me .ef-doc,.msg-row.mine .ef-doc{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.16)}
+.msg.mine .ef-doc-dl,.nm-row.mine .ef-doc-dl,.nm-me .ef-doc-dl,.msg-row.mine .ef-doc-dl{background:rgba(255,255,255,.22)}
+html .ef-plus.open,html[data-palette] .ef-plus.open{background:var(--accent,#1f5fa8)!important;border-color:var(--accent,#1f5fa8)!important;color:#fff!important}
+/* link row + capsule line up with the caption text (older rule indented them 14px in post cards) */
+.post-card .ef-cta-row,.post-card .ef-link-row{margin-left:0!important;margin-right:0!important}
