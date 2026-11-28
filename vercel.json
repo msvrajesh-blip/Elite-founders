@@ -5,6 +5,9 @@
   "functions": {
     "api/eagle.js": {
       "maxDuration": 30
+    },
+    "api/ice.js": {
+      "maxDuration": 10
     }
   },
   "headers": [
@@ -21,7 +24,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "geolocation=(), microphone=(), camera=()"
+          "value": "geolocation=(), microphone=(self), camera=()"
         },
         {
           "key": "Strict-Transport-Security",
