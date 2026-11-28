@@ -3034,3 +3034,84 @@ html[data-palette="ocean"] .ef4-alert{border:1px solid #d3dde9}
 html .ef-plus.open,html[data-palette] .ef-plus.open{background:var(--accent,#1f5fa8)!important;border-color:var(--accent,#1f5fa8)!important;color:#fff!important}
 /* link row + capsule line up with the caption text (older rule indented them 14px in post cards) */
 .post-card .ef-cta-row,.post-card .ef-link-row{margin-left:0!important;margin-right:0!important}
+
+
+/* =========================================================
+   UPDATE 30 - toast in dark mode + audio calls
+   ========================================================= */
+
+/* Toast. Ocean (the default palette) painted the toast dark navy, while the dark theme kept its DARK text on it, so every message was
+   unreadable in dark mode. In dark mode the toast is now a light card with dark text for every palette, and it can no longer
+   collapse into a narrow 180px column (it was positioned from left:50% with no width). */
+.toast{width:max-content;max-width:min(88vw,420px);box-sizing:border-box;text-align:center;line-height:1.4;overflow-wrap:anywhere;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+html[data-theme="dark"] .toast,
+html[data-theme="dark"][data-palette] .toast{background:var(--ink,#efe9dc);color:var(--bg,#12110d);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+html[data-theme="dark"][data-palette="ocean"] .toast{background:#e8eef5;color:#0d1218}
+body.efc-live #toast{z-index:5300;bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}   /* during a call, messages appear at the top so they never cover Mute / End */
+
+/* buttons in the chat headers */
+.efc-head-btn{flex:none;width:40px;height:40px;border-radius:50%;border:0;padding:0;background:var(--surface-soft,#e1e9f2);color:var(--accent,#1f5fa8);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease}
+.efc-head-btn:active{transform:scale(.92)}
+.efc-head-btn svg{width:19px;height:19px;display:block;pointer-events:none}
+.efc-head-btn.live{background:#1e9e63;color:#fff}
+#chatModal .ef-chat-head .efc-head-btn{order:5}
+
+/* "voice call in progress" bar inside a network chat */
+.efc-netbar{flex:none;display:flex;align-items:center;gap:10px;padding:9px 14px;background:#e3f5ec;color:#0f5a38;font-size:13.5px;font-weight:600;border-bottom:1px solid rgba(15,90,56,.12)}
+.efc-netbar[hidden]{display:none}
+.efc-netbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.efc-netbar button{flex:none;border:0;border-radius:999px;background:#1e9e63;color:#fff;font:inherit;font-weight:700;padding:7px 16px;cursor:pointer}
+html[data-theme="dark"] .efc-netbar{background:#11301f;color:#9be3bd;border-bottom-color:rgba(155,227,189,.12)}
+.efc-dot{flex:none;width:9px;height:9px;border-radius:50%;background:#1e9e63;box-shadow:0 0 0 0 rgba(30,158,99,.55);animation:efcDot 1.6s infinite}
+@keyframes efcDot{70%{box-shadow:0 0 0 8px rgba(30,158,99,0)}100%{box-shadow:0 0 0 0 rgba(30,158,99,0)}}
+
+/* incoming call card */
+.efc-in{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:5200;display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;background:#101b2b;color:#fff;box-shadow:0 16px 40px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08);animation:efcIn .28s cubic-bezier(.2,.9,.3,1.2);max-width:520px;margin:0 auto}
+.efc-in[hidden]{display:none!important}
+@keyframes efcIn{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+.efc-in-ava{flex:none;width:48px;height:48px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.14);display:grid;place-items:center;font-weight:700;font-size:20px}
+.efc-in-ava img{width:100%;height:100%;object-fit:cover;display:block}
+.efc-in-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.efc-in-txt b{font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.efc-in-txt span{font-size:12.5px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.efc-in-btn{flex:none;width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.efc-in-btn.no{background:#e5484d}.efc-in-btn.yes{background:#1e9e63}
+.efc-in-btn:active{transform:scale(.92)}
+
+/* the call screen */
+.efc-screen{position:fixed;inset:0;z-index:5000;display:none;flex-direction:column;color:#fff;background:#0b1624;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--accent,#1f5fa8) 55%,#0b1624) 0%,#0b1624 72%);padding:calc(10px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px))}
+.efc-screen.show{display:flex;animation:efcShow .25s ease}
+@keyframes efcShow{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.efc-top{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.efc-min{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;cursor:pointer}
+.efc-sp{width:42px}
+.efc-tag{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;font-weight:600}
+.efc-main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;overflow-y:auto;padding:10px 0}
+.efc-title{margin:6px 0 0;font-size:26px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.efc-status{margin:0;font-size:15px;opacity:.8;font-variant-numeric:tabular-nums;min-height:1.4em}
+.efc-people{display:flex;justify-content:center}
+.efc-people.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 14px;width:100%;max-width:360px}
+.efc-p{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.efc-p small{font-size:12.5px;opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.efc-ava{position:relative;width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:48px;font-weight:700;transition:box-shadow .2s ease}
+.efc-ava img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.efc-people.grid .efc-ava{width:78px;height:78px;font-size:28px}
+.efc-p.speaking .efc-ava{box-shadow:0 0 0 3px #fff,0 0 0 9px rgba(90,166,238,.45)}
+.efc-people.one.calling .efc-ava{animation:efcPulse 1.8s ease-out infinite}
+@keyframes efcPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}100%{box-shadow:0 0 0 34px rgba(255,255,255,0)}}
+.efc-mutedot{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:#e5484d;display:grid;place-items:center;font-style:normal;color:#fff}
+.efc-sound{margin-top:8px;border:0;border-radius:999px;background:#fff;color:#0b1624;font:inherit;font-weight:700;padding:10px 18px;cursor:pointer}
+.efc-sound[hidden]{display:none}
+.efc-bar{flex:none;display:flex;justify-content:center;gap:34px;padding-top:10px}
+.efc-round{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;color:#fff;font:inherit;font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.efc-round i{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;transition:background .2s ease,transform .15s ease;font-style:normal}
+.efc-round:active i{transform:scale(.93)}
+.efc-round.on i{background:#fff;color:#0b1624}
+.efc-round.end i{background:#e5484d}
+.efc-pill{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:4900;display:flex;align-items:center;gap:9px;max-width:92vw;border:0;border-radius:999px;background:#1e9e63;color:#fff;font:inherit;font-size:13px;font-weight:600;padding:8px 16px;box-shadow:0 8px 22px rgba(0,0,0,.3);cursor:pointer}
+.efc-pill[hidden]{display:none}
+.efc-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.efc-pill b{font-weight:600;opacity:.8;font-size:12px;white-space:nowrap}
+.efc-pill .efc-dot{background:#fff;box-shadow:none;animation:none}
+@media (max-width:380px){.efc-ava{width:112px;height:112px;font-size:40px}.efc-bar{gap:26px}}
+@media (prefers-reduced-motion:reduce){.efc-screen.show,.efc-in,.efc-dot,.efc-people.one.calling .efc-ava{animation:none}}
