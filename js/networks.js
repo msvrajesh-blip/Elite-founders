@@ -1054,5 +1054,5 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 
-  window.efNetworks = { open: openList, openNetwork: openNetwork, setTab: function (t) { setTab(t); }, current: function () { return S.cur; } };
+  window.efNetworks = { open: openList, openNetwork: openNetwork, setTab: function (t) { setTab(t); }, current: function () { return S.cur; }, member: function () { return !!S.member; } };
 })();
