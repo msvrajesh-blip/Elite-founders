@@ -291,6 +291,7 @@
         else if (what === "netinvites" && window.efNetworks) { window.efNetworks.open(); window.efNetworks.setTab("invites"); }
         else if (what === "profile" && id) viewProfile(id);
         else if (what === "notifications") openNotifications();
+        else if (what === "call" && id && window.efCalls) window.efCalls.openFromLink(id);
       } catch (e) { console.warn("open link:", e && e.message); }
     });
   }
