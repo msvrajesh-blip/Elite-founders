@@ -1355,39 +1355,72 @@ function renderProfile(p, isOwn = true) {
   if (p.id) renderProfileTab(p.id, isOwn, "posts");
 }
 
+/* Fills the profile page the moment a profile button is tapped, so the page switches at once and never shows the previous person.
+   Only the name, photo and join date come from the already-loaded People list; everything else waits for the real data. */
+function efProfileSkeleton(id) {
+  const el = x => document.getElementById(x);
+  const cached = (typeof dbPeople !== "undefined" && Array.isArray(dbPeople) && dbPeople.find(x => String(x.id) === String(id))) || null;
+  const box = el("profileBox");
+  if (box) { box.dataset.profileId = id; box.dataset.isOwn = "false"; }
+  const name = cached ? cached.name : "";
+  if (el("profileName")) el("profileName").innerHTML = escapeHtml(name) + (cached && cached.verified ? ` <span class="verified-badge">${efIcon("check",12)}</span>` : "");
+  if (el("profileHandle")) el("profileHandle").textContent = cached ? (cached.handle || "") : "";
+  if (el("profileTagline")) el("profileTagline").textContent = "";
+  if (el("profileHeadline")) { el("profileHeadline").textContent = ""; el("profileHeadline").classList.remove("profile-empty"); }
+  if (el("profilePhoto")) el("profilePhoto").innerHTML = cached && cached.avatar_url
+    ? `<img src="${escapeHtml(cached.avatar_url)}" alt="${escapeHtml(name)}">`
+    : `<span>${(name || "EF").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase()}</span>`;
+  if (el("profileCover")) el("profileCover").style.backgroundImage = "";
+  if (el("coverUploadBtn")) el("coverUploadBtn").style.display = "none";
+  if (el("profileMetaRow")) el("profileMetaRow").innerHTML = "";
+  if (el("profileConnect")) el("profileConnect").innerHTML = "";
+  ["statProjects", "statFollowers", "statFollowing", "statLikes"].forEach(k => { if (el(k)) el(k).textContent = "–"; });
+  ["highlightOffer", "highlightLooking", "highlightBio"].forEach(k => { if (el(k)) { el(k).textContent = ""; el(k).classList.remove("profile-empty"); } });
+  if (el("buildingCard")) el("buildingCard").style.display = "none";
+  if (el("profileActionsTop")) el("profileActionsTop").style.display = "none";
+  if (el("followActionWrap")) el("followActionWrap").style.display = "none";
+  if (el("profileTabContent")) el("profileTabContent").innerHTML = `<div class="profile-empty">Loading…</div>`;
+  document.querySelectorAll(".profile-tab").forEach(b => b.classList.remove("active"));
+  document.querySelector('.profile-tab[data-tab="posts"]')?.classList.add("active");
+}
+
 async function viewProfile(id) {
   if (!requireSupabase() || !id) return;
   const seq = ++efProfileSeq;
 
-  const { data, error } = await efSupabase
-    .from("profiles")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (error || !data) {
-    toast("Profile could not be loaded");
-    return;
+  // 1) Go to the profile page immediately (before any request). Skipped when that same profile is already on screen (e.g. after Follow).
+  const box = document.getElementById("profileBox");
+  const here = !!(box && String(box.dataset.profileId || "") === String(id) && document.getElementById("profile")?.classList.contains("active"));
+  if (!here) {
+    efProfileSkeleton(id);
+    showPage("profile");
   }
 
-  const { data: projects } = await efSupabase
-    .from("projects")
-    .select("title,url,tags,status,icon")
-    .eq("profile_id", id)
-    .order("created_at", { ascending: true });
-
-  const followInfo = await getFollowInfo(id);
-  const likesReceived = await computeLikesReceived(id);
+  // 2) Everything the page needs is asked for AT THE SAME TIME (before: profile, then projects, then follows, then likes, one after the other).
+  const [profRes, projRes, followInfo, likesReceived] = await Promise.all([
+    efSupabase.from("profiles").select("*").eq("id", id).maybeSingle(),
+    efSupabase.from("projects").select("title,url,tags,status,icon").eq("profile_id", id).order("created_at", { ascending: true }),
+    getFollowInfo(id),
+    computeLikesReceived(id)
+  ]);
 
   // The person opened another profile (or their own) while this one was loading: drop this answer.
   if (seq !== efProfileSeq) return;
+
+  const data = profRes && profRes.data;
+  if (!data || (profRes && profRes.error)) {
+    const hl = document.getElementById("profileHeadline");
+    if (hl) { hl.textContent = "This profile could not be loaded. Go back and try again."; hl.classList.add("profile-empty"); }
+    toast("Profile could not be loaded", "error");
+    return;
+  }
 
   renderProfile(
     {
       ...data,
       id,
       verified: !!data.verified,
-      projects: projects || [],
+      projects: (projRes && projRes.data) || [],
       followers_count: followInfo.followers,
       following_count: followInfo.following,
       is_following: followInfo.isFollowing,
@@ -1395,8 +1428,6 @@ async function viewProfile(id) {
     },
     false
   );
-
-  showPage("profile");
 }
 
 async function loadCurrentProfile() {
@@ -1630,8 +1661,7 @@ async function uploadPostImage(userId, file) {
   });
 
   if (error) {
-    toast("Image upload failed: " + error.message);
-    return null;
+    throw new Error("Image upload failed: " + error.message);   // shown by submitPost in the same notification that said "Posting your update..."
   }
   const { data } = efSupabase.storage.from("avatars").getPublicUrl(path);
   return data.publicUrl;
@@ -1678,7 +1708,10 @@ function openEditPost(id) {
   document.getElementById("postModal").classList.add("show");
 }
 
+let efPostBusy = false;   // true while a post is being uploaded / saved: a second tap on Post does nothing
+
 async function submitPost() {
+  if (efPostBusy) return;
   if (!requireSupabase()) return;
 
   if (!currentUser) {
@@ -1698,31 +1731,38 @@ async function submitPost() {
     imageUrl = existing?.image_url || null;
   }
 
+  if (!postImageFile && !imageUrl) {
+    toast("Please choose a photo", "warning");
+    return;
+  }
+
+  // From here on the post is really being published: lock the button and tell the person straight away,
+  // BEFORE the photo upload or any database call starts.
+  efPostBusy = true;
+  const wasEdit = !!editingPostId;
   const submitBtn = document.querySelector('#postModal [data-action="submit-post"]');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = postImageFile ? "Uploading..." : (wasEdit ? "Saving..." : "Posting...");
+  }
+  const note = window.efToast ? window.efToast.progress(wasEdit ? "Saving your changes..." : "Posting your update...") : null;
+  const finish = (type, msg) => { if (note) note[type](msg); else toast(msg, type); };
 
   try {
     if (postImageFile) {
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Uploading...";
+      try {
+        const uploaded = await uploadPostImage(currentUser.id, postImageFile);
+        if (uploaded) imageUrl = uploaded;
+      } catch (upErr) {
+        finish("error", (upErr && upErr.message) || "Image upload failed");
+        return;
       }
-
-      const uploaded = await uploadPostImage(currentUser.id, postImageFile);
-      if (uploaded) imageUrl = uploaded;
-    }
-
-    if (!imageUrl) {
-      toast("Please choose a photo");
-      return;
-    }
-
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Posting...";
+      if (!imageUrl) { finish("error", "Image upload failed"); return; }
+      if (submitBtn) submitBtn.textContent = wasEdit ? "Saving..." : "Posting...";
     }
 
     let error;
-    if (editingPostId) {
+    if (wasEdit) {
       ({ error } = await efWithLinks(x => efSupabase.from("posts")
         .update({ caption, image_url: imageUrl, ...x })
         .eq("id", editingPostId)
@@ -1737,19 +1777,21 @@ async function submitPost() {
     }
 
     if (error) {
-      toast((editingPostId ? "Post could not be updated: " : "Post could not be published: ") + error.message);
+      finish("error", (wasEdit ? "Post could not be updated: " : "Post could not be published: ") + error.message);
       return;
     }
 
-    const wasEdit = !!editingPostId;
     if (!wasEdit && typeof window.efTrackFirstEvent === "function") {
       window.efTrackFirstEvent("first_post", currentUser.id);
     }
     resetPostForm();
     closeModal("postModal");
-    toast(wasEdit ? "Post updated" : "Posted");
+    finish("success", wasEdit ? "Post updated" : "Posted");
     await loadCommunityData();
+  } catch (err) {
+    finish("error", (wasEdit ? "Post could not be updated: " : "Post could not be published: ") + ((err && err.message) || "network error"));
   } finally {
+    efPostBusy = false;
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.textContent = editingPostId ? "Save changes" : "Post";
