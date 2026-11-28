@@ -1,20 +1,20 @@
-/* EliteFounders service worker v41
+/* EliteFounders service worker v43
    - Pages (HTML): network first with a short timeout, so deployed updates always arrive; cached copy only if offline/slow.
    - Versioned CSS/JS/icons (the ?v=NN in index.html): cache first, so repeat visits start almost instantly.
    - Everything else same-origin: network first, cache as fallback.
    Bump EF_VERSION together with the ?v= number in index.html whenever you deploy changes. */
-const EF_VERSION = 'v42';
+const EF_VERSION = 'v43';
 const EF_CACHE = 'elitefounders-shell-' + EF_VERSION;
 /* The data library (Supabase) comes from a CDN. It is versioned, so it is saved here once and then starts instantly from the phone
    instead of waiting for the CDN every time the app opens. */
 const EF_CDN_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4';
 const EF_ASSETS = [
-  './', './index.html', './auth/emblem.png?v=42', './auth/mountain.jpg?v=42', './auth/skyline.png?v=42',
-  './css/elitefounders.css?v=42', './js/fastboot.js?v=42', './js/boot.js?v=42', './js/nav.js?v=42', './js/push.js?v=42', './js/feedback.js?v=42', './js/push-notify.js?v=42', './js/message-alert.js?v=42', './js/premium.js?v=42', './badge-72.png', './logo.png?v=42', './icon-192.png?v=42', './js/onboarding.js?v=42', './js/update9.js?v=42',
-  './js/data.js?v=42', './js/render.js?v=42', './js/auth.js?v=42', './js/analytics.js?v=42', './js/main.js?v=42',
-  './js/extras.js?v=42', './js/challenge.js?v=42', './js/verified.js?v=42', './js/create-sheet.js?v=42',
-  './js/chat-media.js?v=42', './js/chat-actions.js?v=42', './js/post-preview.js?v=42',
-  './js/update2.js?v=42', './js/update3.js?v=42', './js/update4.js?v=42', './js/update5.js?v=42', './js/eagle.js?v=42', './js/chatkit.js?v=42', './js/theme.js?v=42', './js/palette.js?v=42', './js/editprofile.js?v=42', './js/update28.js?v=42', './js/update29.js?v=42', './js/chat-docs.js?v=42', './js/links-core.js?v=42', './js/networks.js?v=42', './js/badges.js?v=42', './js/pwa.js?v=42', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
+  './', './index.html', './auth/emblem.png?v=43', './auth/mountain.jpg?v=43', './auth/skyline.png?v=43',
+  './css/elitefounders.css?v=43', './js/fastboot.js?v=43', './js/boot.js?v=43', './js/nav.js?v=43', './js/push.js?v=43', './js/feedback.js?v=43', './js/push-notify.js?v=43', './js/message-alert.js?v=43', './js/premium.js?v=43', './badge-72.png', './logo.png?v=43', './icon-192.png?v=43', './js/onboarding.js?v=43', './js/update9.js?v=43',
+  './js/data.js?v=43', './js/render.js?v=43', './js/auth.js?v=43', './js/analytics.js?v=43', './js/main.js?v=43',
+  './js/extras.js?v=43', './js/challenge.js?v=43', './js/verified.js?v=43', './js/create-sheet.js?v=43',
+  './js/chat-media.js?v=43', './js/chat-actions.js?v=43', './js/post-preview.js?v=43',
+  './js/update2.js?v=43', './js/update3.js?v=43', './js/update4.js?v=43', './js/update5.js?v=43', './js/eagle.js?v=43', './js/chatkit.js?v=43', './js/theme.js?v=43', './js/palette.js?v=43', './js/editprofile.js?v=43', './js/update28.js?v=43', './js/update29.js?v=43', './js/chat-docs.js?v=43', './js/links-core.js?v=43', './js/calls.js?v=43', './js/networks.js?v=43', './js/badges.js?v=43', './js/pwa.js?v=43', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
@@ -206,6 +206,7 @@ self.addEventListener('push', event => {
       timestamp: efSafeTimestamp(data.ts), vibrate: [90, 40, 90],
       data: meta
     };
+    if (data.kind === 'call') { options.requireInteraction = true; options.vibrate = [400, 200, 400, 200, 400, 200, 400]; }   /* a ringing call stays on screen until it is answered or swiped away */
     if (finalTag) { options.tag = finalTag; options.renotify = !dup; if (dup) { options.silent = true; delete options.vibrate; } }   /* silent + vibrate is rejected by Chrome, which used to produce a SECOND plain alert */
     let shown = 'ok', why = '';
     try {
@@ -215,7 +216,7 @@ self.addEventListener('push', event => {
       shown = 'fallback'; why = String((err && err.message) || err || '').slice(0, 80);
       try { await self.registration.showNotification(title, { body: options.body, icon: options.icon, data: meta }); } catch (err2) { shown = 'failed'; why = String((err2 && err2.message) || err2 || '').slice(0, 80); }
     }
-    if (data.kind !== 'test') await efUpdateBadge(data.unread == null ? NaN : Number(data.unread), true, data.kind === 'network');
+    if (data.kind !== 'test' && data.kind !== 'call') await efUpdateBadge(data.unread == null ? NaN : Number(data.unread), true, data.kind === 'network');
     await efLogPush({ kind: String(data.kind || ''), mid: String(data.mid || '').slice(0, 40), shown: shown !== 'failed', via: shown, why, sentAt: Number(data.ts) || 0, dup });
   })());
 });
