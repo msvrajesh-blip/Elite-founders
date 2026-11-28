@@ -340,6 +340,133 @@
     } else if (++wrapTries > 40) clearInterval(wrapTimer);
   }, 500);
 
+  /* ---------- unified toast (UPDATE 31) ----------
+     Every toast("...") in the app now uses this same glass banner, with four looks (success / error / warning / info) and a "working" look
+     for long actions. The wording of each message is unchanged. Tap a banner to read the whole message in a popup; ordinary banners hide by themselves.
+       toast("Saved")                      -> look is picked from the wording
+       toast("Saved", "success")           -> look chosen by the caller
+       var h = efToast.progress("Posting your update...");  h.success("Posted");  h.error("...")   -> one banner that changes in place */
+  var TT = null, tHide = null, tCur = 0, tLast = { m: "", y: "", t: 0 }, tState = { msg: "", type: "info" }, tPop = null;
+  var T_TITLE = { success: "Done", error: "Something went wrong", warning: "Please note", info: "Notice", progress: "Working on it" };
+  var T_ICON = {
+    success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg>',
+    warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.4M12 17.2v.1"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.4M12 7.6v.1"/></svg>',
+    progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9" /></svg>'
+  };
+  function tGuess(msg) {
+    var s = String(msg == null ? "" : msg).toLowerCase();
+    if (/(fail|could not|couldn't|can't|cannot|error|rejected|denied|not allowed|invalid|unable|went wrong|try again|not set up|not found)/.test(s)) return "error";
+    if (/^please|sign in|log in|login|required|must |choose a|select a|enter |too (large|big|long|many)|only |already|not enabled|not supported|limit/.test(s)) return "warning";
+    if (/(saved|posted|published|updated|deleted|sent|installed|enabled|copied|complete|success|welcome|followed|following|unfollowed|shared|added|removed|thank|done|created|connected|verified|restored)/.test(s)) return "success";
+    return "info";
+  }
+  function tCss() {
+    if (document.getElementById("efToastCss")) return;
+    var st = document.createElement("style"); st.id = "efToastCss";
+    st.textContent =
+      ".ef-tb{z-index:9001}.ef-tb:not(.show){pointer-events:none}" +
+      ".ef-tb .ef-mb-tx span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.35}" +
+      ".ef-tb .ef-mb-tx b{font-size:12.5px;letter-spacing:.01em}" +
+      ".ef-tb-ico{display:grid;place-items:center;width:100%;height:100%}.ef-tb-ico svg,.ef-tm-ico svg{width:20px;height:20px;display:block}" +
+      ".ef-tb-success .ef-mb-av,.ef-tm-ico.t-success{background:rgba(31,111,84,.16);color:#1f6f54}" +
+      ".ef-tb-error .ef-mb-av,.ef-tm-ico.t-error{background:rgba(224,69,62,.16);color:#d23b34}" +
+      ".ef-tb-warning .ef-mb-av,.ef-tm-ico.t-warning{background:rgba(217,150,43,.2);color:#b87a14}" +
+      ".ef-tb-info .ef-mb-av,.ef-tb-progress .ef-mb-av,.ef-tm-ico.t-info,.ef-tm-ico.t-progress{background:rgba(47,111,183,.16);color:#2f6fb7}" +
+      ".ef-tb-progress .ef-tb-ico svg,.ef-tm-ico.t-progress svg{animation:efTbSpin .85s linear infinite}@keyframes efTbSpin{to{transform:rotate(360deg)}}" +
+      "body.efc-live .ef-tb{top:calc(64px + env(safe-area-inset-top,0px))}" +
+      ".ef-tm{position:fixed;inset:0;z-index:9100;display:grid;place-items:center;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));background:rgba(12,14,12,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:efTmIn .18s ease-out}" +
+      "@keyframes efTmIn{from{opacity:0}to{opacity:1}}" +
+      ".ef-tm-card{box-sizing:border-box;width:min(420px,100%);max-height:min(70vh,520px);display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:22px;color:#1b1a16;" +
+        "background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,.72));-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.7);box-shadow:0 18px 48px rgba(20,32,26,.28)}" +
+      ".ef-tm-head{display:flex;align-items:center;gap:10px;font-size:15px}.ef-tm-ico{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center}" +
+      ".ef-tm-msg{overflow:auto;-webkit-overflow-scrolling:touch;font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:#2b2922}" +
+      ".ef-tm-close{align-self:flex-end;border:0;border-radius:999px;padding:10px 24px;background:var(--p-accent,#1f6f54);color:#fff;font-weight:700;font-size:14px}" +
+      "html[data-theme=\"dark\"] .ef-tb-success .ef-mb-av,html[data-theme=\"dark\"] .ef-tm-ico.t-success{background:rgba(127,202,166,.18);color:#7fcaa6}" +
+      "html[data-theme=\"dark\"] .ef-tb-error .ef-mb-av,html[data-theme=\"dark\"] .ef-tm-ico.t-error{background:rgba(255,138,130,.18);color:#ff8a82}" +
+      "html[data-theme=\"dark\"] .ef-tb-warning .ef-mb-av,html[data-theme=\"dark\"] .ef-tm-ico.t-warning{background:rgba(242,189,98,.18);color:#f2bd62}" +
+      "html[data-theme=\"dark\"] .ef-tb-info .ef-mb-av,html[data-theme=\"dark\"] .ef-tb-progress .ef-mb-av,html[data-theme=\"dark\"] .ef-tm-ico.t-info,html[data-theme=\"dark\"] .ef-tm-ico.t-progress{background:rgba(143,184,238,.18);color:#8fb8ee}" +
+      "html[data-theme=\"dark\"] .ef-tm{background:rgba(0,0,0,.55)}" +
+      "html[data-theme=\"dark\"] .ef-tm-card{background:linear-gradient(135deg,rgba(52,50,43,.9),rgba(22,21,17,.8));color:#efe9dc;border-color:rgba(255,255,255,.16);box-shadow:0 18px 48px rgba(0,0,0,.6)}" +
+      "html[data-theme=\"dark\"] .ef-tm-msg{color:#e2dccd}" +
+      "@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.ef-tm-card{background:rgba(255,255,255,.98)}html[data-theme=\"dark\"] .ef-tm-card{background:rgba(37,34,27,.98)}}" +
+      "@media (prefers-reduced-motion:reduce){.ef-tb-progress .ef-tb-ico svg,.ef-tm-ico.t-progress svg{animation:none}.ef-tm{animation:none}}";
+    document.head.appendChild(st);
+  }
+  function tHideNow() { clearTimeout(tHide); if (TT) TT.classList.remove("show"); }
+  function tClosePop() { if (tPop) { try { tPop.remove(); } catch (e) {} tPop = null; } }
+  function tFillPop() {
+    if (!tPop) return;
+    var ty = tState.type;
+    tPop.innerHTML = '<div class="ef-tm-card" role="dialog" aria-modal="true" aria-label="Notification">' +
+      '<div class="ef-tm-head"><span class="ef-tm-ico t-' + ty + '">' + T_ICON[ty] + '</span><b>' + esc(T_TITLE[ty]) + '</b></div>' +
+      '<div class="ef-tm-msg">' + esc(tState.msg) + '</div>' +
+      '<button type="button" class="ef-tm-close">Close</button></div>';
+  }
+  function tOpenPop() {
+    tClosePop(); tHideNow();
+    tPop = document.createElement("div"); tPop.className = "ef-tm";
+    tPop.addEventListener("click", function (e) { if (e.target === tPop || e.target.closest(".ef-tm-close")) tClosePop(); });
+    tFillPop(); document.body.appendChild(tPop);
+    var c = tPop.querySelector(".ef-tm-close"); if (c) { try { c.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && tPop) tClosePop(); });
+  window.addEventListener("popstate", tClosePop);
+
+  function tEnsure() {
+    injectStyle(); tCss();
+    if (TT && TT.isConnected) return TT;
+    TT = document.createElement("div"); TT.className = "ef-mb ef-tb";
+    document.body.appendChild(TT);
+    var y0 = null;
+    TT.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; }, { passive: true });
+    TT.addEventListener("touchmove", function (e) { if (y0 !== null && e.touches[0].clientY - y0 < -28) { y0 = null; tHideNow(); } }, { passive: true });
+    TT.addEventListener("click", function (e) { if (e.target.closest(".ef-tb-x")) { tHideNow(); return; } tOpenPop(); });
+    return TT;
+  }
+  function tRender(msg, type, sticky) {
+    tState = { msg: msg, type: type };
+    if (tPop) { tFillPop(); return; }                      /* the popup is open: update it in place, no second banner */
+    var b = tEnsure(), was = b.classList.contains("show");
+    b.className = "ef-mb ef-tb ef-tb-" + type + (was ? " show" : "");
+    b.setAttribute("role", type === "error" ? "alert" : "status");
+    b.innerHTML = '<div class="ef-mb-av"><i class="ef-tb-ico">' + T_ICON[type] + '</i></div>' +
+      '<div class="ef-mb-tx"><b>' + esc(T_TITLE[type]) + '</b><span>' + esc(msg) + '</span></div>' +
+      '<button type="button" class="ef-mb-x ef-tb-x" aria-label="Dismiss">\u00d7</button>';
+    void b.offsetWidth; b.classList.add("show");
+    clearTimeout(tHide);
+    if (!sticky) {
+      var base = { success: 3200, info: 3400, warning: 4800, error: 6500 }[type] || 3400;
+      tHide = setTimeout(tHideNow, base + Math.min(msg.length, 160) * 18);
+    }
+  }
+  function tHandle(id) {
+    var h = { id: id, close: function () { if (tCur === id) tHideNow(); return h; } };
+    ["success", "error", "warning", "info"].forEach(function (k) {
+      h[k] = function (m) {
+        m = String(m == null ? "" : m);
+        if (tCur === id) { tLast = { m: m, y: k, t: Date.now() }; tRender(m, k, false); } else tShow(m, k);
+        return h;
+      };
+    });
+    return h;
+  }
+  function tShow(msg, type, opts) {
+    opts = opts || {};
+    msg = String(msg == null ? "" : msg);
+    if (!msg) return tHandle(0);
+    type = /^(success|error|warning|info|progress)$/.test(type) ? type : tGuess(msg);
+    var now = Date.now();
+    if (!opts.sticky && tLast.m === msg && tLast.y === type && now - tLast.t < 900) return tHandle(tCur);   /* same message twice in a blink = one banner */
+    tLast = { m: msg, y: type, t: now };
+    var id = ++tCur; tRender(msg, type, !!opts.sticky);
+    return tHandle(id);
+  }
+  tShow.progress = function (msg) { return tShow(msg, "progress", { sticky: true }); };
+  tShow.guess = tGuess;
+  window.efToast = tShow;
+
   /* test hook for the browser console: efTestMessageAlert() */
   window.efTestMessageAlert = function () { unlock(); show({ kind: "chat", target: "", name: "Test", avatar: null, text: "This is how a new message looks." }); };
   window.efTestNetworkAlert = function () { unlock(); show({ kind: "network", target: "", name: "Founder Network", avatar: null, text: "Asha: This is how a network message looks." }); };
