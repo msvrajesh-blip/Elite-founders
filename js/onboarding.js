@@ -15,7 +15,7 @@
   var ART = [
     /* 1 - welcome: the mark on a calm field */
     '<svg viewBox="0 0 240 190" aria-hidden="true"><circle cx="120" cy="95" r="78" fill="' + L + '"/><circle cx="120" cy="95" r="54" fill="none" stroke="' + G + '" stroke-opacity=".25" stroke-width="1.5"/>' +
-    '<defs><clipPath id="efObLogo"><rect x="72" y="47" width="96" height="96" rx="22"/></clipPath></defs><image href="/logo.png?v=42" x="72" y="47" width="96" height="96" clip-path="url(#efObLogo)"/>' +
+    '<defs><clipPath id="efObLogo"><rect x="72" y="47" width="96" height="96" rx="22"/></clipPath></defs><image href="/logo.png?v=43" x="72" y="47" width="96" height="96" clip-path="url(#efObLogo)"/>' +
     '<circle cx="46" cy="52" r="5" fill="' + T + '"/><circle cx="198" cy="140" r="4" fill="' + G + '"/><circle cx="190" cy="48" r="3" fill="' + G + '" fill-opacity=".5"/></svg>',
     /* 2 - share what you are building: post cards */
     '<svg viewBox="0 0 240 190" aria-hidden="true"><rect x="52" y="30" width="136" height="104" rx="14" fill="' + L + '" transform="rotate(-6 120 82)"/>' +
@@ -48,7 +48,7 @@
       return '<section class="ob-slide" data-i="' + i + '"><div class="ob-art">' + ART[i] + '</div><h2>' + s.t + '</h2><p>' + s.d + '</p></section>';
     }).join("");
     var dots = SLIDES.map(function (s, i) { return '<i data-d="' + i + '"></i>'; }).join("");
-    el.innerHTML = '<div class="ob-top"><div class="ob-brand"><img src="/logo.png?v=42" width="30" height="30" alt=""><span>The EliteFounders</span></div><button type="button" class="ob-skip" data-ob="skip">Skip</button></div>' +
+    el.innerHTML = '<div class="ob-top"><div class="ob-brand"><img src="/logo.png?v=43" width="30" height="30" alt=""><span>The EliteFounders</span></div><button type="button" class="ob-skip" data-ob="skip">Skip</button></div>' +
       '<div class="ob-track" id="obTrack">' + slides + '</div>' +
       '<div class="ob-bottom"><div class="ob-dots" aria-hidden="true">' + dots + '</div><button type="button" class="ob-next" data-ob="next">Next</button><button type="button" class="ob-login" data-ob="login" hidden>I already have an account</button></div>';
     document.body.appendChild(el);
