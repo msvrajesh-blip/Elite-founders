@@ -89,7 +89,9 @@ document.querySelectorAll(".modal").forEach(m=>{
   });
 });
 
-function toast(msg){
+function toast(msg,type){
+  /* UPDATE 31: every toast is the glass banner from message-alert.js (same wording, look picked from success/error/warning/info). The old plain bar below is only a fallback. */
+  if(window.efToast){ try{ return window.efToast(msg,type); }catch(e){} }
   let t=document.getElementById("toast");
   if(!t) return;
   t.textContent=msg;
