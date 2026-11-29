@@ -26,6 +26,7 @@
     r = r || {};
     var o = { link_url: r.link_url || "", cta_enabled: !!r.cta_enabled, cta_url: r.cta_url || "", cta_label: r.cta_label || "" };
     if (r.image_url) o.image_url = r.image_url;   /* ideas, news and tools can now carry an image too */
+    if (r.video_url) { o.video_url = r.video_url; o.video_meta = r.video_meta || null; }   /* UPDATE 32: optional video (posts and launches) */
     return o;
   }
   /* the picture of an idea / news item / tool (posts and launches draw their own image) */
