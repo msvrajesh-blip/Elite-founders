@@ -104,6 +104,7 @@
   document.addEventListener("click",function(e){
     var t=e.target; if(!t||!t.closest) return;
     if(t.closest("button,a,input,textarea,select,label,[data-action]")) return;
+    if(t.closest("#efPostViewer")) return;   /* UPDATE 33: already inside the scrolling viewer - a tap on a photo must not rebuild the list */
     var hit=t.closest(".post-card .post-image, .post-card .post-caption"); if(!hit) return;
     var card=hit.closest(".post-card"); if(!card) return;
     /* UPDATE 28: open the scrolling post viewer; the old single-post preview stays as the fallback */
