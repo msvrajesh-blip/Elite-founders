@@ -4,8 +4,9 @@
    2) EliteFounders video player          (direct files with our own controls, YouTube / Vimeo embeds)
    3) Launch preview                      (Preview -> Edit / Publish, nothing is saved until Publish)
    Works on top of the existing code: cards, forms and Back-button handling are reused, nothing is replaced.
-   A link is only ever shown as a playable video when it is a direct media file that really loads,
-   or a YouTube / Vimeo video. Everything else is refused with a clear message.
+   UPDATE 33: Instagram (reels / posts), TikTok, Facebook, X, Dailymotion, Twitch, Streamable, Loom, Google Drive and Wistia links
+   play through the site's own embed page; any other link is tried as a video file first and otherwise opened as a web page inside
+   the player (with an "Open original link" button). Only links that can never play anywhere else (Netflix etc.) are refused.
    ========================================================= */
 (function () {
   "use strict";
@@ -41,18 +42,23 @@
      unsupported sites that never allow playing outside their own app
      invalid     not a usable http(s) link
      --------------------------------------------------------- */
-  var NO_EMBED = { "instagram.com": "Instagram", "tiktok.com": "TikTok", "facebook.com": "Facebook", "fb.watch": "Facebook", "twitter.com": "X", "x.com": "X", "linkedin.com": "LinkedIn", "netflix.com": "Netflix", "primevideo.com": "Prime Video", "hotstar.com": "Hotstar", "disneyplus.com": "Disney+", "twitch.tv": "Twitch", "snapchat.com": "Snapchat" };
+  var NO_EMBED = { "netflix.com": "Netflix", "primevideo.com": "Prime Video", "hotstar.com": "Hotstar", "disneyplus.com": "Disney+", "snapchat.com": "Snapchat" };
   function cleanUrl(raw) {
     var u = window.efLinks && window.efLinks.cleanUrl ? window.efLinks.cleanUrl(raw) : "";
     return u && u.length <= 2048 ? u : "";
   }
   function hostIs(h, d) { return h === d || h.slice(-(d.length + 1)) === "." + d; }
+  /* any page, shown in a sandboxed frame (no top navigation, so a page can never take over the app) */
+  function asWeb(info) { return { kind: "web", url: info.url, label: "Web page", embed: info.url, page: info.url, tall: false, sandbox: true }; }
   function parse(raw) {
     var u = cleanUrl(raw);
     if (!u) return { kind: "invalid", url: "", reason: "That doesn't look like a valid link. Use something like https://example.com/video.mp4" };
     var url;
     try { url = new URL(u); } catch (e) { return { kind: "invalid", url: "", reason: "That doesn't look like a valid link." }; }
     var host = url.hostname.toLowerCase().replace(/^www\./, ""), path = url.pathname, id = "", m;
+    var qs = url.searchParams, par = encodeURIComponent(location.hostname || "localhost");
+    function emb(provider, label, src, tall, page) { return { kind: "embed", provider: provider, label: label, id: "", url: u, embed: src, thumb: "", page: page || u, tall: !!tall, sandbox: true }; }
+    function unsup(label, reason) { return { kind: "unsupported", provider: label, url: u, reason: reason }; }
 
     /* YouTube */
     if (hostIs(host, "youtube.com") || hostIs(host, "youtube-nocookie.com") || host === "youtu.be") {
@@ -78,9 +84,57 @@
       }
       return { kind: "unsupported", provider: "vimeo", url: u, reason: "This Vimeo link doesn't point to one video." };
     }
-    /* sites that never let their videos play anywhere else */
+    /* Instagram: reels, posts and IGTV play through Instagram's own embed page (public posts only) */
+    if (hostIs(host, "instagram.com") || host === "instagr.am") {
+      m = path.match(/(?:^|\/)(p|reels?|tv)\/([A-Za-z0-9_-]{5,})/i);
+      if (m && !/^\/share\//i.test(path)) {
+        var ik = m[1].toLowerCase(), it = ik === "p" ? "p" : ik === "tv" ? "tv" : "reel";
+        return emb("instagram", "Instagram", "https://www.instagram.com/" + it + "/" + m[2] + "/embed/", true, "https://www.instagram.com/" + it + "/" + m[2] + "/");
+      }
+      return unsup("Instagram", "This Instagram link doesn't point to one reel or post. Open the reel in Instagram, tap Share, then Copy link, and paste that link (it looks like instagram.com/reel/\u2026).");
+    }
+    /* TikTok (full video links; the short vm.tiktok.com links can't be opened from here) */
+    if (hostIs(host, "tiktok.com")) {
+      m = path.match(/\/(?:video|embed\/v2)\/(\d{8,25})/);
+      if (m) return emb("tiktok", "TikTok", "https://www.tiktok.com/embed/v2/" + m[1], true);
+      return unsup("TikTok", "Use the full TikTok link that has /video/ in it (open the video in a browser and copy the address). Short links like vm.tiktok.com can't be opened from here.");
+    }
+    /* Facebook */
+    if (hostIs(host, "facebook.com") || hostIs(host, "fb.com") || host === "fb.watch") {
+      if (host === "fb.watch" || /\/(?:videos?|reels?|watch|share\/[vr])(?:[/?]|$)/i.test(path)) {
+        return emb("facebook", "Facebook", "https://www.facebook.com/plugins/video.php?show_text=false&t=0&href=" + encodeURIComponent(u), false);
+      }
+      return unsup("Facebook", "This Facebook link doesn't point to one video or reel.");
+    }
+    /* X / Twitter */
+    if (hostIs(host, "twitter.com") || hostIs(host, "x.com")) {
+      m = path.match(/\/status(?:es)?\/(\d{5,25})/);
+      if (m) return emb("x", "X", "https://platform.twitter.com/embed/Tweet.html?dnt=true&id=" + m[1], true);
+      return unsup("X", "This X link doesn't point to one post with a video.");
+    }
+    /* Dailymotion */
+    if (hostIs(host, "dailymotion.com") || host === "dai.ly") {
+      id = host === "dai.ly" ? path.slice(1).split("/")[0] : ((path.match(/\/video\/([a-z0-9]+)/i) || [])[1] || "");
+      if (/^[a-z0-9]{4,}$/i.test(id)) return emb("dailymotion", "Dailymotion", "https://www.dailymotion.com/embed/video/" + id + "?autoplay=1", false);
+      return unsup("Dailymotion", "This Dailymotion link doesn't point to one video.");
+    }
+    /* Twitch (videos, clips, live channels) */
+    if (hostIs(host, "twitch.tv")) {
+      if ((m = path.match(/^\/(?:[\w]+\/)?videos\/(\d+)/))) return emb("twitch", "Twitch", "https://player.twitch.tv/?video=v" + m[1] + "&parent=" + par + "&autoplay=true", false);
+      if (host === "clips.twitch.tv" && (m = path.match(/^\/([\w-]+)/))) return emb("twitch", "Twitch", "https://clips.twitch.tv/embed?clip=" + m[1] + "&parent=" + par + "&autoplay=true", false);
+      if ((m = path.match(/\/clip\/([\w-]+)/))) return emb("twitch", "Twitch", "https://clips.twitch.tv/embed?clip=" + m[1] + "&parent=" + par + "&autoplay=true", false);
+      if ((m = path.match(/^\/(\w{3,25})\/?$/))) return emb("twitch", "Twitch", "https://player.twitch.tv/?channel=" + m[1] + "&parent=" + par + "&autoplay=true", false);
+      return unsup("Twitch", "This Twitch link doesn't point to one video, clip or channel.");
+    }
+    /* Streamable, Loom, Google Drive, Wistia */
+    if (hostIs(host, "streamable.com") && (m = path.match(/^\/(?:[eos]\/)?([a-z0-9]{4,10})\/?$/i))) return emb("streamable", "Streamable", "https://streamable.com/e/" + m[1], false);
+    if (hostIs(host, "loom.com") && (m = path.match(/^\/(?:share|embed)\/([a-f0-9]{16,40})/i))) return emb("loom", "Loom", "https://www.loom.com/embed/" + m[1], false);
+    if (host === "drive.google.com" && ((m = path.match(/^\/file\/d\/([\w-]{10,})/)) || (m = [0, qs.get("id") || ""]) && /^[\w-]{10,}$/.test(m[1]))) return emb("drive", "Google Drive", "https://drive.google.com/file/d/" + m[1] + "/preview", false);
+    if ((hostIs(host, "wistia.com") || hostIs(host, "wistia.net") || host === "wi.st") && (m = path.match(/\/(?:medias|embed\/iframe)\/([a-z0-9]{8,12})/i))) return emb("wistia", "Wistia", "https://fast.wistia.net/embed/iframe/" + m[1], false);
+
+    /* sites that never let their videos play anywhere else (they need the site's own app and a paid account) */
     for (var k in NO_EMBED) {
-      if (hostIs(host, k)) return { kind: "unsupported", provider: NO_EMBED[k], url: u, reason: NO_EMBED[k] + " videos can't be played inside EliteFounders (the site doesn't allow it). Use a YouTube or Vimeo link, or a direct video file." };
+      if (hostIs(host, k)) return unsup(NO_EMBED[k], NO_EMBED[k] + " videos can't be played inside EliteFounders (the service doesn't allow it). Use a YouTube, Instagram or Vimeo link, or a direct video file.");
     }
     /* direct media files */
     if (/\.(?:mp4|m4v|webm|ogv|ogg|mov)$/i.test(path)) return { kind: "direct", url: u, label: "Video file" };
@@ -275,6 +329,33 @@
     cur = null;
   }
 
+  /* a provider's own player (YouTube, Instagram...) or, for any other link, the page itself, shown in a frame */
+  function startFrame(info, d) {
+    var media = pl.querySelector(".ef-vp-media"), note = pl.querySelector(".ef-vp-note"), st = pl.querySelector(".ef-vp-stage");
+    media.innerHTML = ""; setState("loading");
+    st.querySelector(".ef-vp-controls").hidden = true; st.querySelector(".ef-vp-big").hidden = true;
+    var web = info.kind === "web";
+    var f = document.createElement("iframe");
+    f.className = "ef-vp-frame" + (info.tall ? " tall" : "") + (web ? " fill" : ""); f.title = d.title || "Video";
+    f.setAttribute("allow", "autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write");
+    f.setAttribute("allowfullscreen", ""); f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    if (info.sandbox) f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox allow-forms");   /* no top navigation: an embedded page can never take over the app */
+    f.onload = function () { if (cur && cur.frame === f) { clearTimeout(cur.timer); setState("ready"); } };
+    cur.frame = f; media.appendChild(f);
+    var page = info.page || info.url;
+    cur.timer = setTimeout(function () {
+      if (!cur || cur.frame !== f) return;
+      showError("This video is taking too long", web ? "The page didn't load. The site may be down or may not allow being shown inside other apps." : "It may be private, removed, or the owner may have turned off playing it on other sites.", d);
+      var orig = pl.querySelector("[data-vp-orig]"); orig.href = page; orig.hidden = false;
+    }, 15000);
+    f.src = info.embed;
+    note.hidden = false;
+    note.innerHTML = (web
+      ? "This link is a web page, not a video file. If it stays blank, the site doesn\u2019t allow being shown inside other apps. "
+      : "Played by " + esc(info.label) + ". If it doesn\u2019t start, the owner may have turned off playing it on other sites" + (info.provider === "instagram" ? " (only public posts and reels can play)" : "") + ". ") +
+      '<a href="' + esc(page) + '" target="_blank" rel="noopener noreferrer nofollow">Open ' + (web ? "original link" : "on " + esc(info.label)) + " " + I.ext + "</a>";
+  }
+
   function start(d) {
     cleanup();
     cur = { data: d, video: null, started: true };
@@ -289,23 +370,7 @@
 
     if (info.kind === "invalid" || info.kind === "unsupported") { showError("This video can't be played here", info.reason || "This link isn't a supported video.", d); return; }
 
-    if (info.kind === "embed") {
-      var f = document.createElement("iframe");
-      f.className = "ef-vp-frame"; f.title = d.title || "Video";
-      f.setAttribute("allow", "autoplay; fullscreen; picture-in-picture; encrypted-media");
-      f.setAttribute("allowfullscreen", ""); f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-      f.onload = function () { if (cur && cur.frame === f) { clearTimeout(cur.timer); setState("ready"); } };
-      cur.frame = f; media.appendChild(f);
-      cur.timer = setTimeout(function () {
-        if (!cur || cur.frame !== f) return;
-        showError("This video is taking too long", "It may be private, removed, or the owner may have turned off playing it on other sites.", d);
-        var orig = pl.querySelector("[data-vp-orig]"); orig.href = info.page; orig.hidden = false;
-      }, 15000);
-      f.src = info.embed;
-      note.hidden = false;
-      note.innerHTML = 'Played by ' + esc(info.label) + '. If it doesn\u2019t start, the owner may have turned off playing it on other sites. <a href="' + esc(info.page) + '" target="_blank" rel="noopener noreferrer nofollow">Open on ' + esc(info.label) + " " + I.ext + "</a>";
-      return;
-    }
+    if (info.kind === "embed" || info.kind === "web") { startFrame(info, d); return; }
 
     /* direct file */
     var v = document.createElement("video");
@@ -330,6 +395,7 @@
       try { if (v.buffered.length && isFinite(v.duration) && v.duration > 0) pl.querySelector(".ef-vp-seek").style.setProperty("--b", (v.buffered.end(v.buffered.length - 1) / v.duration * 100) + "%"); } catch (e) {}
     });
     v.addEventListener("error", function () {
+      if (info.kind === "unknown" && cur && cur.video === v && !cur.fell && /^https:\/\//i.test(d.src)) { cur.fell = true; try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} cur.video = null; startFrame(asWeb(info), d); return; }   /* not a video file: show the page itself */
       var c = (v.error && v.error.code) || 4, m = MEDIA_ERR[c] || MEDIA_ERR[4];
       if (location.protocol === "https:" && /^http:\/\//i.test(d.src)) m = ["Can't play this video", "This link starts with http://, which browsers block on a secure page. Ask the owner for an https:// link."];
       showError(m[0], m[1], d);
@@ -380,11 +446,18 @@
     if (im.closest(".post-image.has-video")) im.style.visibility = "hidden";
   }, true);
 
-  /* tapping a video preview (photo / cover) opens the player instead of the post viewer or the project link */
+  /* Tapping the play circle on a post, or anywhere on a launch cover, opens the player.
+     Tapping the rest of a post photo is left alone so the post itself opens (the scrolling post viewer).
+     Inside that viewer the whole photo of a video post plays. */
   document.addEventListener("click", function (e) {
     var t = e.target; if (!t || !t.closest) return;
-    var wrap = t.closest(".post-image.has-video, .ef-vwrap"); if (!wrap) return;
-    var b = wrap.querySelector(".ef-vplay"); if (!b) return;
+    var b = t.closest(".ef-vplay");
+    if (!b) {
+      var wrap = t.closest(".ef-vwrap") || t.closest("#efPostViewer .post-image.has-video");
+      if (!wrap) return;
+      b = wrap.querySelector(".ef-vplay");
+    }
+    if (!b) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
     open({ src: b.getAttribute("data-vsrc"), poster: b.getAttribute("data-vposter"), title: b.getAttribute("data-vtitle"), by: b.getAttribute("data-vby"), dur: +b.getAttribute("data-vdur") || 0 }, b);
   }, true);
@@ -417,6 +490,10 @@
     probe(info.url).then(function (r) {
       if (!S[type] || S[type].tok !== tok) return;   /* the field changed while checking */
       if (r.ok) { s.state = "ok"; s.meta = { k: "direct", dur: r.dur || 0, w: r.w || 0, h: r.h || 0 }; s.msg = "Video found" + (r.dur ? " \u00B7 " + fmt(r.dur) : "") + ". It will play inside EliteFounders."; }
+      else if (info.kind === "unknown" && r.reason !== "audio" && !(location.protocol === "https:" && /^http:\/\//i.test(info.url))) {
+        s.state = "ok"; s.meta = { k: "web" };
+        s.msg = "This link isn't a video file, so it will open as a web page inside EliteFounders. Some sites don't allow that; viewers can then tap Open original link.";
+      }
       else {
         s.state = "bad"; s.meta = null;
         s.msg = r.reason === "audio" ? "That file has no picture (it looks like audio only). Use a video file."
@@ -434,9 +511,9 @@
     var b = document.createElement("div"); b.className = "vd-box"; b.setAttribute("data-vd", type);
     b.innerHTML =
       '<div class="field full"><label for="vdUrl_' + type + '">Video link <span class="lk-opt">(optional)</span></label>' +
-      '<input id="vdUrl_' + type + '" class="vd-url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://youtube.com/\u2026 or a direct .mp4 link"></div>' +
+      '<input id="vdUrl_' + type + '" class="vd-url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste a video link (YouTube, Instagram, .mp4 \u2026)"></div>' +
       '<div class="vd-status" role="status" aria-live="polite" hidden></div>' +
-      '<p class="vd-hint">YouTube, Vimeo and direct video files (.mp4, .webm) play inside EliteFounders.' + (type === "post" ? " Your photo is used as the video\u2019s cover." : "") + "</p>";
+      '<p class="vd-hint">YouTube, Instagram reels and posts, TikTok, Facebook, X, Vimeo, Twitch, Dailymotion, Loom, Google Drive and direct video files (.mp4, .webm) play inside EliteFounders. Any other link opens as a web page.' + (type === "post" ? " Your photo is used as the video\u2019s cover." : "") + "</p>";
     var anchor = modal.querySelector(".lk-box") || btn;
     anchor.parentNode.insertBefore(b, anchor);
     var inp = b.querySelector(".vd-url"), deb;
@@ -613,6 +690,6 @@
       if (typeof renderAll === "function" && (has(typeof dbPosts !== "undefined" ? dbPosts : []) || has(typeof dbLaunches !== "undefined" ? dbLaunches : [])) && !document.querySelector(".ef-vplay")) renderAll();
     } catch (e) {}
   }
-  window.efVideo = { parse: parse, probe: probe, badge: badge, thumbFor: thumbFor, open: open, close: close, fmt: fmt };
+  window.efVideo = { parse: parse, asWeb: asWeb, probe: probe, badge: badge, thumbFor: thumbFor, open: open, close: close, fmt: fmt };
   redrawIfNeeded();   /* after efVideo exists, so the cards can use it */
 })();
