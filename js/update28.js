@@ -406,7 +406,7 @@
   var pvSeen = new Set(), pvLast = null, pvDone = false, pvBusy = false, pvAuthor = null, pvTok = 0;
 
   function mapPost(p) {
-    return { id: p.id, image_url: p.image_url, caption: p.caption || "", person: (p.profiles && p.profiles.name) || "Community member", avatar_url: (p.profiles && p.profiles.avatar_url) || null, profile_id: p.profile_id || null, created_at: p.created_at || null, link_url: p.link_url || "", cta_enabled: !!p.cta_enabled, cta_url: p.cta_url || "", cta_label: p.cta_label || "" };
+    return { id: p.id, image_url: p.image_url, caption: p.caption || "", person: (p.profiles && p.profiles.name) || "Community member", avatar_url: (p.profiles && p.profiles.avatar_url) || null, profile_id: p.profile_id || null, created_at: p.created_at || null, link_url: p.link_url || "", cta_enabled: !!p.cta_enabled, cta_url: p.cta_url || "", cta_label: p.cta_label || "", video_url: p.video_url || "", video_meta: p.video_meta || null };
   }
   function buildViewer() {
     if (pv) return;
