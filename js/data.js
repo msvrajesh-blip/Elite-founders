@@ -66,10 +66,13 @@ function launchCard(x){
   const isOwn = typeof currentUser!=="undefined" && currentUser && x.profile_id && x.profile_id===currentUser.id;
   const ownControls = isOwn ? `<div class="meta" style="margin-top:10px;gap:10px"><button class="text-link" data-action="edit-launch" data-launch-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-launch" data-launch-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div>` : "";
   const safeUrl=normalizeUrl(x.url);
-  const cover = x.image_url
-    ? `<div class="launch-cover" style="padding:0;overflow:hidden"><img src="${escapeHtml(x.image_url)}" alt="${escapeHtml(x.title||"Launch")}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover"></div>`
+  const coverImg = x.image_url || (window.efVideo ? window.efVideo.thumbFor(x) : "");
+  let cover = coverImg
+    ? `<div class="launch-cover" style="padding:0;overflow:hidden"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(x.title||"Launch")}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover"></div>`
     : `<div class="launch-cover">${escapeHtml(x.title||"Launch")}</div>`;
-  const coverLinked = safeUrl ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">${cover}</a>` : cover;
+  const vbadge = window.efVideo ? window.efVideo.badge(x, { poster: coverImg, title: x.title || "Launch video" }) : "";
+  if (vbadge) cover = `<div class="ef-vwrap">${cover}${vbadge}</div>`;
+  const coverLinked = (safeUrl && !vbadge) ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">${cover}</a>` : cover;
   return `<article data-content-key="launch:${escapeHtml(x.id||"")}" class="card">${coverLinked}<div class="card-label">${escapeHtml(x.category||"Launch")}</div><h3>${escapeHtml(x.title||"Untitled launch")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta">${byLine(x,"Built by")}${safeUrl?`<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View project →</a>`:""}</div>${window.efLinks?window.efLinks.cardHtml(x,"launch"):""}${ownControls}${engagementBlock("launch",x.id,x.like_count,x.liked_by_me)}</article>`
 }
 
@@ -80,5 +83,6 @@ function promoCard(x){return `<article class="card"><div class="card-label">${es
 function postCard(x){
   const isOwn = typeof currentUser!=="undefined" && currentUser && x.profile_id && x.profile_id===currentUser.id;
   const ownControls = isOwn ? `<div class="meta" style="margin-top:10px;gap:10px"><button class="text-link" data-action="edit-post" data-post-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-post" data-post-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div>` : "";
-  return `<article data-content-key="post:${escapeHtml(x.id||"")}" class="card post-card">${postHeader(x)}<div class="post-image"><img src="${escapeHtml(x.image_url)}" alt="" loading="lazy" decoding="async"></div>${x.caption?`<p class="post-caption">${escapeHtml(x.caption)}</p>`:""}${window.efLinks?window.efLinks.cardHtml(x,"post"):""}${engagementBlock("post",x.id,x.like_count,x.liked_by_me)}${ownControls}</article>`
+  const vbadge = window.efVideo ? window.efVideo.badge(x, { poster: x.image_url, title: (x.caption||"").trim().slice(0,90) || "Video" }) : "";
+  return `<article data-content-key="post:${escapeHtml(x.id||"")}" class="card post-card">${postHeader(x)}<div class="post-image${vbadge?" has-video":""}"><img src="${escapeHtml(x.image_url)}" alt="" loading="lazy" decoding="async">${vbadge}</div>${x.caption?`<p class="post-caption">${escapeHtml(x.caption)}</p>`:""}${window.efLinks?window.efLinks.cardHtml(x,"post"):""}${engagementBlock("post",x.id,x.like_count,x.liked_by_me)}${ownControls}</article>`
 }
