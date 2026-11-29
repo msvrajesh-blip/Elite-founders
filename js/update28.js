@@ -404,6 +404,7 @@
      --------------------------------------------------------- */
   var pv = null, pvList = null, pvScroll = null, pvSentinel = null, pvIO = null;
   var pvSeen = new Set(), pvLast = null, pvDone = false, pvBusy = false, pvAuthor = null, pvTok = 0;
+  var pvStage = 0, pvCursor = null;   /* UPDATE 33: where the "keep scrolling" loader is (see STAGES) */
 
   function mapPost(p) {
     return { id: p.id, image_url: p.image_url, caption: p.caption || "", person: (p.profiles && p.profiles.name) || "Community member", avatar_url: (p.profiles && p.profiles.avatar_url) || null, profile_id: p.profile_id || null, created_at: p.created_at || null, link_url: p.link_url || "", cta_enabled: !!p.cta_enabled, cta_url: p.cta_url || "", cta_label: p.cta_label || "", video_url: p.video_url || "", video_meta: p.video_meta || null };
@@ -428,66 +429,79 @@
     var fn = window[CARD_FN[type || "post"]];
     return '<div class="ef-pv-item" data-pv-id="' + esc(x.id) + '">' + (typeof fn === "function" ? fn(x) : "") + "</div>";
   }
+  function seenKey(x) { return (x.__type || "post") + ":" + x.id; }
   function addItems(items, atEnd) {
-    var fresh = items.filter(function (x) { return x && x.image_url && !pvSeen.has(String(x.id)); });
-    fresh.forEach(function (x) { pvSeen.add(String(x.id)); });
+    var fresh = items.filter(function (x) { return x && (x.__type && x.__type !== "post" || x.image_url) && !pvSeen.has(seenKey(x)); });
+    fresh.forEach(function (x) { pvSeen.add(seenKey(x)); });
     if (!fresh.length) return 0;
-    var html = fresh.map(itemHtml).join("");
+    /* (the type is passed explicitly: handing itemHtml straight to .map() used to pass the list index as the type, which left every card after the first one empty) */
+    var html = fresh.map(function (x) { return itemHtml(x, x.__type || "post"); }).join("");
     if (atEnd) pvList.insertAdjacentHTML("beforeend", html); else pvList.insertAdjacentHTML("afterbegin", html);
-    var all = items.filter(Boolean); if (atEnd && all.length) pvLast = all[all.length - 1];
     return fresh.length;
   }
+  /* The scrolling feed keeps loading in this order: videos first, then photo posts, then every other kind of post.
+     Inside each step, newest first. Each step is paged on its own, so nothing is loaded twice and nothing is skipped. */
+  var PV_PAGE = 8;
+  var STAGES = [
+    { type: "post",    table: "posts",        sel: "*, profiles(name,avatar_url)", mode: "video" },
+    { type: "launch",  table: "launches",     sel: "*",                            mode: "video" },
+    { type: "post",    table: "posts",        sel: "*, profiles(name,avatar_url)", mode: "photo" },
+    { type: "launch",  table: "launches",     sel: "*",                            mode: "photo" },
+    { type: "idea",    table: "ideas",        sel: "*, profiles(name)" },
+    { type: "startup", table: "startup_news", sel: "*, profiles(name)" },
+    { type: "tool",    table: "tools",        sel: "*, profiles(name)" }
+  ];
+  function nextStage() { pvStage++; pvCursor = null; if (pvStage >= STAGES.length) pvDone = true; }
   async function loadMore() {
-    if (pvBusy || pvDone || !pvLast || !pvLast.created_at || !sb()) return;
-    pvBusy = true; var tok = pvTok;
+    if (pvBusy || pvDone || !sb()) return;
+    pvBusy = true; var tok = pvTok, added = 0, guard = 0;
     try {
-      var qy = sb().from("posts").select("*, profiles(name,avatar_url)").lt("created_at", pvLast.created_at).order("created_at", { ascending: false }).limit(8);
-      if (pvAuthor) qy = qy.eq("profile_id", pvAuthor);
-      var r = await qy;
-      if (tok !== pvTok) return;
-      if (r.error) { pvDone = true; return; }
-      var items = (r.data || []).map(mapPost);
-      if (items.length < 8) pvDone = true;
-      if (items.length) {
-        try { await attachLikesToItems(items, "post"); } catch (e) {}
+      while (!added && !pvDone && guard++ < 40) {
+        var st = STAGES[pvStage];
+        if (pvAuthor && st.type !== "post") { nextStage(); continue; }   /* a profile's own feed stays posts only */
+        var qy = sb().from(st.table).select(st.sel);
+        if (st.mode === "video") qy = qy.not("video_url", "is", null);
+        else if (st.mode === "photo") qy = qy.is("video_url", null);
+        if (pvCursor) qy = qy.lt("created_at", pvCursor);
+        if (pvAuthor) qy = qy.eq("profile_id", pvAuthor);
+        var r = await qy.order("created_at", { ascending: false }).limit(PV_PAGE);
         if (tok !== pvTok) return;
-        pvLast = items[items.length - 1];
-        addItems(items, true);
+        if (r.error) { nextStage(); continue; }   /* one source failing never stops the rest of the feed */
+        var rows = r.data || [];
+        if (rows.length < PV_PAGE) nextStage(); else pvCursor = rows[rows.length - 1].created_at;
+        var items = rows.map(function (row) { var it = st.type === "post" ? mapPost(row) : mapShared(st.type, row); it.__type = st.type; return it; });
+        try { await attachLikesToItems(items, st.type); } catch (e) {}
+        if (tok !== pvTok) return;
+        added += addItems(items, true);
       }
-      if (pvDone) pv.querySelector(".ef-pv-end").hidden = !pvList.children.length;
     } finally { pvBusy = false; }
-    /* the sentinel can still be on screen after a short page */
-    if (!pvDone && pvScroll && pvScroll.scrollHeight <= pvScroll.clientHeight + 600) setTimeout(loadMore, 50);
+    if (pvDone) pv.querySelector(".ef-pv-end").hidden = !pvList.children.length;
+    /* a short page (the last few videos, say) can leave the end of the list still close to the screen, and the observer only fires when the
+       end comes into view, so keep going while less than about two screens of content is left below */
+    if (!pvDone && pvScroll && pv.classList.contains("show") && (pvScroll.scrollHeight - pvScroll.scrollTop - pvScroll.clientHeight) < 1200) setTimeout(loadMore, 50);
   }
+  /* The tapped post comes first, then the feed continues: videos, photos, everything else. */
   async function openViewer(card) {
     var key = String(card.getAttribute("data-content-key") || "").replace(/^post:/, "");
     if (!key || typeof postCard !== "function" || !sb()) return false;
     buildViewer();
-    var scope = card.parentElement || document;
-    var ids = Array.prototype.map.call(scope.querySelectorAll('[data-content-key^="post:"]'), function (c) { return c.getAttribute("data-content-key").replace(/^post:/, ""); }).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
-    if (ids.indexOf(key) < 0) ids = [key];
     var page = card.closest(".page"); pvAuthor = null;
-    var local = {}; (typeof dbPosts !== "undefined" ? dbPosts : []).forEach(function (p) { local[String(p.id)] = p; });
-    var missing = ids.filter(function (i) { return !local[i]; });
     var tok = ++pvTok;
-    pvSeen = new Set(); pvLast = null; pvDone = false; pvBusy = false; pvList.innerHTML = ""; pv.querySelector(".ef-pv-end").hidden = true;
-    if (missing.length) {
+    pvSeen = new Set(); pvStage = 0; pvCursor = null; pvDone = false; pvBusy = false; pvList.innerHTML = ""; pv.querySelector(".ef-pv-end").hidden = true;
+    var item = (typeof dbPosts !== "undefined" ? dbPosts : []).find(function (p) { return String(p.id) === key; });
+    if (!item) {
       try {
-        var r = await sb().from("posts").select("*, profiles(name,avatar_url)").in("id", missing);
-        var got = (r.data || []).map(mapPost);
-        try { await attachLikesToItems(got, "post"); } catch (e) {}
-        got.forEach(function (p) { local[String(p.id)] = p; });
+        var r = await sb().from("posts").select("*, profiles(name,avatar_url)").eq("id", key).maybeSingle();
+        if (r && r.data) { item = mapPost(r.data); try { await attachLikesToItems([item], "post"); } catch (e) {} }
       } catch (e) {}
       if (tok !== pvTok) return true;
     }
-    var items = ids.map(function (i) { return local[i]; }).filter(Boolean);
-    if (!items.length) return false;
-    if (page && page.id === "profile") { var a = items[0].profile_id; if (a && items.every(function (x) { return x.profile_id === a; })) pvAuthor = a; }
-    addItems(items, true);
+    if (!item) return false;
+    if (page && page.id === "profile" && item.profile_id) pvAuthor = item.profile_id;
+    addItems([Object.assign({}, item, { __type: "post" })], true);
+    pv.querySelector(".ef-pv-title").textContent = "Posts";
     pv.classList.add("show"); document.documentElement.classList.add("ef-pp-open");
-    var target = pvList.querySelector('[data-pv-id="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
     pvScroll.scrollTop = 0;
-    if (target) pvScroll.scrollTop = Math.max(0, target.offsetTop - pv.querySelector(".ef-pv-bar").offsetHeight);
     return true;
   }
   function closeViewer() {
@@ -498,11 +512,12 @@
   /* open one item (a shared post, idea, launch...) straight in the viewer, no feed needed */
   function openItem(type, x, title) {
     buildViewer();
-    pvTok++; pvSeen = new Set(); pvLast = null; pvBusy = false; pvAuthor = null; pvDone = true;
+    pvTok++; pvSeen = new Set(); pvStage = 0; pvCursor = null; pvBusy = false; pvAuthor = null; pvDone = true;
     pvList.innerHTML = ""; pv.querySelector(".ef-pv-end").hidden = true;
     pv.querySelector(".ef-pv-title").textContent = title || "Post";
-    pvList.insertAdjacentHTML("beforeend", itemHtml(x, type)); pvSeen.add(String(x.id));
-    if (type === "post") { pvLast = x; pvDone = false; }   /* older posts keep loading below, like the normal viewer */
+    x = Object.assign({}, x, { __type: type || "post" });
+    pvList.insertAdjacentHTML("beforeend", itemHtml(x, x.__type)); pvSeen.add(seenKey(x));
+    if (type === "post") pvDone = false;   /* the feed keeps loading below, like the normal viewer: videos, photos, everything else */
     pv.classList.add("show"); document.documentElement.classList.add("ef-pp-open");
     pvScroll.scrollTop = 0;
     if (type === "post") setTimeout(loadMore, 120);
