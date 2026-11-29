@@ -68,7 +68,7 @@ function launchCard(x){
   const safeUrl=normalizeUrl(x.url);
   const coverImg = x.image_url || (window.efVideo ? window.efVideo.thumbFor(x) : "");
   let cover = coverImg
-    ? `<div class="launch-cover" style="padding:0;overflow:hidden"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(x.title||"Launch")}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover"></div>`
+    ? `<div class="launch-cover has-img"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(x.title||"Launch")}" loading="lazy" decoding="async"></div>`
     : `<div class="launch-cover">${escapeHtml(x.title||"Launch")}</div>`;
   const vbadge = window.efVideo ? window.efVideo.badge(x, { poster: coverImg, title: x.title || "Launch video" }) : "";
   if (vbadge) cover = `<div class="ef-vwrap">${cover}${vbadge}</div>`;
