@@ -1672,9 +1672,9 @@ async function uploadPostImage(userId, file) {
 function efLinkCheck(type) { return window.efLinks && window.efLinks.check ? window.efLinks.check(type) : { ok: true, payload: {} }; }
 async function efWithLinks(run, lk) {
   let res = await run(lk || {});
-  if (res.error && lk && Object.keys(lk).length && /link_url|cta_enabled|cta_url|cta_label|schema cache|column/i.test(res.error.message || "")) {
+  if (res.error && lk && Object.keys(lk).length && /link_url|cta_enabled|cta_url|cta_label|video_url|video_meta|schema cache|column/i.test(res.error.message || "")) {
     res = await run({});
-    if (!res.error) toast("Saved without the link or button. Run supabase/update28.sql once in Supabase to turn them on.");
+    if (!res.error) toast("Saved without the link, button or video. Run the latest supabase/*.sql once in Supabase to turn them on.");
   }
   return res;
 }
