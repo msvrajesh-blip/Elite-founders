@@ -3231,3 +3231,24 @@ html[data-theme="dark"] .vd-status.bad{color:#ff8d86}
 .ef-lpv-foot .btn:disabled{opacity:.6}
 @media(min-width:900px){.ef-lpv-foot{max-width:588px;width:100%;margin:0 auto;border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}}
 @media(prefers-reduced-motion:reduce){.ef-vp-skel,.ef-vp-spin,.vd-spin{animation-duration:2.4s}.ef-vplay-ic{transition:none}}
+
+/* =====================================================================
+   UPDATE 33 - tapping a video post opens the post, whole launch images, Instagram-style tall players
+   ===================================================================== */
+
+/* The play badge used to cover the whole photo, so every tap on a video post started the player and the post could never open.
+   Now only the round play button is tappable; the rest of the photo opens the post like any other post. */
+.ef-vplay{pointer-events:none}
+.ef-vplay-ic{pointer-events:auto;cursor:pointer;position:relative}
+.ef-vplay-ic::after{content:"";position:absolute;inset:-12px}   /* bigger touch area around the circle */
+.ef-vwrap .ef-vplay{pointer-events:none}
+
+/* Launch covers show the whole image: full card width, natural height, nothing cropped.
+   (Very tall images are scaled down to fit the screen instead of being cut.) */
+.launch-cover.has-img{height:auto;min-height:0;padding:0;overflow:hidden;display:block;line-height:0;background:var(--surface-soft)}
+.launch-cover.has-img img{display:block;width:100%;height:auto;max-height:min(75vh,640px);object-fit:contain;margin:0 auto}
+.ef-vwrap .launch-cover.has-img{margin-bottom:0}
+
+/* players for tall videos (Instagram reels, TikTok, X) and for full web pages */
+.ef-vp-frame.tall{top:0;height:100%;max-height:none;aspect-ratio:auto;width:min(100%,540px);left:50%;transform:translateX(-50%)}
+.ef-vp-frame.fill{top:0;height:100%;max-height:none;aspect-ratio:auto;transform:none;background:#fff}
