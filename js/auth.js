@@ -1731,6 +1731,18 @@ async function submitPost() {
     imageUrl = existing?.image_url || null;
   }
 
+  // UPDATE 34: a post with a video link needs no photo - the cover is made from the video automatically
+  if (!postImageFile && !imageUrl && lk.video_url && window.efVideo && window.efVideo.autoThumb) {
+    const coverBtn = document.querySelector('#postModal [data-action="submit-post"]');
+    efPostBusy = true;
+    if (coverBtn) { coverBtn.disabled = true; coverBtn.textContent = "Getting the cover..."; }
+    try { postImageFile = await window.efVideo.autoThumb(lk.video_url); } catch (e) { postImageFile = null; }
+    finally {
+      efPostBusy = false;
+      if (coverBtn) { coverBtn.disabled = false; coverBtn.textContent = editingPostId ? "Save changes" : "Post"; }
+    }
+  }
+
   if (!postImageFile && !imageUrl) {
     toast("Please choose a photo", "warning");
     return;
@@ -1877,6 +1889,11 @@ async function submitLaunch() {
   if (editingLaunchId) {
     const existing = dbLaunches.find(x => String(x.id) === String(editingLaunchId));
     imageUrl = existing?.image_url || null;
+  }
+
+  // UPDATE 34: a launch with a video link and no image gets its cover from the video automatically
+  if (!launchImageFile && !imageUrl && lk.video_url && window.efVideo && window.efVideo.autoThumb) {
+    try { launchImageFile = await window.efVideo.autoThumb(lk.video_url); } catch (e) { launchImageFile = null; }
   }
 
   if (launchImageFile) {
