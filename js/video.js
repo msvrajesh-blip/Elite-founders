@@ -167,6 +167,96 @@
   }
 
   /* ---------------------------------------------------------
+     UPDATE 34  SERVER LOOKUP (api/video-resolve) + AUTOMATIC COVERS
+     Instagram : the real video file of a public reel/post, so it plays in OUR player like an uploaded video
+     Covers    : YouTube / Vimeo / Instagram / Dailymotion / TikTok pictures, or a frame of a direct video file,
+                 or a plain branded picture - so a video post never needs a photo added by hand.
+     --------------------------------------------------------- */
+  function dbc() { return typeof efSupabase !== "undefined" ? efSupabase : null; }
+  function authToken() {
+    var c = dbc();
+    if (!c || !c.auth || !c.auth.getSession) return Promise.resolve("");
+    return c.auth.getSession().then(function (r) { return (r && r.data && r.data.session && r.data.session.access_token) || ""; }, function () { return ""; });
+  }
+  var RKEY = "efv34:";
+  function resolveLink(url) {
+    var key = RKEY + url, hit = null;
+    try { hit = JSON.parse(sessionStorage.getItem(key) || "null"); } catch (e) {}
+    if (hit && hit.r && Date.now() - hit.at < 25 * 60 * 1000) return Promise.resolve(hit.r);   /* Instagram file links expire, so they are only kept a short while */
+    return authToken().then(function (tok) {
+      if (!tok) return { ok: false, reason: "signed-out" };
+      var ctrl = typeof AbortController === "function" ? new AbortController() : null, timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+      return fetch("/api/video-resolve?url=" + encodeURIComponent(url), { headers: { Authorization: "Bearer " + tok }, cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { if (timer) clearTimeout(timer); return r.ok ? r.json() : { ok: false, reason: "http-" + r.status }; })
+        .then(function (j) {
+          if (j && j.ok) { try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), r: j })); } catch (e) {} }
+          return j || { ok: false, reason: "empty" };
+        })
+        .catch(function () { if (timer) clearTimeout(timer); return { ok: false, reason: "network" }; });
+    });
+  }
+  /* a cover picture as a real File (read through our own server, so the browser's CORS rule never gets in the way) */
+  function posterFile(posterUrl) {
+    return authToken().then(function (tok) {
+      if (!tok || !posterUrl) return null;
+      return fetch("/api/video-resolve?img=" + encodeURIComponent(posterUrl), { headers: { Authorization: "Bearer " + tok }, cache: "no-store" })
+        .then(function (r) { return r.ok ? r.blob() : null; })
+        .then(function (b) {
+          if (!b || b.size < 500 || !/^image\//.test(b.type)) return null;
+          var ext = /png/.test(b.type) ? "png" : /webp/.test(b.type) ? "webp" : "jpg";
+          return new File([b], "video-cover." + ext, { type: b.type });
+        })
+        .catch(function () { return null; });
+    });
+  }
+  /* a frame of a direct video file (only possible when the file's site allows reading its pictures) */
+  function frameFile(url) {
+    return new Promise(function (resolve) {
+      var v = document.createElement("video"), done = false, timer;
+      v.crossOrigin = "anonymous"; v.muted = true; v.preload = "auto"; v.setAttribute("playsinline", "");
+      function fin(f) { if (done) return; done = true; clearTimeout(timer); try { v.removeAttribute("src"); v.load(); } catch (e) {} resolve(f); }
+      timer = setTimeout(function () { fin(null); }, 9000);
+      v.onerror = function () { fin(null); };
+      v.onloadedmetadata = function () { try { v.currentTime = Math.min(1, (isFinite(v.duration) && v.duration > 0 ? v.duration : 2) * 0.1); } catch (e) { fin(null); } };
+      v.onseeked = function () {
+        try {
+          var w = v.videoWidth, h = v.videoHeight; if (!w || !h) return fin(null);
+          var k = Math.min(1, 1280 / Math.max(w, h)), cv = document.createElement("canvas");
+          cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+          cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
+          cv.toBlob(function (b) { fin(b && b.size > 800 ? new File([b], "video-cover.jpg", { type: "image/jpeg" }) : null); }, "image/jpeg", 0.85);
+        } catch (e) { fin(null); }
+      };
+      v.src = url;
+    });
+  }
+  /* last resort, so a video post always has a cover */
+  function placeholderFile(label) {
+    return new Promise(function (resolve) {
+      try {
+        var cv = document.createElement("canvas"); cv.width = 1280; cv.height = 720; var c = cv.getContext("2d");
+        var g = c.createLinearGradient(0, 0, 1280, 720); g.addColorStop(0, "#14395f"); g.addColorStop(1, "#1f5fa8");
+        c.fillStyle = g; c.fillRect(0, 0, 1280, 720);
+        c.fillStyle = "rgba(255,255,255,.16)"; c.beginPath(); c.arc(640, 330, 120, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#ffffff"; c.beginPath(); c.moveTo(605, 270); c.lineTo(605, 390); c.lineTo(710, 330); c.closePath(); c.fill();
+        c.textAlign = "center"; c.font = "600 40px system-ui, sans-serif"; c.fillText(label || "Video", 640, 530);
+        cv.toBlob(function (b) { resolve(b ? new File([b], "video-cover.jpg", { type: "image/jpeg" }) : null); }, "image/jpeg", 0.88);
+      } catch (e) { resolve(null); }
+    });
+  }
+  /* the cover for a video link, as a File ready for the normal photo upload. Never rejects; may resolve null only if the browser can't draw at all. */
+  function autoThumb(raw) {
+    var info = parse(raw);
+    if (info.kind === "invalid" || info.kind === "unsupported") return Promise.resolve(null);
+    var label = info.label || "Video", chain;
+    if (info.kind === "direct" || info.kind === "unknown") chain = frameFile(info.url);
+    else if (info.kind === "embed" && /^(youtube|vimeo|instagram|dailymotion|tiktok)$/.test(info.provider)) {
+      chain = resolveLink(info.url).then(function (r) { return r && r.poster ? posterFile(r.poster) : null; });
+    } else chain = Promise.resolve(null);
+    return chain.then(function (f) { return f || placeholderFile(label); }, function () { return placeholderFile(label); });
+  }
+
+  /* ---------------------------------------------------------
      FEED PREVIEW  (badge on the photo / cover; nothing is loaded until it is tapped)
      --------------------------------------------------------- */
   function badge(x, opts) {
@@ -330,7 +420,7 @@
   }
 
   /* a provider's own player (YouTube, Instagram...) or, for any other link, the page itself, shown in a frame */
-  function startFrame(info, d) {
+  function startFrame(info, d, why) {
     var media = pl.querySelector(".ef-vp-media"), note = pl.querySelector(".ef-vp-note"), st = pl.querySelector(".ef-vp-stage");
     media.innerHTML = ""; setState("loading");
     st.querySelector(".ef-vp-controls").hidden = true; st.querySelector(".ef-vp-big").hidden = true;
@@ -352,7 +442,7 @@
     note.hidden = false;
     note.innerHTML = (web
       ? "This link is a web page, not a video file. If it stays blank, the site doesn\u2019t allow being shown inside other apps. "
-      : "Played by " + esc(info.label) + ". If it doesn\u2019t start, the owner may have turned off playing it on other sites" + (info.provider === "instagram" ? " (only public posts and reels can play)" : "") + ". ") +
+      : (why === "direct" ? "This reel couldn\u2019t be loaded directly right now, so Instagram\u2019s own player is shown. " : "Played by " + esc(info.label) + ". ") + "If it doesn\u2019t start, the owner may have turned off playing it on other sites" + (info.provider === "instagram" ? " (only public posts and reels can play)" : "") + ". ") +
       '<a href="' + esc(page) + '" target="_blank" rel="noopener noreferrer nofollow">Open ' + (web ? "original link" : "on " + esc(info.label)) + " " + I.ext + "</a>";
   }
 
@@ -370,9 +460,28 @@
 
     if (info.kind === "invalid" || info.kind === "unsupported") { showError("This video can't be played here", info.reason || "This link isn't a supported video.", d); return; }
 
+    if (info.kind === "embed" && info.provider === "instagram") { startInstagram(info, d); return; }   /* UPDATE 34: plays in our own player when the file can be found */
     if (info.kind === "embed" || info.kind === "web") { startFrame(info, d); return; }
+    startDirect(info, d, null);
+  }
 
-    /* direct file */
+  /* Instagram: ask the server for the real video file; if it can't be found, fall back to Instagram's own player */
+  function startInstagram(info, d) {
+    var my = cur; setState("loading");
+    resolveLink(info.url).then(function (r) {
+      if (!cur || cur !== my) return;                          /* closed, or another video was opened meanwhile */
+      if (r && r.ok && r.video) {
+        if (r.poster && !d.poster) d.poster = r.poster;
+        if (r.dur && !d.dur) { d.dur = r.dur; pl.querySelector(".ef-vp-dur").textContent = fmt(r.dur); }
+        startDirect({ kind: "direct", url: r.video, label: "Instagram" }, d, info);
+      } else startFrame(info, d, "direct");
+    });
+  }
+
+  /* a video file played with our own controls (uploaded-video style). igInfo is set when the file came from an Instagram link. */
+  function startDirect(info, d, igInfo) {
+    var st = pl.querySelector(".ef-vp-stage"), media = pl.querySelector(".ef-vp-media"), note = pl.querySelector(".ef-vp-note");
+    media.innerHTML = "";
     var v = document.createElement("video");
     v.className = "ef-vp-video"; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.setAttribute("controlslist", "nodownload");
     v.preload = "metadata"; v.controls = false;
@@ -395,6 +504,7 @@
       try { if (v.buffered.length && isFinite(v.duration) && v.duration > 0) pl.querySelector(".ef-vp-seek").style.setProperty("--b", (v.buffered.end(v.buffered.length - 1) / v.duration * 100) + "%"); } catch (e) {}
     });
     v.addEventListener("error", function () {
+      if (igInfo && cur && cur.video === v && !cur.fell) { cur.fell = true; try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} cur.video = null; startFrame(igInfo, d, "direct"); return; }   /* expired or blocked file link */
       if (info.kind === "unknown" && cur && cur.video === v && !cur.fell && /^https:\/\//i.test(d.src)) { cur.fell = true; try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} cur.video = null; startFrame(asWeb(info), d); return; }   /* not a video file: show the page itself */
       var c = (v.error && v.error.code) || 4, m = MEDIA_ERR[c] || MEDIA_ERR[4];
       if (location.protocol === "https:" && /^http:\/\//i.test(d.src)) m = ["Can't play this video", "This link starts with http://, which browsers block on a secure page. Ask the owner for an https:// link."];
@@ -513,7 +623,7 @@
       '<div class="field full"><label for="vdUrl_' + type + '">Video link <span class="lk-opt">(optional)</span></label>' +
       '<input id="vdUrl_' + type + '" class="vd-url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste a video link (YouTube, Instagram, .mp4 \u2026)"></div>' +
       '<div class="vd-status" role="status" aria-live="polite" hidden></div>' +
-      '<p class="vd-hint">YouTube, Instagram reels and posts, TikTok, Facebook, X, Vimeo, Twitch, Dailymotion, Loom, Google Drive and direct video files (.mp4, .webm) play inside EliteFounders. Any other link opens as a web page.' + (type === "post" ? " Your photo is used as the video\u2019s cover." : "") + "</p>";
+      '<p class="vd-hint">YouTube, Instagram reels and posts, TikTok, Facebook, X, Vimeo, Twitch, Dailymotion, Loom, Google Drive and direct video files (.mp4, .webm) play inside EliteFounders. Any other link opens as a web page.' + (type === "post" ? " The cover picture is made from the video automatically; choose your own photo only if you want a different one." : " The cover picture is made from the video automatically unless you add your own image.") + "</p>";
     var anchor = modal.querySelector(".lk-box") || btn;
     anchor.parentNode.insertBefore(b, anchor);
     var inp = b.querySelector(".vd-url"), deb;
@@ -690,6 +800,6 @@
       if (typeof renderAll === "function" && (has(typeof dbPosts !== "undefined" ? dbPosts : []) || has(typeof dbLaunches !== "undefined" ? dbLaunches : [])) && !document.querySelector(".ef-vplay")) renderAll();
     } catch (e) {}
   }
-  window.efVideo = { parse: parse, asWeb: asWeb, probe: probe, badge: badge, thumbFor: thumbFor, open: open, close: close, fmt: fmt };
+  window.efVideo = { autoThumb: autoThumb, resolve: resolveLink, parse: parse, asWeb: asWeb, probe: probe, badge: badge, thumbFor: thumbFor, open: open, close: close, fmt: fmt };
   redrawIfNeeded();   /* after efVideo exists, so the cards can use it */
 })();
