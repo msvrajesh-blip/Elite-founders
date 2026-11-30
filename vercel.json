@@ -8,6 +8,9 @@
     },
     "api/ice.js": {
       "maxDuration": 10
+    },
+    "api/video-resolve.js": {
+      "maxDuration": 15
     }
   },
   "headers": [
