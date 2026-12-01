@@ -3252,3 +3252,63 @@ html[data-theme="dark"] .vd-status.bad{color:#ff8d86}
 /* players for tall videos (Instagram reels, TikTok, X) and for full web pages */
 .ef-vp-frame.tall{top:0;height:100%;max-height:none;aspect-ratio:auto;width:min(100%,540px);left:50%;transform:translateX(-50%)}
 .ef-vp-frame.fill{top:0;height:100%;max-height:none;aspect-ratio:auto;transform:none;background:#fff}
+
+
+/* =========================================================
+   UPDATE 35 - dark mode: private chat screen, post / launch / idea / news / tool sheets, Create sheet
+   Cause: the Ocean palette rules added in update 28 paint inputs, the photo box, the chat bar and the back button in
+   light colours with no dark twin, so in dark mode the fields turned white (typed text almost invisible), the
+   "Choose a photo" label vanished on white, and the sheets stayed warm brown while the app is navy.
+   Everything below sits under html[data-theme="dark"] only (light mode is untouched) and uses the palette tokens,
+   so Ocean, Forest, Royal, Sunset, Rose and Graphite all follow.
+   ========================================================= */
+
+/* --- chat screen --- */
+html[data-theme="dark"] #chatModal .ef-chat-box{background:var(--bg)}
+html[data-theme="dark"] #chatModal .ef-chat-head,
+html[data-theme="dark"] #chatModal .ef-chat-composer{background:var(--surface);border-color:var(--line)}
+html[data-theme="dark"] #chatMessages{background-color:var(--bg)}
+html[data-theme="dark"] .msg-theirs .msg-bubble{background:var(--surface-soft);border:1px solid var(--line);color:var(--ink)}
+html[data-theme="dark"] .msg-mine .msg-bubble{background:color-mix(in srgb,var(--accent) 62%,#000);color:#fff}
+html[data-theme="dark"] .msg-theirs .msg-link{color:var(--accent)}
+html[data-theme="dark"] .msg-theirs .msg-quote{background:rgba(255,255,255,.06)}
+html[data-theme="dark"] #chatInput{background:var(--surface-soft);border:1px solid var(--line);color:var(--ink)}
+html[data-theme="dark"] .ef-chat-attach{background:var(--surface-soft);border:1px solid var(--line);color:var(--ink)}
+html[data-theme="dark"] .ef-chat-banner{background:var(--surface-soft);border-color:var(--line);color:var(--ink)}
+/* back arrow: it is a dark arrow on a light circle - light arrow on a soft circle in dark mode (also the Messages / Notifications headers) */
+html[data-theme="dark"] .ef-page-head .close,
+html[data-theme="dark"] #chatModal .ef-chat-head .close{background:var(--surface-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8eef5' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E") center/20px no-repeat}
+/* long-press message menu */
+html[data-theme="dark"] .ck-menu{background:var(--surface-soft);border-color:var(--line)}
+html[data-theme="dark"] .ck-item:active,html[data-theme="dark"] .ck-btn{background:var(--surface)}
+html[data-theme="dark"] .ck-btn.danger{background:#e0453e}
+html[data-theme="dark"] .ck-emoji-tabs button.on{background:var(--surface)}
+
+/* --- fields (every form: posts, launch, idea, news, tool, profile...) --- */
+html[data-theme="dark"] .field input,
+html[data-theme="dark"] .field textarea,
+html[data-theme="dark"] .field select,
+html[data-theme="dark"] .lk-box input,
+html[data-theme="dark"] .vd-box input{background:var(--bg);border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .field input:focus,
+html[data-theme="dark"] .field textarea:focus,
+html[data-theme="dark"] .field select:focus,
+html[data-theme="dark"] .lk-box input:focus,
+html[data-theme="dark"] .vd-box input:focus{border-color:var(--accent)}
+html[data-theme="dark"] .lk-box input.is-bad,
+html[data-theme="dark"] .vd-box input.is-bad{border-color:#e0685f}
+
+/* --- the five posting sheets --- */
+html[data-theme="dark"] :is(#postModal,#launchModal,#ideaModal,#startupModal,#toolModal) .modal-box{background:var(--surface);border-color:var(--line)}
+html[data-theme="dark"] :is(#postModal,#launchModal,#ideaModal,#startupModal,#toolModal) .close{background:var(--surface-soft);color:var(--ink)}
+html[data-theme="dark"] :is(#postModal,#launchModal,#ideaModal,#startupModal,#toolModal) .photo-picker{background:var(--bg);border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] :is(#postModal,#launchModal,#ideaModal,#startupModal,#toolModal) .photo-preview{background:var(--surface-soft);color:var(--accent);border-color:var(--line)}
+html[data-theme="dark"] :is(#postModal,#launchModal,#ideaModal,#startupModal,#toolModal) .btn:not(.primary){background:var(--surface-soft);border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] :is(#postModal,#launchModal,#ideaModal,#startupModal,#toolModal) .photo-actions .skip-link{background:none;border:0;color:var(--muted)}
+
+/* --- Create sheet (+ button) --- */
+html[data-theme="dark"] .ef-create-sheet{background:var(--surface);border-color:var(--line)}
+html[data-theme="dark"] .ef-sheet-grabber{background:var(--line)}
+html[data-theme="dark"] .ef-sheet-ico{background:var(--surface-soft);border:1px solid var(--line);color:var(--accent)}
+html[data-theme="dark"] .ef-sheet-opt:active .ef-sheet-ico{background:var(--accent-soft)}
+html[data-theme="dark"] .ef-sheet-cancel{background:var(--surface-soft);color:var(--ink)}
