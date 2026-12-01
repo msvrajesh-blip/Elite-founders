@@ -419,8 +419,22 @@
     cur = null;
   }
 
+  /* UPDATE 35: why a reel did not open in our own player (shown in the small note, so a failed test says what to fix) */
+  function igWhy(r) {
+    if (!r) return "";
+    if (r === "signed-out") return "Sign in to play reels inside EliteFounders";
+    if (r === "blocked") return "Instagram refused the server\u2019s request";
+    if (r === "login-wall") return "Instagram asked for a login for this reel";
+    if (r === "no-video-found") return "Instagram\u2019s page had no video file for this reel";
+    if (r === "not-found") return "Instagram couldn\u2019t find this reel - it may be private or removed";
+    if (r === "file-expired") return "the video file link from Instagram stopped working";
+    if (r === "http-401" || r === "http-403") return "the lookup needs you to be signed in";
+    if (r === "bad-link") return "this isn\u2019t a link to one reel or post";
+    return "the lookup didn\u2019t answer";
+  }
+
   /* a provider's own player (YouTube, Instagram...) or, for any other link, the page itself, shown in a frame */
-  function startFrame(info, d, why) {
+  function startFrame(info, d, why, reason) {
     var media = pl.querySelector(".ef-vp-media"), note = pl.querySelector(".ef-vp-note"), st = pl.querySelector(".ef-vp-stage");
     media.innerHTML = ""; setState("loading");
     st.querySelector(".ef-vp-controls").hidden = true; st.querySelector(".ef-vp-big").hidden = true;
@@ -442,7 +456,7 @@
     note.hidden = false;
     note.innerHTML = (web
       ? "This link is a web page, not a video file. If it stays blank, the site doesn\u2019t allow being shown inside other apps. "
-      : (why === "direct" ? "This reel couldn\u2019t be loaded directly right now, so Instagram\u2019s own player is shown. " : "Played by " + esc(info.label) + ". ") + "If it doesn\u2019t start, the owner may have turned off playing it on other sites" + (info.provider === "instagram" ? " (only public posts and reels can play)" : "") + ". ") +
+      : (why === "direct" ? "This reel couldn\u2019t be loaded directly right now, so Instagram\u2019s own player is shown." + (igWhy(reason) ? " (" + igWhy(reason) + ")" : "") + " " : "Played by " + esc(info.label) + ". ") + "If it doesn\u2019t start, the owner may have turned off playing it on other sites" + (info.provider === "instagram" ? " (only public posts and reels can play)" : "") + ". ") +
       '<a href="' + esc(page) + '" target="_blank" rel="noopener noreferrer nofollow">Open ' + (web ? "original link" : "on " + esc(info.label)) + " " + I.ext + "</a>";
   }
 
@@ -474,7 +488,7 @@
         if (r.poster && !d.poster) d.poster = r.poster;
         if (r.dur && !d.dur) { d.dur = r.dur; pl.querySelector(".ef-vp-dur").textContent = fmt(r.dur); }
         startDirect({ kind: "direct", url: r.video, label: "Instagram" }, d, info);
-      } else startFrame(info, d, "direct");
+      } else startFrame(info, d, "direct", r && r.reason);
     });
   }
 
@@ -504,7 +518,7 @@
       try { if (v.buffered.length && isFinite(v.duration) && v.duration > 0) pl.querySelector(".ef-vp-seek").style.setProperty("--b", (v.buffered.end(v.buffered.length - 1) / v.duration * 100) + "%"); } catch (e) {}
     });
     v.addEventListener("error", function () {
-      if (igInfo && cur && cur.video === v && !cur.fell) { cur.fell = true; try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} cur.video = null; startFrame(igInfo, d, "direct"); return; }   /* expired or blocked file link */
+      if (igInfo && cur && cur.video === v && !cur.fell) { cur.fell = true; try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} cur.video = null; startFrame(igInfo, d, "direct", "file-expired"); return; }   /* expired or blocked file link */
       if (info.kind === "unknown" && cur && cur.video === v && !cur.fell && /^https:\/\//i.test(d.src)) { cur.fell = true; try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} cur.video = null; startFrame(asWeb(info), d); return; }   /* not a video file: show the page itself */
       var c = (v.error && v.error.code) || 4, m = MEDIA_ERR[c] || MEDIA_ERR[4];
       if (location.protocol === "https:" && /^http:\/\//i.test(d.src)) m = ["Can't play this video", "This link starts with http://, which browsers block on a secure page. Ask the owner for an https:// link."];
