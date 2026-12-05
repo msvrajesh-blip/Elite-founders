@@ -162,12 +162,13 @@
     viewer.setAttribute("role","dialog"); viewer.setAttribute("aria-modal","true"); viewer.setAttribute("aria-label","Photo viewer");
     viewer.innerHTML=
       '<div class="ef-pv-bar">'+
-        '<button type="button" class="ef-pv-btn" data-pv="close" aria-label="Close photo">&#8592; Back</button>'+
-        '<button type="button" class="ef-pv-btn" data-pv="download" aria-label="Download photo">&#8595; Download</button>'+
+        '<button type="button" class="ef-pv-btn" data-pv="close" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg><span>Back</span></button>'+
+        '<button type="button" class="ef-pv-btn" data-pv="download" aria-label="Download photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Download</span></button>'+
       '</div>'+
       '<div class="ef-pv-stage" data-pv="stage"><img id="efPvImg" alt="Photo"></div>'+
       '<div class="ef-pv-hint">Tap the photo to zoom</div>';
     document.body.appendChild(viewer);
+    if(typeof window.efRegisterOverlay==="function"){ try{ window.efRegisterOverlay("chatphoto",viewer,closeViewer); }catch(e){} }   /* phone Back closes the photo */
     pvImg=viewer.querySelector("#efPvImg");
     viewer.addEventListener("click",function(e){
       var t=e.target.closest("[data-pv]"); if(!t) return;
