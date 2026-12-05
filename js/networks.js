@@ -78,6 +78,15 @@
     if (d < 604800) return Math.floor(d / 86400) + "d"; return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
   }
   function readAt(id) { try { return localStorage.getItem("ef_nw_read_" + id) || ""; } catch (e) { return ""; } }
+  function askClear() {
+    var net = S.cur; if (!net || !me()) return;
+    if (!window.ef37 || !window.ef37.confirmSheet || !window.efChatClear) { say("Please try again in a moment"); return; }
+    window.ef37.confirmSheet({ title: "Clear this chat?", text: "Messages are removed from your screen only. Everyone else keeps theirs.", ok: "Clear chat", danger: true, onOk: async function () {
+      var at = await window.efChatClear.save("network", net.id);
+      if (!at) { say("Could not clear the chat. Please try again."); return; }
+      S.msgs.clear(); S.order = []; S.hasMore = false; renderAll(); markRead(net.id); say("Chat cleared");
+    } });
+  }
   function markRead(id) { try { localStorage.setItem("ef_nw_read_" + id, new Date().toISOString()); } catch (e) {} scheduleAlerts(250); }
   /* messages from before this device first ran the alerts never count as new, so a fresh login does not light up every network */
   var BASE = null;
@@ -128,6 +137,7 @@
       '<div class="nw-shell">' +
         '<div class="nw-chead"><button type="button" class="nw-ib" data-nw="chat-back" aria-label="Back">' + ICON.back + '</button>' +
           '<button type="button" class="nw-ctitle" data-nw="info" aria-label="Network info"><span id="nwCAva"></span><span class="nw-ctext"><b id="nwCName"></b><small id="nwCMeta"></small></span></button>' +
+          '<button type="button" class="nw-ib" data-nw="clear" aria-label="Clear chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button>' +
           '<button type="button" class="nw-ib" data-nw="info" aria-label="Network info">' + ICON.info + '</button></div>' +
         '<div class="nw-msgs" id="nwMsgs" aria-live="polite"></div>' +
         '<div class="nw-banner" id="nwBanner" hidden><div class="nw-banner-text"><b></b><span></span></div><button type="button" class="nw-banner-x" aria-label="Cancel">' + ICON.x + '</button></div>' +
@@ -151,7 +161,7 @@
     /* chat events */
     chat.addEventListener("click", function (e) {
       var a = e.target.closest("[data-nw]");
-      if (a) { var k = a.getAttribute("data-nw"); if (k === "chat-back") closeChat(); else if (k === "info") openInfo(); else if (k === "join-current") joinCurrent(); return; }
+      if (a) { var k = a.getAttribute("data-nw"); if (k === "chat-back") closeChat(); else if (k === "info") openInfo(); else if (k === "clear") askClear(); else if (k === "join-current") joinCurrent(); return; }
       var q = e.target.closest(".nm-quote"); if (q) jumpTo(q.getAttribute("data-reply-id"));
       var more = e.target.closest("[data-more]"); if (more) loadEarlier();
     });
@@ -272,7 +282,7 @@
         ]);
         if (tok !== tabTok) return;
         var list = res[0].data || [], latest = {};
-        (res[1].data || []).forEach(function (m) { if (!latest[m.network_id]) latest[m.network_id] = m; });
+        (res[1].data || []).forEach(function (m) { var ca = window.efChatClear ? window.efChatClear.at("network", m.network_id) : null; if (ca && m.created_at <= ca) return; if (!latest[m.network_id]) latest[m.network_id] = m; });
         await loadProfiles(Object.keys(latest).map(function (k) { return latest[k].sender_id; }));
         list.sort(function (a, b) { return new Date((latest[b.id] || b).created_at) - new Date((latest[a.id] || a).created_at); });
         var withNew = list.filter(function (n) { return isNew(n.id, latest[n.id], u.id); }).map(function (n) { return n.id; });
@@ -581,7 +591,10 @@
     composerEl.hidden = true; joinBar.hidden = true; clearMode(false);
     chatEl.classList.add("show"); lock(); fitNow();
 
-    var tasks = [db().from("network_messages").select("*").eq("network_id", net.id).order("created_at", { ascending: false }).limit(100), memberCounts([net.id])];
+    try { if (window.efChatClear) await window.efChatClear.load(); } catch (e) {}
+    var clearedAt = window.efChatClear ? window.efChatClear.at("network", net.id) : null;   /* "Clear chat" (UPDATE 37) */
+    var q0 = db().from("network_messages").select("*").eq("network_id", net.id); if (clearedAt) q0 = q0.gt("created_at", clearedAt);
+    var tasks = [q0.order("created_at", { ascending: false }).limit(100), memberCounts([net.id])];
     if (u) tasks.push(db().from("network_members").select("role").eq("network_id", net.id).eq("user_id", u.id).maybeSingle());
     var res = await Promise.all(tasks);
     if (tok !== chatTok) return;
@@ -718,7 +731,9 @@
   async function loadEarlier() {
     if (!S.hasMore || !S.cur) return;
     var firstId = S.order[0], first = firstId && S.msgs.get(firstId); if (!first) return;
-    var r = await db().from("network_messages").select("*").eq("network_id", S.cur.id).lt("created_at", first.created_at).order("created_at", { ascending: false }).limit(100);
+    var ca2 = window.efChatClear ? window.efChatClear.at("network", S.cur.id) : null;
+    var q2 = db().from("network_messages").select("*").eq("network_id", S.cur.id).lt("created_at", first.created_at); if (ca2) q2 = q2.gt("created_at", ca2);
+    var r = await q2.order("created_at", { ascending: false }).limit(100);
     var rows = (r.data || []).slice().reverse();
     S.hasMore = (r.data || []).length >= 100;
     await loadProfiles(rows.map(function (m) { return m.sender_id; }));
@@ -915,6 +930,7 @@
       pv.setAttribute("role", "dialog"); pv.setAttribute("aria-modal", "true"); pv.setAttribute("aria-label", "Photo viewer");
       pv.innerHTML = '<div class="ef-pv-bar"><button type="button" class="ef-pv-btn" data-pv="close">&#8592; Back</button></div><div class="ef-pv-stage" data-pv="stage"><img alt="Photo"></div><div class="ef-pv-hint">Tap the photo to zoom</div>';
       document.body.appendChild(pv);
+      if (typeof window.efRegisterOverlay === "function") { try { window.efRegisterOverlay("nwphoto", pv, closeViewer); } catch (e) {} }   /* phone Back closes the photo */
       pv.addEventListener("click", function (e) {
         var t = e.target.closest("[data-pv]"); if (!t) return;
         var a = t.getAttribute("data-pv"), im = pv.querySelector("img");
