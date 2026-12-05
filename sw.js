@@ -3,18 +3,18 @@
    - Versioned CSS/JS/icons (the ?v=NN in index.html): cache first, so repeat visits start almost instantly.
    - Everything else same-origin: network first, cache as fallback.
    Bump EF_VERSION together with the ?v= number in index.html whenever you deploy changes. */
-const EF_VERSION = 'v50';
+const EF_VERSION = 'v51';
 const EF_CACHE = 'elitefounders-shell-' + EF_VERSION;
 /* The data library (Supabase) comes from a CDN. It is versioned, so it is saved here once and then starts instantly from the phone
    instead of waiting for the CDN every time the app opens. */
 const EF_CDN_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4';
 const EF_ASSETS = [
   './', './index.html', './auth/emblem.png?v=49', './auth/mountain.jpg?v=49', './auth/skyline.png?v=49',
-  './css/elitefounders.css?v=50', './js/fastboot.js?v=50', './js/boot.js?v=50', './js/nav.js?v=50', './js/push.js?v=50', './js/feedback.js?v=50', './js/push-notify.js?v=50', './js/message-alert.js?v=50', './js/premium.js?v=50', './badge-72.png', './logo.png?v=49', './icon-192.png?v=49', './js/onboarding.js?v=50', './js/update9.js?v=50',
-  './js/data.js?v=50', './js/render.js?v=50', './js/auth.js?v=50', './js/analytics.js?v=50', './js/main.js?v=50',
-  './js/extras.js?v=50', './js/challenge.js?v=50', './js/verified.js?v=50', './js/create-sheet.js?v=50',
-  './js/chat-media.js?v=50', './js/chat-actions.js?v=50', './js/post-preview.js?v=50',
-  './js/update2.js?v=50', './js/update3.js?v=50', './js/update4.js?v=50', './js/update5.js?v=50', './js/eagle.js?v=50', './js/chatkit.js?v=50', './js/theme.js?v=50', './js/palette.js?v=50', './js/editprofile.js?v=50', './js/update28.js?v=50', './js/update29.js?v=50', './js/chat-docs.js?v=50', './js/links-core.js?v=50', './js/calls.js?v=50', './js/video.js?v=50', './js/item-preview.js?v=50', './js/opportunity.js?v=50', './js/collab.js?v=50', './js/networks.js?v=50', './js/badges.js?v=50', './js/pwa.js?v=50', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
+  './css/elitefounders.css?v=51', './js/fastboot.js?v=51', './js/boot.js?v=51', './js/nav.js?v=51', './js/push.js?v=51', './js/feedback.js?v=51', './js/push-notify.js?v=51', './js/message-alert.js?v=51', './js/premium.js?v=51', './badge-72.png', './logo.png?v=49', './icon-192.png?v=49', './js/onboarding.js?v=51', './js/update9.js?v=51',
+  './js/data.js?v=51', './js/render.js?v=51', './js/auth.js?v=51', './js/analytics.js?v=51', './js/main.js?v=51',
+  './js/extras.js?v=51', './js/challenge.js?v=51', './js/verified.js?v=51', './js/create-sheet.js?v=51',
+  './js/chat-media.js?v=51', './js/chat-actions.js?v=51', './js/post-preview.js?v=51',
+  './js/update2.js?v=51', './js/update3.js?v=51', './js/update4.js?v=51', './js/update5.js?v=51', './js/eagle.js?v=51', './js/chatkit.js?v=51', './js/theme.js?v=51', './js/palette.js?v=51', './js/editprofile.js?v=51', './js/update28.js?v=51', './js/update29.js?v=51', './js/chat-docs.js?v=51', './js/links-core.js?v=51', './js/calls.js?v=51', './js/video.js?v=51', './js/item-preview.js?v=51', './js/opportunity.js?v=51', './js/collab.js?v=51', './js/networks.js?v=51', './js/badges.js?v=51', './js/pwa.js?v=51', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
