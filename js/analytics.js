@@ -61,7 +61,7 @@
   }
 
   /* ---------- helpers ---------- */
-  var PAGE_IDS = ["home", "explore", "board", "launches", "people", "promote", "about", "privacy", "terms", "cookies", "profile"];
+  var PAGE_IDS = ["home", "explore", "board", "opportunity", "launches", "people", "promote", "about", "privacy", "terms", "cookies", "profile"];
   function currentPage() {
     /* only a known page id is ever stored. The hash can hold auth tokens, so it is never logged. */
     var h = (window.location.hash || "").replace("#", "");
