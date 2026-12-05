@@ -1116,7 +1116,7 @@ async function renderProfileTab(profileId, isOwn, tab) {
   };
   wrap.innerHTML = `<div class="profile-empty">Loading…</div>`;
   if (tab === "posts") {
-    const { data } = await efSupabase.from("posts").select("*, profiles(name,avatar_url)").eq("profile_id", profileId).order("created_at", { ascending: false });
+    const { data } = await efSupabase.from("posts").select("*, profiles(name,avatar_url)").or("profile_id.eq." + profileId + ",collaborator_id.eq." + profileId).order("created_at", { ascending: false });
     const items = (data || []).map(p => ({ id: p.id, image_url: p.image_url, caption: p.caption || "", person: p.profiles?.name || "Community member", avatar_url: p.profiles?.avatar_url || null, profile_id: p.profile_id, ...(window.efLinks ? window.efLinks.fields(p) : {}) }));
     await attachLikesToItems(items, "post");
     wrap.innerHTML = items.length ? items.map(postCard).join("") : emptyTabState("posts", isOwn);
@@ -2544,11 +2544,12 @@ async function openNotifications() {
     if (type === "like") return "liked your";
     if (type === "reply") return "replied to your comment on";
     if (type === "follow") return "started following you";
+    if (type === "collab") return "added you as a collaborator on a";
     if (type === "message") return "sent you a message";
     if (type === "comment") return "commented on your";
     return "interacted with your";
   };
-  const targetLabel = r => ({ post: "post", project: "project", idea: "idea", launch: "launch", tool: "tool" }[String(r.post_type || "post").toLowerCase()] || "post");
+  const targetLabel = r => ({ post: "post", project: "project", idea: "idea", launch: "launch", tool: "tool", startup: "news post", problem: "problem" }[String(r.post_type || "post").toLowerCase()] || "post");
   if (list) list.innerHTML = rows.length ? rows.map(r => {
     const actor = namesById[r.actor_id] || {};
     const name = actor.name || "A community member";
@@ -2709,7 +2710,11 @@ async function openChat(otherId) {
 }
 
 async function loadMessages(convId, otherId) {
-  const { data, error } = await efSupabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: true });
+  try { if (window.efChatClear) await window.efChatClear.load(); } catch (_e) {}
+  const clearedAt = window.efChatClear ? window.efChatClear.at("dm", convId) : null;   /* "Clear chat" (UPDATE 37) */
+  let msgQuery = efSupabase.from("messages").select("*").eq("conversation_id", convId);
+  if (clearedAt) msgQuery = msgQuery.gt("created_at", clearedAt);
+  const { data, error } = await msgQuery.order("created_at", { ascending: true });
   if (error) {
     document.getElementById("chatMessages").innerHTML = `<div class="profile-empty">Could not load messages.</div>`;
     return;
