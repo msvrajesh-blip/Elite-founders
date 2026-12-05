@@ -192,7 +192,7 @@
     say(ok ? ("Sent to " + ok + (SH.view === "founders" ? (ok === 1 ? " person" : " people") : (ok === 1 ? " network" : " networks"))) + (fail ? " (" + fail + " failed)" : "") : "Could not send. Please try again.");
   }
   /* what gets shared for a post / profile / message */
-  var TYPE_LABEL = { post: "post", idea: "idea", startup: "startup news", tool: "tool", launch: "launch", profile: "profile" };
+  var TYPE_LABEL = { post: "post", idea: "idea", startup: "startup news", tool: "tool", launch: "launch", profile: "profile", problem: "problem" };
   function shareUrl(type, id) { return location.origin + location.pathname + "#share~" + type + "~" + id; }
   document.addEventListener("click", function (e) {
     var s = e.target.closest && e.target.closest('[data-action="share-item"]');
