@@ -26,6 +26,12 @@
     r = r || {};
     var o = { link_url: r.link_url || "", cta_enabled: !!r.cta_enabled, cta_url: r.cta_url || "", cta_label: r.cta_label || "" };
     if (r.image_url) o.image_url = r.image_url;   /* ideas, news and tools can now carry an image too */
+    if (r.open_to_collab) o.open_to_collab = true;   /* UPDATE 37: collaboration on posts */
+    if (r.collaborator_id) o.collaborator_id = r.collaborator_id;
+    if (r.business_name) o.business_name = r.business_name;   /* UPDATE 37: preview page details */
+    if (r.founders) o.founders = r.founders;
+    if (r.location) o.location = r.location;
+    if (Array.isArray(r.gallery) && r.gallery.length) o.gallery = r.gallery;
     if (r.video_url) { o.video_url = r.video_url; o.video_meta = r.video_meta || null; }   /* UPDATE 32: optional video (posts and launches) */
     return o;
   }
