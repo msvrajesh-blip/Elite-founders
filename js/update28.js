@@ -443,9 +443,9 @@
      Inside each step, newest first. Each step is paged on its own, so nothing is loaded twice and nothing is skipped. */
   var PV_PAGE = 8;
   var STAGES = [
-    { type: "post",    table: "posts",        sel: "*, profiles(name,avatar_url)", mode: "video" },
+    { type: "post",    table: "posts",        sel: "*, profiles!posts_profile_id_fkey(name,avatar_url)", mode: "video" },
     { type: "launch",  table: "launches",     sel: "*",                            mode: "video" },
-    { type: "post",    table: "posts",        sel: "*, profiles(name,avatar_url)", mode: "photo" },
+    { type: "post",    table: "posts",        sel: "*, profiles!posts_profile_id_fkey(name,avatar_url)", mode: "photo" },
     { type: "launch",  table: "launches",     sel: "*",                            mode: "photo" },
     { type: "idea",    table: "ideas",        sel: "*, profiles(name)" },
     { type: "startup", table: "startup_news", sel: "*, profiles(name)" },
@@ -491,7 +491,7 @@
     var item = (typeof dbPosts !== "undefined" ? dbPosts : []).find(function (p) { return String(p.id) === key; });
     if (!item) {
       try {
-        var r = await sb().from("posts").select("*, profiles(name,avatar_url)").eq("id", key).maybeSingle();
+        var r = await sb().from("posts").select("*, profiles!posts_profile_id_fkey(name,avatar_url)").eq("id", key).maybeSingle();
         if (r && r.data) { item = mapPost(r.data); try { await attachLikesToItems([item], "post"); } catch (e) {} }
       } catch (e) {}
       if (tok !== pvTok) return true;
@@ -522,7 +522,7 @@
     pvScroll.scrollTop = 0;
     if (type === "post") setTimeout(loadMore, 120);
   }
-  var SHARE_SRC = { post: ["posts", "*, profiles(name,avatar_url)"], idea: ["ideas", "*, profiles(name)"], startup: ["startup_news", "*, profiles(name)"], tool: ["tools", "*, profiles(name)"], launch: ["launches", "*"] };
+  var SHARE_SRC = { post: ["posts", "*, profiles!posts_profile_id_fkey(name,avatar_url)"], idea: ["ideas", "*, profiles(name)"], startup: ["startup_news", "*, profiles(name)"], tool: ["tools", "*, profiles(name)"], launch: ["launches", "*"] };
   var SHARE_TITLE = { post: "Post", idea: "Idea", startup: "Startup news", tool: "Tool", launch: "Launch" };
   function mapShared(type, r) {
     var person = (r.profiles && r.profiles.name) || "";
