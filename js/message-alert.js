@@ -265,6 +265,7 @@
   function actText(n) {
     var t = String(n.type || "").toLowerCase(), label = ({ post: "post", project: "project", idea: "idea", launch: "launch", tool: "tool" })[String(n.post_type || "post").toLowerCase()] || "post";
     if (t === "follow") return { text: "started following you", icon: "follow" };
+    if (t === "collab") return { text: "added you as a collaborator on a post", icon: "follow" };
     if (t === "like") return { text: "liked your " + label, icon: "heart" };
     if (t === "comment") return { text: n.preview ? "commented: " + trunc(n.preview, 70) : "commented on your " + label, icon: "comment" };
     if (t === "reply") return { text: n.preview ? "replied: " + trunc(n.preview, 70) : "replied to your comment", icon: "comment" };
