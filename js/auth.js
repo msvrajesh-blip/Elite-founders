@@ -106,7 +106,7 @@ async function loadCommunityData() {
     efSupabase.from("startup_news").select("*, profiles(name)").order("created_at", { ascending: false }).limit(window.EF_LIMIT || 40),
     efSupabase.from("tools").select("*, profiles(name)").order("created_at", { ascending: false }).limit(window.EF_LIMIT || 40),
     efSupabase.from("likes").select("post_type,post_id,profile_id"),
-    efSupabase.from("posts").select("*, profiles(name,avatar_url)").order("created_at", { ascending: false }).limit(window.EF_LIMIT || 40)
+    efSupabase.from("posts").select("*, profiles!posts_profile_id_fkey(name,avatar_url)").order("created_at", { ascending: false }).limit(window.EF_LIMIT || 40)
   ]);
 
   if (ideasRes.error) console.warn("ideas", ideasRes.error.message);
@@ -1116,7 +1116,7 @@ async function renderProfileTab(profileId, isOwn, tab) {
   };
   wrap.innerHTML = `<div class="profile-empty">Loading…</div>`;
   if (tab === "posts") {
-    const { data } = await efSupabase.from("posts").select("*, profiles(name,avatar_url)").or("profile_id.eq." + profileId + ",collaborator_id.eq." + profileId).order("created_at", { ascending: false });
+    const { data } = await efSupabase.from("posts").select("*, profiles!posts_profile_id_fkey(name,avatar_url)").or("profile_id.eq." + profileId + ",collaborator_id.eq." + profileId).order("created_at", { ascending: false });
     const items = (data || []).map(p => ({ id: p.id, image_url: p.image_url, caption: p.caption || "", person: p.profiles?.name || "Community member", avatar_url: p.profiles?.avatar_url || null, profile_id: p.profile_id, ...(window.efLinks ? window.efLinks.fields(p) : {}) }));
     await attachLikesToItems(items, "post");
     wrap.innerHTML = items.length ? items.map(postCard).join("") : emptyTabState("posts", isOwn);
