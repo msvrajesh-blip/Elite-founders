@@ -385,7 +385,7 @@ window.addEventListener("popstate", (e)=>{
   }
   const hashId = rawHash.replace("#","");
   if(/^share~/.test(hashId)) window.__efDeepLink = hashId;
-  const validIds=["home","explore","board","launches","people","promote","about","privacy","terms","cookies","profile"];
+  const validIds=["home","explore","board","opportunity","launches","people","promote","about","privacy","terms","cookies","profile"];
   const startId = validIds.includes(hashId) ? hashId : "home";
   history.replaceState({efPage:startId}, "", "#"+startId);
   if(startId!=="home"){ showPage(startId,false); }
