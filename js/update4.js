@@ -143,14 +143,14 @@
       if (!ids.length) return [];
       var others = []; convs.forEach(function (cv) { var o = cv.user_a === id ? cv.user_b : cv.user_a; if (o && others.indexOf(o) < 0) others.push(o); });
       var unknown = others.filter(function (o) { return !person(o); });
-      return Promise.all([
+      return Promise.resolve(window.efChatClear ? window.efChatClear.load() : null).then(function () { return Promise.all([
         c.from("messages").select("id,conversation_id,sender_id,text,image_path,file_path,deleted_at,created_at").in("conversation_id", ids).order("created_at", { ascending: false }).limit(Math.min(500, ids.length * 20)),
         c.from("messages").select("conversation_id").in("conversation_id", ids).neq("sender_id", id).eq("seen", false),
         unknown.length ? c.from("profiles").select("id,name,avatar_url").in("id", unknown) : Promise.resolve({ data: [] })
       ]).then(function (rs) {
         if (rs[0].error) throw rs[0].error;
         var latest = {}, unread = {}, extra = {};
-        (rs[0].data || []).forEach(function (m) { if (!latest[m.conversation_id]) latest[m.conversation_id] = m; });
+        (rs[0].data || []).forEach(function (m) { var ca = window.efChatClear ? window.efChatClear.at("dm", m.conversation_id) : null; if (ca && m.created_at <= ca) return; if (!latest[m.conversation_id]) latest[m.conversation_id] = m; });
         (rs[1].data || []).forEach(function (m) { unread[m.conversation_id] = (unread[m.conversation_id] || 0) + 1; });
         (rs[2].data || []).forEach(function (p) { extra[p.id] = p; });
         var out = convs.map(function (cv) {
@@ -160,7 +160,7 @@
         });
         out.sort(function (a, b) { return new Date(b.time) - new Date(a.time); });
         return out;
-      });
+      }); });
     });
   }
 
@@ -377,6 +377,7 @@
     var t = String(r.type || "comment").toLowerCase();
     var label = ({ post: "post", project: "project", idea: "idea", launch: "launch", tool: "tool" })[String(r.post_type || "post").toLowerCase()] || "post";
     if (t === "follow") return "started following you";
+    if (t === "collab") return "added you as a collaborator on a post";
     if (t === "message") return "sent you a message";
     if (t === "like") return "liked your " + label;
     if (t === "reply") return "replied to your comment on " + label;
