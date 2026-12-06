@@ -1,4 +1,6 @@
 {
+  "buildCommand": "node scripts/build.js",
+  "outputDirectory": "dist",
   "regions": [
     "bom1"
   ],
