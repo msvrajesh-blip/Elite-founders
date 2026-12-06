@@ -1,0 +1,12 @@
+{
+  "name": "elitefounders",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EliteFounders website. The public site is built into ./dist by scripts/build.js.",
+  "scripts": {
+    "build": "node scripts/build.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
