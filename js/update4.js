@@ -209,8 +209,10 @@
     if (btn) btn.setAttribute("aria-label", n ? "Messages, " + n + " unread" : "Messages");
   }
   function chatIsOpen() { var m = $("chatModal"); return !!(m && m.classList.contains("show")); }
+  window.efDesk = { threads: function () { return TH.loaded ? TH.list : null; }, refresh: function () { return refreshThreads(false); } };
   function paintMessages() {
     paintBadge();
+    if (window.efDeskPaint) window.efDeskPaint();                  /* PC: conversation list beside the chat */
     /* While a chat is open, do not redraw the Home strip / Messages list underneath it (extra work = jank).
        They are redrawn as soon as the chat closes. */
     if (chatIsOpen()) { TH.dirty = true; return; }
