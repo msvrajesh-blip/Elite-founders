@@ -20,7 +20,7 @@
 
   async function compress(file, ac, progress) {
     var v = document.createElement("video"), url = URL.createObjectURL(file), timer, onHide;
-    v.playsInline = true; v.preload = "auto"; v.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none";
+    v.playsInline = true; v.preload = "auto"; v.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;z-index:9999;pointer-events:none";
     document.body.appendChild(v);
     try {
       var ready = wait(v, "loadeddata"); v.src = url; await ready;
@@ -30,7 +30,7 @@
       var target = file.size < 10 * MB ? 2 * MB : 5 * MB;
       var aBps = target > 2 * MB ? 96000 : 64000;
       var vBps = Math.max(150000, Math.min(2500000, target * 8 * 0.95 / dur - aBps, file.size * 8 / dur));
-      var long = vBps < 300000 ? 854 : vBps < 700000 ? 960 : 1280, k = Math.min(1, long / Math.max(w, h));
+      var long = vBps < 300000 ? 854 : 960, k = Math.min(1, long / Math.max(w, h));
       var c = document.createElement("canvas");
       c.width = Math.round(w * k / 2) * 2; c.height = Math.round(h * k / 2) * 2;
       var playable = /^video\/(mp4|webm)$/.test(file.type);
@@ -42,7 +42,8 @@
         .find(function (m) { return window.MediaRecorder && MediaRecorder.isTypeSupported(m); });
       if (!mime || !c.captureStream) throw new Error("This browser can't compress video. Use Chrome.");
       await ac.resume();
-      var stream = c.captureStream(30), dest = ac.createMediaStreamDestination();
+      var manual = !!(v.requestVideoFrameCallback && window.CanvasCaptureMediaStreamTrack && CanvasCaptureMediaStreamTrack.prototype.requestFrame);
+      var stream = c.captureStream(manual ? 0 : 30), track = stream.getVideoTracks()[0], frames = 0, gaps = 0, drawn = -1, dest = ac.createMediaStreamDestination();
       ac.createMediaElementSource(v).connect(dest);
       dest.stream.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
       var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(vBps), audioBitsPerSecond: aBps });
@@ -55,18 +56,28 @@
         document.addEventListener("visibilitychange", onHide);
         rec.onstop = ok; rec.onerror = function () { no(new Error("Compression failed.")); };
         v.onended = function () { rec.stop(); };
+        var onFrame = function (now, m) {
+          var t = m ? m.mediaTime : v.currentTime;
+          if (drawn < 0 || t - drawn >= 0.031) {          /* at most about 30 frames a second */
+            if (drawn >= 0 && t - drawn > 0.06) gaps++;
+            drawn = t; frames++; frame(v, c); if (manual) track.requestFrame();
+          }
+          if (!v.ended) next();
+        };
+        var next = function () { if (manual) v.requestVideoFrameCallback(onFrame); else requestAnimationFrame(onFrame); };
+        next();
         timer = setInterval(function () {
-          frame(v, c);
           if (v.currentTime !== at) { at = v.currentTime; last = Date.now(); } else if (Date.now() - last > 15000) no(new Error("Compression got stuck. Try again."));
           if (!cover && at >= Math.min(0.5, dur / 2)) cover = jpeg(c);
           progress(Math.min(99, Math.round(at / dur * 100)));
-        }, 33);
+        }, 100);
         rec.start(1000);
         v.play().catch(no);
       });
       var out = new Blob(parts, { type: mime.split(";")[0] });
       if (!out.size) throw new Error("Compression failed.");
-      var keep = playable && out.size >= file.size && file.size <= 8 * MB;
+      /* a phone that could not keep up makes a jerky copy: then the smooth original is uploaded instead */
+      var keep = playable && file.size <= 8 * MB && (out.size >= file.size || gaps > frames * 0.08);
       return { blob: keep ? file : out, type: keep ? file.type : out.type, dur: dur, w: keep ? w : c.width, h: keep ? h : c.height, cover: await (cover || jpeg(c)) };
     } finally {
       clearInterval(timer); if (onHide) document.removeEventListener("visibilitychange", onHide);
