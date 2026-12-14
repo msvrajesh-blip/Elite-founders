@@ -1680,6 +1680,7 @@ async function efWithLinks(run, lk) {
 }
 
 function resetPostForm() {
+  if (window.efReels) window.efReels.clear();
   editingPostId = null;
   postImageFile = null;
   document.getElementById("postCaption").value = "";
@@ -1725,6 +1726,7 @@ async function submitPost() {
   if (!lkr.ok) return;
   const lk = lkr.payload;
   let imageUrl = null;
+  if (!editingPostId && window.efReels && window.efReels.pending()) return window.efReels.publish(caption, lk);
 
   if (editingPostId) {
     const existing = dbPosts.find(x => String(x.id) === String(editingPostId));
