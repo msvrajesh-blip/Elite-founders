@@ -407,7 +407,7 @@
   var pvStage = 0, pvCursor = null;   /* UPDATE 33: where the "keep scrolling" loader is (see STAGES) */
 
   function mapPost(p) {
-    return { id: p.id, image_url: p.image_url, caption: p.caption || "", person: (p.profiles && p.profiles.name) || "Community member", avatar_url: (p.profiles && p.profiles.avatar_url) || null, profile_id: p.profile_id || null, created_at: p.created_at || null, link_url: p.link_url || "", cta_enabled: !!p.cta_enabled, cta_url: p.cta_url || "", cta_label: p.cta_label || "", video_url: p.video_url || "", video_meta: p.video_meta || null };
+    return { id: p.id, image_url: p.image_url, caption: p.caption || "", person: (p.profiles && p.profiles.name) || "Community member", avatar_url: (p.profiles && p.profiles.avatar_url) || null, profile_id: p.profile_id || null, created_at: p.created_at || null, link_url: p.link_url || "", cta_enabled: !!p.cta_enabled, cta_url: p.cta_url || "", cta_label: p.cta_label || "", video_url: p.video_url || "", video_meta: p.video_meta || null, gallery: p.gallery || null, audio_url: p.audio_url || "", audio_meta: p.audio_meta || null };
   }
   function buildViewer() {
     if (pv) return;
