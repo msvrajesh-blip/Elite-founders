@@ -1,4 +1,4 @@
-/* Video posts: on-phone compression + full-screen Reels. The tab bar is not touched. */
+/* Video posts: on-phone compression + full-screen Reels (the reels screen covers the tab bar). */
 (function () {
   "use strict";
   var MB = 1048576, BUCKET = "reel-videos", picked = null, busy = false, root = null, auto = true, muted = false, io = null, all = [];
@@ -186,11 +186,7 @@
     all = rows;
     if (root) render(rows, first);
   }
-  function hide() { if (!root) return; if (io) io.disconnect(); root.remove(); root = null; }
-  function fit() {
-    var bar = $("efLiquidTabbar"), r = bar && bar.getBoundingClientRect();
-    if (root) root.style.bottom = (r && r.height && r.top > innerHeight / 2 ? innerHeight - r.top : 0) + "px";
-  }
+  function hide() { if (!root) return; if (io) io.disconnect(); root.remove(); root = null; document.documentElement.classList.remove("ef-reels-open"); }
   function open(first) {
     hide();
     root = document.createElement("div"); root.id = "efReels";
@@ -198,7 +194,7 @@
       '<nav><button type="button" data-reel="explore">Explore</button><button type="button" data-reel="all" class="on">Reels</button><button type="button" data-reel="following">Following</button></nav>' +
       '<button type="button" data-reel="search" aria-label="Search">⌕</button><button type="button" data-reel="bell" aria-label="Notifications">🔔</button></header><div class="ef-reels-feed"></div>';
     document.body.appendChild(root);
-    fit();
+    document.documentElement.classList.add("ef-reels-open");
     history.pushState({ efReels: 1 }, "");
     load(first ? String(first) : "");
   }
@@ -245,7 +241,7 @@
   });
   document.addEventListener("click", function (e) {
     var t = e.target;
-    if (t.closest("#efLiquidTabbar")) { hide(); return; }
+    if (t.closest("#efLiquidTabbar")) { hide(); return; }   /* also covers tabs clicked by code (Explore / Search in the header) */
     if (root && root.contains(t)) {
       var b = t.closest("[data-reel]");
       if (b) act(b.dataset.reel, b);
@@ -263,6 +259,5 @@
     }
   }, true);
   window.addEventListener("popstate", function (e) { if (root) { e.stopImmediatePropagation(); hide(); } }, true);
-  window.addEventListener("resize", fit);
   window.efReels = { pending: function () { return !!picked; }, publish: publish, clear: clear, open: open, compress: compress };
 })();
