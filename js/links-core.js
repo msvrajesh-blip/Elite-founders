@@ -32,6 +32,7 @@
     if (r.founders) o.founders = r.founders;
     if (r.location) o.location = r.location;
     if (Array.isArray(r.gallery) && r.gallery.length) o.gallery = r.gallery;
+    if (r.audio_url) { o.audio_url = r.audio_url; o.audio_meta = r.audio_meta || null; }   /* sound on a photo post */
     if (r.video_url) { o.video_url = r.video_url; o.video_meta = r.video_meta || null; }   /* UPDATE 32: optional video (posts and launches) */
     return o;
   }
