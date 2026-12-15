@@ -1639,6 +1639,7 @@ async function uploadLaunchImage(userId, file) {
 // ---- Posts ----
 
 function previewPostPhoto(e) {
+  if (window.efPostMedia) return window.efPostMedia.pickPhotos(e);   /* one or several photos */
   const file = e.target.files?.[0];
   if (!file) return;
   postImageFile = file;
@@ -1653,7 +1654,7 @@ async function uploadPostImage(userId, file) {
   if (!requireSupabase() || !file) return null;
   file = await efShrinkImage(file, 1600);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const path = `${userId}/posts/${Date.now()}.${ext || "jpg"}`;
+  const path = `${userId}/posts/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext || "jpg"}`;
 
   const { error } = await efSupabase.storage.from("avatars").upload(path, file, {
     upsert: true,
@@ -1681,6 +1682,7 @@ async function efWithLinks(run, lk) {
 
 function resetPostForm() {
   if (window.efReels) window.efReels.clear();
+  if (window.efPostMedia) window.efPostMedia.reset();
   editingPostId = null;
   postImageFile = null;
   document.getElementById("postCaption").value = "";
@@ -1706,6 +1708,7 @@ function openEditPost(id) {
   document.getElementById("postImageInput").value = "";
   document.querySelector("#postModal .modal-head b").textContent = "Edit your post";
   document.querySelector('#postModal [data-action="submit-post"]').textContent = "Save changes";
+  if (window.efPostMedia) window.efPostMedia.edit(post);
   document.getElementById("postModal").classList.add("show");
 }
 
@@ -1753,7 +1756,10 @@ async function submitPost() {
   // From here on the post is really being published: lock the button and tell the person straight away,
   // BEFORE the photo upload or any database call starts.
   efPostBusy = true;
-  const wasEdit = !!editingPostId;
+  const wasEdit = !!editingPostId, editId = editingPostId;
+  const media = window.efPostMedia ? window.efPostMedia.begin(lk) : null;   /* inside the tap, so audio is allowed to run */
+  if (window.efPostMedia && !media) { efPostBusy = false; return; }
+  let saved = false;
   const submitBtn = document.querySelector('#postModal [data-action="submit-post"]');
   if (submitBtn) {
     submitBtn.disabled = true;
@@ -1772,21 +1778,24 @@ async function submitPost() {
         return;
       }
       if (!imageUrl) { finish("error", "Image upload failed"); return; }
-      if (submitBtn) submitBtn.textContent = wasEdit ? "Saving..." : "Posting...";
     }
+
+    const extra = media ? await window.efPostMedia.upload(media, currentUser.id, wasEdit, t => { if (submitBtn) submitBtn.textContent = t; }) : {};
+    if (submitBtn) submitBtn.textContent = wasEdit ? "Saving..." : "Posting...";
 
     let error;
     if (wasEdit) {
       ({ error } = await efWithLinks(x => efSupabase.from("posts")
-        .update({ caption, image_url: imageUrl, ...x })
-        .eq("id", editingPostId)
+        .update({ caption, image_url: imageUrl, ...x, ...extra })
+        .eq("id", editId)
         .eq("profile_id", currentUser.id), lk));
     } else {
       ({ error } = await efWithLinks(x => efSupabase.from("posts").insert({
         profile_id: currentUser.id,
         caption,
         image_url: imageUrl,
-        ...x
+        ...x,
+        ...extra
       }), lk));
     }
 
@@ -1798,6 +1807,7 @@ async function submitPost() {
     if (!wasEdit && typeof window.efTrackFirstEvent === "function") {
       window.efTrackFirstEvent("first_post", currentUser.id);
     }
+    saved = true;
     resetPostForm();
     closeModal("postModal");
     finish("success", wasEdit ? "Post updated" : "Posted");
@@ -1806,6 +1816,7 @@ async function submitPost() {
     finish("error", (wasEdit ? "Post could not be updated: " : "Post could not be published: ") + ((err && err.message) || "network error"));
   } finally {
     efPostBusy = false;
+    if (media) window.efPostMedia.end(media, !saved);   /* a failed post leaves no stray files behind */
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.textContent = editingPostId ? "Save changes" : "Post";
