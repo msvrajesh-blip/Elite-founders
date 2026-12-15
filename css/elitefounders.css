@@ -3611,3 +3611,45 @@ html[data-theme="dark"] .ef37-cmenu button{color:#e49c96}
 .ef-reel-opts{justify-content:space-between}
 #efReels .ef-reel-opts button{background:#fff2;border-radius:20px;padding:6px 12px;font-size:12px}
 .ef-reels-empty{text-align:center;padding-top:45%}
+
+/* ===== reels cover the tab bar ===== */
+html.ef-reels-open{overflow:hidden}
+html.ef-reels-open .ef-liquid-tabbar,html.ef-reels-open .eg-fab{display:none!important}
+#efReels .ef-reel-info{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+#efReels .comments-section{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+
+/* ===== swipe between tabs ===== */
+.page.active.ef-swipe-next{animation:efSwipeNext .24s ease-out}
+.page.active.ef-swipe-prev{animation:efSwipePrev .24s ease-out}
+@keyframes efSwipeNext{from{transform:translateX(26%);opacity:.3}to{transform:none;opacity:1}}
+@keyframes efSwipePrev{from{transform:translateX(-26%);opacity:.3}to{transform:none;opacity:1}}
+@media (max-width:760px){main{overflow-x:clip}}
+@media (prefers-reduced-motion:reduce){.page.active.ef-swipe-next,.page.active.ef-swipe-prev{animation:none}}
+
+/* ===== photo carousel + post audio ===== */
+.post-image.ef-car,.post-image.ef-has-aud{position:relative}
+.ef-car-frame{position:relative}
+.ef-car-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;aspect-ratio:1/1;max-height:460px;width:100%}
+.ef-car-track::-webkit-scrollbar{display:none}
+.post-card .post-image.ef-car .ef-car-track img,.ef-pv-item .post-image.ef-car .ef-car-track img,.ef-pp-media .ef-car-track img{flex:0 0 100%;width:100%;height:100%;max-height:none;margin:0;border-radius:0;object-fit:contain;scroll-snap-align:center;scroll-snap-stop:always}
+.ef-car-count{position:absolute;top:10px;right:10px;padding:3px 9px;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:600;pointer-events:none}
+.ef-car-dots{display:flex;justify-content:center;gap:5px;padding:8px 0}
+.ef-car-dots i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.25}
+.ef-car-dots i.on{opacity:.9}
+.ef-car-nav{display:none;position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.ef-car-nav.prev{left:8px}
+.ef-car-nav.next{right:8px}
+@media (hover:hover) and (pointer:fine){.ef-car-nav{display:block}}
+.ef-aud{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:6px;min-height:36px;padding:7px 11px;border:0;border-radius:20px;background:rgba(0,0,0,.66);color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.ef-aud span{display:flex}
+.ef-car .ef-aud{bottom:32px}
+.ef-pp-media .post-image{width:100%}
+.ef-pm-thumbs{display:flex;gap:8px;overflow-x:auto;margin-top:10px}
+.ef-pm-thumbs[hidden]{display:none}
+.ef-pm-thumbs figure{position:relative;flex:0 0 68px;margin:0}
+.ef-pm-thumbs img{width:68px;height:68px;border-radius:10px;object-fit:cover;display:block}
+.ef-pm-thumbs button{position:absolute;top:2px;right:2px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;line-height:1;cursor:pointer}
+.ef-pm-audio{display:grid;gap:8px;justify-items:start;font-size:12px}
+.ef-pm-audio:not(:empty){margin-top:10px}
+.ef-pm-audio audio,.ef-pm-start,.ef-pm-start input{width:100%}
+.ef-pm-start{display:block}
