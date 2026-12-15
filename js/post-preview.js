@@ -55,7 +55,9 @@
 
     mediaBox.innerHTML="";
     var src=img&&img.getAttribute("src");
-    if(src){ var im=document.createElement("img"); im.alt="Post photo"; im.src=src; mediaBox.appendChild(im); mediaBox.hidden=false; }
+    var rich=card.querySelector(".post-image.ef-car,.post-image.ef-has-aud");
+    if(rich){ var copy=rich.cloneNode(true); copy.querySelectorAll(".ef-aud").forEach(function(a){ a.setAttribute("aria-pressed","false"); }); mediaBox.appendChild(copy); mediaBox.hidden=false; }
+    else if(src){ var im=document.createElement("img"); im.alt="Post photo"; im.src=src; mediaBox.appendChild(im); mediaBox.hidden=false; }
     else mediaBox.hidden=true;
 
     var text=cap?cap.textContent:"";
