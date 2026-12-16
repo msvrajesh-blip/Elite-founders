@@ -66,6 +66,7 @@
       if(typeof efLinkify==="function") capEl.innerHTML=efLinkify(text); else capEl.textContent=text;
     } else { capEl.hidden=true; capEl.textContent=""; }
     capEl.classList.add("clamped"); moreBtn.hidden=true; moreBtn.textContent="Read more";
+    pv.classList.toggle("ef-no-cap",!text);   /* no caption: the action row sits right under the picture */
 
     /* Like / Comment / Share (reuses the same handlers as the feed cards) */
     curId=key;

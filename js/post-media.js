@@ -26,8 +26,7 @@
         '<button type="button" class="ef-car-nav next" data-car="1" aria-label="Next photo">&#8250;</button></div>';
     } else out += imgs;
     if (sound) {
-      var d = x.audio_meta && +x.audio_meta.dur;
-      out += '<button type="button" class="ef-aud" data-aud="' + esc(sound) + '" aria-pressed="false" aria-label="Play audio"><span>' + SPEAKER + "</span>" + (d ? "<small>" + clock(d) + "</small>" : "") + "</button>";
+      out += '<button type="button" class="ef-aud" data-aud="' + esc(sound) + '" aria-pressed="false" aria-label="Play audio"><span>' + SPEAKER + "</span></button>";
     }
     if (many) out += '<div class="ef-car-dots" aria-hidden="true">' + all.map(function (u, i) { return "<i" + (i ? "" : ' class="on"') + "></i>"; }).join("") + "</div>";
     return out + "</div>";
@@ -41,7 +40,7 @@
   }, true);
 
   /* ---------- playback: one sound at a time, and only while its button is on screen ---------- */
-  var player = null, playing = "", button = null, watch = null;
+  var player = null, playing = "", button = null, watch = null, off = {}, waiting = null;
   function onScreen(b) {
     if (!b || !b.isConnected) return false;
     var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -58,14 +57,26 @@
     });
   }
   function stop() { clearInterval(watch); if (player) player.pause(); playing = ""; button = null; paint(); }
-  function toggle(b) {
+  /* quiet = started by scrolling to the post (not by a tap): a phone that still blocks sound just waits for the first touch */
+  function toggle(b, quiet) {
     var src = b.getAttribute("data-aud");
-    if (playing === src) return stop();
+    if (playing === src) { if (!quiet) off[src] = 1; return stop(); }   /* paused by hand: stays paused until the post leaves the screen */
+    if (!quiet) delete off[src];
     stop();
     if (!player) { player = new Audio(); player.loop = true; }
     if (player.getAttribute("src") !== src) player.src = src;
     playing = src; button = b; paint();
-    player.play().catch(function () { stop(); say("This audio could not be played", "error"); });
+    player.play().catch(function () {
+      stop();
+      if (!quiet) return say("This audio could not be played", "error");
+      waiting = b;
+      var again = function () {
+        ["pointerdown", "touchend", "keydown"].forEach(function (t) { document.removeEventListener(t, again, true); });
+        var w = waiting; waiting = null;
+        if (w && onScreen(w) && !off[w.getAttribute("data-aud")]) toggle(w, true);
+      };
+      ["pointerdown", "touchend", "keydown"].forEach(function (t) { document.addEventListener(t, again, true); });
+    });
     watch = setInterval(function () {
       if (onScreen(button)) return paint();
       var other = Array.prototype.find.call(document.querySelectorAll(".ef-aud"), function (n) { return n.getAttribute("data-aud") === playing && onScreen(n); });
@@ -73,7 +84,10 @@
     }, 300);
   }
   document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
-  document.addEventListener("play", function (e) { if (e.target && e.target.tagName === "VIDEO") stop(); }, true);
+  /* a video with sound takes over; the silent previews that play by themselves in the feed do not */
+  document.addEventListener("play", function (e) { if (e.target && e.target.tagName === "VIDEO" && !e.target.muted) stop(); }, true);
+  function auto(b) { if (!b || off[b.getAttribute("data-aud")] || playing === b.getAttribute("data-aud")) return; toggle(b, true); }
+  function release(b) { if (b) delete off[b.getAttribute("data-aud")]; }
 
   /* ---------- composer ---------- */
   function say(t, k) { try { toast(t, k); } catch (e) {} }
@@ -154,7 +168,7 @@
   document.addEventListener("click", function (e) {
     var t = e.target; if (!t || !t.closest) return;
     var b = t.closest(".ef-aud");
-    if (b) { e.preventDefault(); e.stopPropagation(); toggle(b); return; }
+    if (b) { e.preventDefault(); e.stopPropagation(); toggle(b, false); return; }
     b = t.closest("[data-car]");
     if (b) { var tr = b.parentNode.querySelector(".ef-car-track"); tr.scrollBy({ left: +b.getAttribute("data-car") * tr.clientWidth, behavior: "smooth" }); e.stopPropagation(); return; }
     b = t.closest("[data-pm-remove]");
@@ -248,5 +262,5 @@
     if (job.ac) { job.ac.close(); job.ac = null; }
   }
 
-  window.efPostMedia = { html: html, pickPhotos: pickPhotos, edit: edit, reset: reset, begin: begin, upload: upload, end: end, compress: compress, stop: stop };
+  window.efPostMedia = { html: html, pickPhotos: pickPhotos, edit: edit, reset: reset, begin: begin, upload: upload, end: end, compress: compress, stop: stop, auto: auto, release: release };
 })();

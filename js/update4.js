@@ -233,8 +233,7 @@
         '<span class="ef4-dm-ava"><span>' + avatarInner(t.name, t.avatar) + "</span>" + (t.unread ? "<em>" + (t.unread > 9 ? "9+" : t.unread) + "</em>" : "") + "</span>" +
         "<b>" + esc(first(t.name) || "Member") + "</b><small>" + esc(String(t.preview).replace(/^You: /, "")) + "</small></button>";
     }).join("");
-    var n = unreadTotal();
-    var html = '<div class="section-head"><div><div class="section-title">Messages</div><div class="section-sub">' + (n ? n + " unread" : "Pick up where you left off.") + '</div></div><button class="text-link" data-action="open-inbox">Open inbox →</button></div><div class="ef4-dm-rail">' + items + "</div>";
+    var html = '<div class="ef4-dm-rail">' + items + "</div>";   /* no heading above the strip: the Messages icon in the header opens the inbox */
     if (el.getAttribute("data-sig") !== html) { var rail = el.querySelector(".ef4-dm-rail"), sx = rail ? rail.scrollLeft : 0; el.innerHTML = html; el.setAttribute("data-sig", html); var nr = el.querySelector(".ef4-dm-rail"); if (nr && sx) nr.scrollLeft = sx; }
   }
 
