@@ -3653,3 +3653,76 @@ html.ef-reels-open .ef-liquid-tabbar,html.ef-reels-open .eg-fab{display:none!imp
 .ef-pm-audio:not(:empty){margin-top:10px}
 .ef-pm-audio audio,.ef-pm-start,.ef-pm-start input{width:100%}
 .ef-pm-start{display:block}
+
+/* =====================================================================
+   UPDATE 38 - slimmer header, capsule tab bar that hides on scroll, no header on Explore,
+   tight Home message strip, People search at the top, posts that play by themselves
+   ===================================================================== */
+@media (max-width:760px){
+  /* smaller header */
+  .topbar-inner{height:46px;padding:0 10px;gap:6px}
+  .menu-btn{width:32px;height:32px;flex:0 0 32px;border-radius:9px}
+  .topbar .brand-title{font-size:clamp(15px,4.6vw,17px);padding:2px}
+  .topbar .icon-btn,.topbar .icon-btn.notif-btn{width:34px;height:34px}
+  .topbar .ef4-ico{width:20px;height:20px}
+  .topbar .header-join{padding:6px 11px;font-size:11px}
+  .topbar .notif-badge{top:0;right:-1px}
+  #home{scroll-margin-top:52px}
+  /* no header on Explore */
+  html.ef-on-explore .topbar{display:none}
+  html.ef-on-explore main{padding-top:6px}
+  html.ef-on-explore #explore .page-head{padding-top:8px}
+
+  /* smaller capsule tab bar */
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  main{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  #efLiquidTabbar.ef-liquid-tabbar{
+    width:min(316px,calc(100% - 48px));min-height:48px;padding:3px 6px;
+    bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    border-radius:999px;
+    box-shadow:0 6px 20px rgba(44,41,34,.16),inset 0 1px 0 rgba(255,255,255,.9);
+    transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1);
+  }
+  #efLiquidTabbar.ef-liquid-tabbar:before{border-radius:999px}
+  #efLiquidTabbar .ef-tab{min-height:40px;border-radius:999px;gap:1px;padding:3px 0}
+  #efLiquidTabbar .ef-tab-icon,#efLiquidTabbar .ef-tab-icon svg{width:19px;height:19px}
+  #efLiquidTabbar .ef-tab-label{font-size:8.5px;line-height:1.05}
+  #efLiquidTabbar .ef-tab-create .ef-tab-icon{width:24px;height:24px;border-radius:50%}
+  #efLiquidTabbar .ef-tab-create .ef-tab-icon svg{width:16px;height:16px}
+  .ef-tab-icon .ef-tab-badge{top:-6px;right:-10px}
+  /* slides away on scroll down, back on scroll up */
+  html.ef-tabbar-away #efLiquidTabbar.ef-liquid-tabbar{transform:translate(-50%,calc(100% + 28px));opacity:0;pointer-events:none}
+  .eg-fab{bottom:calc(70px + env(safe-area-inset-bottom,0px));transition:transform .18s ease,opacity .18s ease,box-shadow .18s ease,bottom .28s cubic-bezier(.2,.8,.2,1)}
+  html.ef-tabbar-away .eg-fab{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:reduce){#efLiquidTabbar.ef-liquid-tabbar{transition:none}}
+
+/* Home: the message strip sits right under the header, with no heading above it */
+.ef4-dm{padding-top:6px}
+.ef4-dm .ef4-dm-rail{padding-top:2px}
+
+/* People: search first, no heading text */
+.ef-people-search{margin:10px 0 12px}
+
+/* posts: uploaded videos play by themselves (silent) while on screen; the audio chip shows no time */
+.ef-feed-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#000;opacity:0;transition:opacity .2s ease;pointer-events:none;border-radius:inherit}
+.post-image.ef-vid-on .ef-feed-vid{opacity:1}
+.post-image.ef-vid-on .ef-vplay-ic{opacity:0}
+.ef-vplay-ic{transition:opacity .2s ease,transform .15s ease}
+.ef-aud small{display:none}
+
+/* ---- no blank bands on posts ---- */
+/* photo carousel: photos fill the frame (no grey bars), the dots sit on the photo instead of in a row of their own */
+.post-card .post-image.ef-car .ef-car-track img,.ef-pv-item .post-image.ef-car .ef-car-track img,.ef-pp-media .ef-car-track img{object-fit:cover}
+.post-image.ef-car .ef-car-dots{position:absolute;left:0;right:0;bottom:9px;padding:0;pointer-events:none}
+.post-image.ef-car .ef-car-dots i{background:#fff;opacity:.55;box-shadow:0 0 3px rgba(0,0,0,.45)}
+.post-image.ef-car .ef-car-dots i.on{opacity:1}
+.ef-car .ef-aud{bottom:10px}
+/* a post without a caption: actions sit right under the picture */
+.post-card .post-image+.engagement-row{margin-top:4px}
+.ef-pp-caption[hidden]{display:none!important}
+@media (max-width:760px){
+  html.ef-on-explore #explore .toolbar{top:0;padding-top:8px}
+}
+.ef-post-preview.ef-no-cap .ef-pp-body{padding-top:2px}
+.ef-post-preview.ef-no-cap .ef-pp-engage.card{margin-top:0;padding-top:4px;border-top:0}
