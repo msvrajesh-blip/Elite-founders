@@ -7,6 +7,7 @@
   "use strict";
   /* a notification opened the app on #open~chat~<id> etc.: keep it for push.js (main.js rewrites the address on start) */
   try { if (/^#open~/.test(location.hash || "")) window.__efOpenLink = location.hash.slice(1); } catch (e) {}
+  window.__efStartUrl = location.href;   /* the address the app was launched with, before main.js rewrites it */
   /* running inside the installed Android app (Trusted Web Activity)? remember it so the website-only bits can hide */
   try {
     if (/^android-app:\/\//.test(document.referrer || "")) localStorage.setItem("ef_twa", "1");
@@ -69,6 +70,7 @@
     var s = e.state || {};
     if (!s.efRoot) return;                  /* not our guard entry: other handlers deal with it */
     e.stopImmediatePropagation();
+    if (document.getElementById("efReels") && window.efReels) { window.efReels.close(); pushBase(curPage()); return; }
     /* a screen closed itself and the browser skipped our guard entry: swallow the event, then put the guard back */
     try { if (window.efOverlaySwallow && window.efOverlaySwallow()) { setTimeout(restoreGuard, 60); return; } } catch (er) {}
     /* Back landed on the bottom entry while Eagle / Networks / a sheet is open: close it, stay on the same page */

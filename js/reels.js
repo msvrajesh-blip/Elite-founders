@@ -259,5 +259,41 @@
     }
   }, true);
   window.addEventListener("popstate", function (e) { if (root) { e.stopImmediatePropagation(); hide(); } }, true);
-  window.efReels = { pending: function () { return !!picked; }, publish: publish, clear: clear, open: open, compress: compress };
+  /* ---------- our own links open inside the app (no browser tab, no restart) ---------- */
+  function bare(h) { return h.replace(/^www\./, ""); }
+  function appLink(raw) {
+    var u; try { u = new URL(raw, location.href); } catch (e) { return null; }
+    if (bare(u.hostname) !== bare(location.hostname) && bare(u.hostname) !== "elitefounders.online") return null;
+    return /^#(share~\w+~[\w-]+|open~[\w~-]+)$/.test(u.hash) ? u.hash : null;
+  }
+  function follow(hash) {
+    var p = hash.slice(1).split("~");
+    if (p[0] === "open") { if (window.efPushOpenLink) window.efPushOpenLink(hash); return; }
+    hide();
+    if (typeof closeChat === "function" && $("chatModal") && $("chatModal").classList.contains("show")) closeChat();
+    var net = document.querySelector(".nw-chat.show,.nw-page.show");
+    if (net) { net.classList.remove("show"); document.documentElement.classList.remove("nw-lock"); }
+    setTimeout(function () { if (window.efOpenShared) window.efOpenShared(p[1], p[2]); }, 250);
+  }
+  window.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]"), hash = a && appLink(a.href);
+    if (!hash) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    follow(hash);
+  }, true);
+  /* a link tapped outside while the app is already running is handed to the open app */
+  if ("launchQueue" in window) {
+    var firstLaunch = true;
+    window.launchQueue.setConsumer(function (p) {
+      var url = p && p.targetURL, boot = firstLaunch; firstLaunch = false;
+      if (!url || (boot && url === window.__efStartUrl)) return;
+      var hash = appLink(url);
+      if (hash) { follow(hash); return; }
+      var u = new URL(url), page = document.getElementById(u.hash.slice(1));
+      if (u.search || u.pathname !== "/" || /access_token=|type=|error_description=/.test(u.hash)) {   /* sign-in / reset links must really load */
+        try { history.replaceState(null, "", url); location.reload(); } catch (e) { location.href = url; }
+      } else if (page && page.classList.contains("page")) showPage(page.id);
+    });
+  }
+  window.efReels = { close: hide, playable: direct, pending: function () { return !!picked; }, publish: publish, clear: clear, open: open, compress: compress };
 })();

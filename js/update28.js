@@ -551,6 +551,8 @@
     var r = null;
     try { r = await c.from(src[0]).select(src[1]).eq("id", id).maybeSingle(); } catch (e) { r = { error: e }; }
     if (!r || r.error || !r.data) { say("That item may have been removed."); return; }
+    /* a shared video post opens on the Reels screen */
+    if (type === "post" && window.efReels && window.efReels.playable(r.data.video_url)) { window.efReels.open(id); return; }
     var x = mapShared(type, r.data);
     try { await attachLikesToItems([x], type); } catch (e) {}
     openItem(type, x, SHARE_TITLE[type]);
