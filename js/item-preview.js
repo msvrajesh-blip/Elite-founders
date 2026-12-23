@@ -420,7 +420,7 @@
     if (t.closest("#ef37Item,#ef37Zoom")) return;
     var card = t.closest('article[data-content-key^="launch:"],article[data-content-key^="startup:"],article[data-content-key^="problem:"]');
     if (!card) return;
-    if (t.closest(".ef-vplay,button,input,textarea,select,label,[data-action],.comments-section,.ef-cta,.ef-link-row,.ef37-crow")) return;
+    if (t.closest("summary,.ef-vplay,button,input,textarea,select,label,[data-action],.comments-section,.ef-cta,.ef-link-row,.ef37-crow")) return;
     var a = t.closest("a");
     if (a && !a.querySelector(".launch-cover")) return;     /* real links keep working; only the cover link opens the page */
     var key = (card.getAttribute("data-content-key") || "").split(":");

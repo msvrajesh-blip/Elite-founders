@@ -45,26 +45,26 @@ function signalCard(x){return `<article class="card step-card"><div class="card-
 function ideaCard(x){
   const skills=Array.isArray(x.skills)?x.skills:String(x.skills||x.category||"").split(",").map(s=>s.trim()).filter(Boolean);
   const isOwn = typeof currentUser!=="undefined" && currentUser && x.profile_id && x.profile_id===currentUser.id;
-  const ownControls = isOwn ? `<div class="meta" style="margin-top:10px;gap:10px"><button class="text-link" data-action="edit-idea" data-idea-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-idea" data-idea-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div>` : "";
+  const ownControls = isOwn ? `<details class="ef-more"><summary aria-label="Post options">⋮</summary><div><button class="text-link" data-action="edit-idea" data-idea-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-idea" data-idea-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div></details>` : "";
   return `<article data-content-key="idea:${escapeHtml(x.id||"")}" class="card idea-card"><div class="idea-icon">◇</div><div><div class="card-label">${escapeHtml(x.type||x.category||"Idea")}</div><h3>${escapeHtml(x.title||"Untitled idea")}</h3>${window.efLinks?window.efLinks.imageHtml(x):""}<p>${escapeHtml(x.text||x.description||"")}</p><div class="skills">${skills.map(s=>`<span class="skill">${escapeHtml(s)}</span>`).join("")}</div><div class="meta">${byLine(x,"by")}<span>EliteFounders</span></div>${window.efLinks?window.efLinks.cardHtml(x,"idea"):""}${ownControls}${engagementBlock("idea",x.id,x.like_count,x.liked_by_me)}</div></article>`
 }
 
 function startupCard(x){
   const isOwn = typeof currentUser!=="undefined" && currentUser && x.profile_id && x.profile_id===currentUser.id;
-  const ownControls = isOwn ? `<div class="meta" style="margin-top:10px;gap:10px"><button class="text-link" data-action="edit-startup" data-startup-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-startup" data-startup-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div>` : "";
+  const ownControls = isOwn ? `<details class="ef-more"><summary aria-label="Post options">⋮</summary><div><button class="text-link" data-action="edit-startup" data-startup-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-startup" data-startup-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div></details>` : "";
   return `<article data-content-key="startup:${escapeHtml(x.id||"")}" class="card"><div class="card-label">Startup news</div><h3>${escapeHtml(x.title||"Untitled")}</h3>${window.efLinks?window.efLinks.imageHtml(x):""}<p>${escapeHtml(x.text||x.description||"")}</p><div class="meta">${byLine(x,"by")}</div>${window.efLinks?window.efLinks.cardHtml(x,"news"):""}${window.ef37?ef37.cardRow("startup",x):""}${ownControls}${engagementBlock("startup",x.id,x.like_count,x.liked_by_me)}</article>`
 }
 
 function toolCard(x){
   const isOwn = typeof currentUser!=="undefined" && currentUser && x.profile_id && x.profile_id===currentUser.id;
-  const ownControls = isOwn ? `<div class="meta" style="margin-top:10px;gap:10px"><button class="text-link" data-action="edit-tool" data-tool-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-tool" data-tool-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div>` : "";
+  const ownControls = isOwn ? `<details class="ef-more"><summary aria-label="Post options">⋮</summary><div><button class="text-link" data-action="edit-tool" data-tool-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-tool" data-tool-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div></details>` : "";
   const safeUrl=normalizeUrl(x.url);
   return `<article data-content-key="tool:${escapeHtml(x.id||"")}" class="card"><div class="card-label">${escapeHtml(x.category||"Tool")}</div><h3>${escapeHtml(x.name||x.title||"Untitled tool")}</h3>${window.efLinks?window.efLinks.imageHtml(x):""}<p>${escapeHtml(x.text||x.description||"")}</p><div class="meta">${byLine(x,"by")}${safeUrl?`<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">Visit tool →</a>`:""}</div>${window.efLinks?window.efLinks.cardHtml(x,"tool"):""}${ownControls}${engagementBlock("tool",x.id,x.like_count,x.liked_by_me)}</article>`
 }
 
 function launchCard(x){
   const isOwn = typeof currentUser!=="undefined" && currentUser && x.profile_id && x.profile_id===currentUser.id;
-  const ownControls = isOwn ? `<div class="meta" style="margin-top:10px;gap:10px"><button class="text-link" data-action="edit-launch" data-launch-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-launch" data-launch-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div>` : "";
+  const ownControls = isOwn ? `<details class="ef-more"><summary aria-label="Post options">⋮</summary><div><button class="text-link" data-action="edit-launch" data-launch-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-launch" data-launch-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div></details>` : "";
   const safeUrl=normalizeUrl(x.url);
   const coverImg = x.image_url || (window.efVideo ? window.efVideo.thumbFor(x) : "");
   let cover = coverImg
@@ -82,7 +82,7 @@ function promoCard(x){return `<article class="card"><div class="card-label">${es
 
 function postCard(x){
   const isOwn = typeof currentUser!=="undefined" && currentUser && x.profile_id && x.profile_id===currentUser.id;
-  const ownControls = isOwn ? `<div class="meta" style="margin-top:10px;gap:10px"><button class="text-link" data-action="edit-post" data-post-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-post" data-post-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div>` : "";
+  const ownControls = isOwn ? `<details class="ef-more"><summary aria-label="Post options">⋮</summary><div><button class="text-link" data-action="edit-post" data-post-id="${escapeHtml(x.id||"")}">Edit</button><button class="text-link" data-action="delete-post" data-post-id="${escapeHtml(x.id||"")}" style="color:#b3413c">Delete</button></div></details>` : "";
   const vbadge = window.efVideo ? window.efVideo.badge(x, { poster: x.image_url, title: (x.caption||"").trim().slice(0,90) || "Video" }) : "";
   const media = (!vbadge && window.efPostMedia && window.efPostMedia.html(x)) || `<div class="post-image${vbadge?" has-video":""}"><img src="${escapeHtml(x.image_url)}" alt="" loading="lazy" decoding="async">${vbadge}</div>`;
   return `<article data-content-key="post:${escapeHtml(x.id||"")}" class="card post-card">${postHeader(x)}${media}${x.caption?`<p class="post-caption">${escapeHtml(x.caption)}</p>`:""}${window.ef37c?ef37c.row(x):""}${window.efLinks?window.efLinks.cardHtml(x,"post"):""}${engagementBlock("post",x.id,x.like_count,x.liked_by_me)}${ownControls}</article>`
