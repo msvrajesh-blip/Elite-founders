@@ -3726,3 +3726,24 @@ html.ef-reels-open .ef-liquid-tabbar,html.ef-reels-open .eg-fab{display:none!imp
 }
 .ef-post-preview.ef-no-cap .ef-pp-body{padding-top:2px}
 .ef-post-preview.ef-no-cap .ef-pp-engage.card{margin-top:0;padding-top:4px;border-top:0}
+
+/* ===== UPDATE 39: capsule composer ===== */
+#chatModal .ef-chat-composer.ef39{flex-wrap:wrap;border:0!important;box-shadow:none!important;background-color:var(--chat-bg,var(--bg))!important;background-image:var(--chat-pattern);background-size:180px 180px}
+#chatModal .ef39>#chatPlusBtn,#chatModal .ef39>.ck-emoji-btn{display:none!important}
+#chatModal .ef39 #chatInput{flex:1;min-width:0;height:48px;border-radius:999px;padding:0 20px;border:1px solid var(--line);background:var(--surface)}
+#chatModal .ef39 #sendMessageBtn{flex:0 0 48px;width:48px;height:48px;min-width:0;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
+#chatModal .ef39 #sendMessageBtn .send-label{display:none}
+#chatModal .ef39 #sendMessageBtn svg{width:21px;height:21px;margin-left:3px}
+#chatModal .ef39.ef39-closed>#sendMessageBtn,#chatModal .ef39.ef39-closed>.ef39-tray{display:none}
+.ef39-tray{flex:0 0 100%;display:flex;justify-content:space-around;padding-top:4px}
+.ef39-tray button{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.ef39-tray i{width:46px;height:46px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
+.ef39-tray svg{width:21px;height:21px}
+/* ===== UPDATE 39: 3-dot post menu ===== */
+article.card:has(>.ef-more){position:relative}
+article.card:has(>.ef-more)>:first-child:not(a):not([class*="image"]):not([class*="media"]){padding-right:46px}
+.ef-more{position:absolute;top:10px;right:10px;z-index:5}
+.ef-more>summary{list-style:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:22px;line-height:1;cursor:pointer;background:var(--surface);color:var(--ink)}
+.ef-more>summary::-webkit-details-marker{display:none}
+.ef-more>div{position:absolute;right:0;top:40px;min-width:140px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.2)}
+.ef-more>div button{display:block;width:100%;text-align:left;padding:11px 12px;text-decoration:none}
