@@ -31,17 +31,23 @@ function renderBoard(){
   grid.innerHTML=list.length?list.map(ideaCard).join(""):`<div class="empty" style="grid-column:1/-1">Nothing here yet. Be the first to post.</div>`;
 }
 
+/* Rebuild only when the cards really changed: rebuilding made avatars and badges blink. */
+function efPut(el,html){
+  if(el.__efHtml===html&&el.__efFirst&&el.__efFirst.parentNode===el)return;
+  el.innerHTML=html;el.__efHtml=html;el.__efFirst=el.firstElementChild;
+}
+
 function renderPeople(){
   const input=document.getElementById("peopleSearch");
   const q=(input?.value||"").trim().toLowerCase();
   const arr=dbPeople.filter(x=>`${x.name||""} ${x.offer||""} ${x.looking_for||""}`.toLowerCase().includes(q));
   const grid=document.getElementById("peopleGrid");
   if(!grid)return;
-  grid.innerHTML=arr.length
+  efPut(grid,arr.length
     ?arr.map(personCard).join("")
-    :`<div class="empty" style="grid-column:1/-1">No profiles found yet.</div>`;
+    :`<div class="empty" style="grid-column:1/-1">No profiles found yet.</div>`);
   const homePeople=document.getElementById("homePeople");
-  if(homePeople) homePeople.innerHTML=dbPeople.slice(0,10).map(personCard).join("") || emptyRail("New builder profiles will appear here.");
+  if(homePeople) efPut(homePeople,dbPeople.slice(0,10).map(personCard).join("") || emptyRail("New builder profiles will appear here."));
 }
 
 let category="All";
