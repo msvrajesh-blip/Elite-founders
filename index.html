@@ -98,7 +98,7 @@
   if(home&&!cached){var r=document.documentElement;r.classList.add("ef-boot");if(tok)r.classList.add("ef-boot-in")}
 }catch(e){}})();
 </script>
-<link rel="stylesheet" href="css/elitefounders.css?v=56">
+<link rel="stylesheet" href="css/elitefounders.css?v=57">
 <style>#people.page.active:not(.ef-swipe-next):not(.ef-swipe-prev){animation:none}</style>
 <style id="efLoaderCss">
 #loadingScreen{position:fixed;inset:0;z-index:300;background:#eef3f8;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .22s ease}
@@ -159,7 +159,7 @@ html[data-theme="dark"] #loadingScreen{background:#12110d}html[data-theme="dark"
   </nav>
   <div class="drawer-section">Community</div>
   <nav class="drawer-nav">
-    <button data-page="profile">My Profile</button><button type="button" data-action="ef-settings">Settings</button><button data-page="promote">Promote your company</button>
+    <button data-page="profile">My Profile</button><button type="button" data-action="ef-settings">Settings</button><button data-page="promote">Promote your company</button><button type="button" data-action="ef-feedback">Send feedback</button>
   </nav>
 </aside>
 
@@ -182,7 +182,7 @@ html[data-theme="dark"] #loadingScreen{background:#12110d}html[data-theme="dark"
   <div class="hero-note"><strong>A small community, built in the open.</strong><p>Every post, launch and profile here comes from a member. Share what you're working on and see who replies.</p></div>
  </div>
  <div class="section"><div class="section-head"><div><div class="section-title">How it works</div><div class="section-sub">Three things you can do here today.</div></div><button class="text-link" data-action="page-explore">Start exploring →</button></div><div class="grid" id="homeSignals"></div></div>
- <div class="section"><div class="section-head"><div><div class="section-title">Latest posts</div><div class="section-sub">What members are working on and asking.</div></div><button class="text-link" data-action="page-explore">Explore posts →</button></div><div class="horizontal-rail" id="homePosts" aria-label="Community posts"></div></div>
+ <div class="section" style="display:none"><div class="section-head"><div><div class="section-title">Latest posts</div><div class="section-sub">What members are working on and asking.</div></div><button class="text-link" data-action="page-explore">Explore posts →</button></div><div class="horizontal-rail" id="homePosts" aria-label="Community posts"></div></div>
  <div class="section"><div class="section-head"><div><div class="section-title">Founder launches</div><div class="section-sub">Products and side projects members have shipped.</div></div><button class="text-link" data-action="page-launches">See launches →</button></div><div class="horizontal-rail" id="homeLaunches" aria-label="Founder launches"></div></div>
  <div class="section"><div class="section-head"><div><div class="section-title">Ideas to build</div><div class="section-sub">Ideas that need a co-founder or a developer.</div></div><button class="text-link" data-e37go="ideas">See all ideas →</button></div><div class="horizontal-rail" id="homeIdeas"></div></div>
  <div class="section"><div class="section-head"><div><div class="section-title">Meet builders</div><div class="section-sub">Members open to collaborating.</div></div><button class="text-link" data-action="page-people">Meet everyone →</button></div><div class="horizontal-rail" id="homePeople"></div></div>
@@ -204,7 +204,7 @@ html[data-theme="dark"] #loadingScreen{background:#12110d}html[data-theme="dark"
 
 <section class="page" id="people" aria-label="People"><div class="toolbar ef-people-search"><div class="search"><input id="peopleSearch" placeholder="Search people..." data-input-action="people-search"></div></div><div class="grid" id="peopleGrid"></div></section>
 
-<section class="page" id="promote"><div class="ef-under-construction" role="status"><span class="ef-construction-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 12h6M9 16h6"/></svg></span><span><strong>Under construction</strong><small>Company promotion and featured listings are still being improved. Some options may be limited while this area is in development.</small></span></div><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" data-action="openPromo">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
+<section class="page" id="promote"><div class="page-head"><div class="kicker">For companies</div><h1>Promote</h1><p>Introduce your company, website or product to a focused community of technology-minded people.</p></div><div class="promo-box"><div><h2>Put your work in front of builders.</h2><p>Promotion requests are reviewed manually. Approved companies can be featured in the community.</p></div><button class="btn primary" data-action="openPromo">Request a feature</button></div><div class="section"><div class="section-head"><div><div class="section-title">Featured</div><div class="section-sub">Current community features.</div></div></div><div class="grid" id="promoGrid"></div></div></section>
 
 <section class="page" id="about">
  <div class="page-head">
@@ -469,7 +469,7 @@ html[data-theme="dark"] #loadingScreen{background:#12110d}html[data-theme="dark"
 <div class="modal efa-modal" id="signupModal" role="dialog" aria-modal="true" aria-label="Create account"><div class="efa efa-signup" id="efaSignup"><div class="efa-glow" aria-hidden="true"></div><span class="efa-arc efa-arc-a" aria-hidden="true"></span><span class="efa-arc efa-arc-b" aria-hidden="true"></span><button type="button" class="efa-back" data-action="signup-back" aria-label="Back"><svg class="efa-i " aria-hidden="true"><use href="#efa-back"/></svg></button><header class="efa-brand efa-brand-sm"><span class="efa-emblem"><img src="/auth/emblem.png?v=49" width="260" height="205" alt="The EliteFounders" decoding="async"></span><div class="efa-word"><span class="efa-the">The</span><span class="efa-name">Elite<b>Founders</b></span></div><p class="efa-tag"><i></i><span>Ideas become something bigger</span><i></i></p></header><section class="efa-panel"><h1 class="efa-h efa-h-c">Create Account</h1><p class="efa-p efa-p-c" id="efaSignupSub">Join the founder community and become part of something bigger.</p><div class="efa-steps" aria-hidden="true"><span id="efaStepLabel">Step 1 of 2</span><div class="efa-bar"><i id="efaBar"></i></div></div><div class="setup-step active" id="setupMeet"><div class="efa-field"><svg class="efa-i efa-lead" aria-hidden="true"><use href="#efa-user"/></svg><input id="meetName" type="text" autocomplete="name" placeholder="Full Name" aria-label="Full Name" maxlength="80"></div><div class="efa-field"><svg class="efa-i efa-lead" aria-hidden="true"><use href="#efa-at"/></svg><input id="meetInstagram" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Instagram ID (required)" aria-label="Instagram ID, required" aria-required="true" required maxlength="60"></div><p class="efa-q"><svg class="efa-i " aria-hidden="true"><use href="#efa-target"/></svg><b>What are you building?</b><em>(Optional)</em></p><div class="efa-chips" role="group" aria-label="What are you building?"><div class="efa-chiprow"><button type="button" class="efa-chip" data-chip="startup" data-label="Startup" aria-pressed="false" style="--i:0"><svg class="efa-i " aria-hidden="true"><use href="#efa-rocket"/></svg><span>Startup</span></button><button type="button" class="efa-chip" data-chip="project" data-label="Project" aria-pressed="false" style="--i:1"><svg class="efa-i " aria-hidden="true"><use href="#efa-code"/></svg><span>Project</span></button><button type="button" class="efa-chip" data-chip="idea" data-label="Idea" aria-pressed="false" style="--i:2"><svg class="efa-i " aria-hidden="true"><use href="#efa-bulb"/></svg><span>Idea</span></button></div><div class="efa-chiprow efa-chiprow2"><button type="button" class="efa-chip" data-chip="cofounder" data-label="Looking for Co-founders" aria-pressed="false" style="--i:3"><svg class="efa-i " aria-hidden="true"><use href="#efa-case"/></svg><span>Looking for<br>Co-founders</span></button><button type="button" class="efa-chip" data-chip="developer" data-label="Developer" aria-pressed="false" style="--i:4"><svg class="efa-i " aria-hidden="true"><use href="#efa-team"/></svg><span>Developer</span></button><button type="button" class="efa-chip" data-chip="student" data-label="Student" aria-pressed="false" style="--i:5"><svg class="efa-i " aria-hidden="true"><use href="#efa-cap"/></svg><span>Student</span></button></div></div><button type="button" class="efa-btn" data-action="next-profile"><span class="efa-btn-t">Continue</span><svg class="efa-i " aria-hidden="true"><use href="#efa-arrow"/></svg></button><div class="efa-or"><span>or continue with</span></div><div class="efa-social"><button type="button" class="efa-soc efa-soc2" data-action="google"><svg class="efa-i " aria-hidden="true"><use href="#efa-google"/></svg><span>Continue with<br>Google</span></button><button type="button" class="efa-soc efa-soc2" data-action="github"><svg class="efa-i " aria-hidden="true"><use href="#efa-github"/></svg><span>Continue with<br>GitHub</span></button></div></div><div class="setup-step" id="setupAccount"><div class="efa-field"><svg class="efa-i efa-lead" aria-hidden="true"><use href="#efa-mail"/></svg><input id="signupEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Email Address" aria-label="Email Address"></div><div class="efa-field"><svg class="efa-i efa-lead" aria-hidden="true"><use href="#efa-lock"/></svg><input id="signupPassword" type="password" autocomplete="new-password" placeholder="Password" aria-label="Password"><button type="button" class="efa-eye" data-action="toggle-pass" data-target="signupPassword" aria-label="Show password" aria-pressed="false"><svg class="efa-i efa-eye-off" aria-hidden="true"><use href="#efa-eye-off"/></svg><svg class="efa-i efa-eye-on" aria-hidden="true"><use href="#efa-eye"/></svg></button></div><div class="efa-field"><svg class="efa-i efa-lead" aria-hidden="true"><use href="#efa-lock"/></svg><input id="signupConfirm" type="password" autocomplete="new-password" placeholder="Confirm Password" aria-label="Confirm Password"><button type="button" class="efa-eye" data-action="toggle-pass" data-target="signupConfirm" aria-label="Show password" aria-pressed="false"><svg class="efa-i efa-eye-off" aria-hidden="true"><use href="#efa-eye-off"/></svg><svg class="efa-i efa-eye-on" aria-hidden="true"><use href="#efa-eye"/></svg></button></div><p class="efa-hint">Use at least 6 characters.</p><button type="button" class="efa-btn" id="efaCreate" data-action="create-account"><span class="efa-btn-t">Create Account</span><svg class="efa-i " aria-hidden="true"><use href="#efa-arrow"/></svg><span class="efa-spin" aria-hidden="true"></span></button></div><p class="efa-switch">Already have an account? <button type="button" class="efa-link" data-action="openLogin">Sign In<svg class="efa-i " aria-hidden="true"><use href="#efa-arrow"/></svg></button></p></section><img class="efa-city" src="/auth/skyline.png?v=49" width="852" height="111" alt="" aria-hidden="true" decoding="async"></div><div class="modal-box auth-box ef-auth2 efa-edit"><div class="modal-head"><div><b id="signupTitle">Create your account</b><div class="auth-sub" id="signupSub">Set up your founder profile.</div></div><button type="button" class="close" data-action="close-signup" aria-label="Close">×</button></div><div class="setup-step" id="setupProfile"><div class="step-indicator">Step 2 of 2 · Profile</div>
 <section class="epf-hero"><div class="epf-cover" aria-hidden="true"></div><div class="epf-who"><div class="epf-avatar"><div class="photo-preview" id="setupPhotoPreview">Photo</div><label class="epf-cam" for="profilePhotoInput" aria-label="Choose photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.2-1.8h6.2L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg></label><input id="profilePhotoInput" type="file" accept="image/*" style="display:none"></div><div class="epf-id"><b id="epfName">Your name</b><span id="epfTag">Add a tagline</span></div></div><div class="epf-photo-actions"><label class="epf-pill" for="profilePhotoInput">Change photo</label><button type="button" class="epf-pill epf-ghost" data-action="skip-photo">Remove photo</button></div><div class="epf-strength"><div class="epf-strength-top"><span>Profile strength</span><b id="epfPct">0%</b></div><div class="epf-meter"><i id="epfBar"></i></div><small id="epfHint">Next: Add your name</small></div></section>
 <section class="epf-card"><h3 class="epf-h">Basics</h3><p class="epf-sub">How people see you in the community.</p><div class="field full"><label for="signupName">Full name</label><input id="signupName" autocomplete="name" placeholder="Your name"></div><div class="field full"><label for="signupTagline">Tagline</label><input id="signupTagline" placeholder="e.g. Founder · Builder · AI Enthusiast"></div><div class="field full"><label for="signupLocation">Location <span style="font-weight:500;opacity:.8">(optional)</span></label><input id="signupLocation" placeholder="e.g. Hyderabad, India"></div></section>
-<section class="epf-card"><h3 class="epf-h">About you</h3><p class="epf-sub">Help the right people find you.</p><div class="field full"><label for="signupBio">About / bio</label><textarea id="signupBio" placeholder="A short bio about you and what you're working on"></textarea></div><div class="field full"><label for="signupOffer">What can you offer?</label><textarea id="signupOffer" placeholder="Skills, experience, resources, services or knowledge you can bring"></textarea></div><div class="field full"><label for="signupLooking">What are you looking for?</label><textarea id="signupLooking" placeholder="Co-founders, developers, designers, ideas, feedback, opportunities..."></textarea></div></section>
+<section class="epf-card"><h3 class="epf-h">About you</h3><p class="epf-sub">Help the right people find you.</p><div class="field full"><label for="signupBio">About / bio</label><textarea id="signupBio" placeholder="A short bio about you and what you're working on"></textarea></div><div class="field full"><label for="signupOffer">What can you offer?</label><textarea id="signupOffer" placeholder="Words, separated by commas: AI, Web apps, Design"></textarea></div><div class="field full"><label for="signupLooking">What are you looking for?</label><textarea id="signupLooking" placeholder="Words, separated by commas: Co-founder, Marketer"></textarea></div></section>
 <section class="epf-card"><h3 class="epf-h">Links &amp; contact</h3><p class="epf-sub">Shown on your profile so people can reach you.</p><div class="field full"><label for="signupInstagram">Instagram ID <span style="font-weight:700;color:#c0392b" aria-hidden="true">*</span> <span style="font-weight:500;opacity:.8">(required)</span></label><input id="signupInstagram" placeholder="@yourhandle or full link" aria-required="true" required maxlength="60"></div><div class="field full"><label for="signupContactEmail">Contact email <span style="font-weight:500;opacity:.8">(optional, shown publicly)</span></label><input id="signupContactEmail" type="email" placeholder="you@example.com"></div><div class="field full" id="accountEmailField" style="display:none"><label for="signupAccountEmail">Account email (used to sign in)</label><input id="signupAccountEmail" type="email" autocomplete="email" placeholder="you@example.com"><div class="epf-note">Changing this sends a confirmation link to your new email. The change only applies once you click it.</div></div></section>
 <section class="epf-card"><h3 class="epf-h">Projects</h3><p class="epf-sub">What you have built or are building.</p><div class="project-inputs" id="projectInputs"><div class="project-row-full"><div class="project-row"><input class="project-icon" placeholder="◆" maxlength="4"><input class="project-name" placeholder="Project name"><button type="button" class="remove-project" data-action="remove-project">×</button></div><div class="project-sub-grid"><input class="project-url" placeholder="Project link (https://)"><input class="project-tags" placeholder="Tags, comma separated"><select class="project-status"><option value="Building">Building</option><option value="Launched">Launched</option></select></div></div></div><button type="button" class="add-project" data-action="add-project">+ Add another project</button></section>
 <div class="setup-actions epf-bar"><button class="btn" data-action="close-signup">Cancel</button><button class="btn primary" data-action="finish-profile">Create profile</button></div></div></div></div><div class="modal" id="promoModal"><div class="modal-box"><div class="modal-head"><div><b>Request a feature</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Send the details and the team can review them.</div></div><button class="close" data-action="close-promo">×</button></div><div class="form-grid"><div class="field"><label>Company</label><input id="promoCompany" placeholder="Company name"></div><div class="field"><label>Website</label><input id="promoWebsite" placeholder="https://"></div><div class="field full"><label>Description</label><textarea id="promoDesc" placeholder="Tell us briefly about your company or product"></textarea></div><div class="field full"><label>Contact</label><input id="promoContact" placeholder="Instagram / email"></div></div><button class="btn primary" style="width:100%;margin-top:16px" data-action="submit-promo">Submit request</button></div></div>
@@ -548,54 +548,54 @@ html[data-theme="dark"] #loadingScreen{background:#12110d}html[data-theme="dark"
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<script src="js/links-core.js?v=56"></script>
-<script src="js/post-media.js?v=56"></script>
-<script src="js/fastboot.js?v=56"></script>
-<script src="js/chat-docs.js?v=56"></script>
-<script src="js/boot.js?v=56"></script>
-<script src="js/nav.js?v=56"></script>
-<script src="js/data.js?v=56"></script>
-<script src="js/render.js?v=56"></script>
-<script src="js/auth.js?v=56"></script>
-<script src="js/push-notify.js?v=56"></script>
-<script src="js/badges.js?v=56"></script>
-<script src="js/analytics.js?v=56"></script>
-<script src="js/main.js?v=56"></script>
-<script src="js/pwa.js?v=56"></script>
-<script src="js/extras.js?v=56"></script>
-<script src="js/challenge.js?v=56"></script>
-<script src="js/verified.js?v=56"></script>
-<script src="js/create-sheet.js?v=56"></script>
-<script src="js/chat-media.js?v=56"></script>
-<script src="js/chatkit.js?v=56"></script>
-<script src="js/update9.js?v=56"></script>
-<script src="js/chat-actions.js?v=56"></script>
-<script src="js/post-preview.js?v=56"></script>
-<script src="js/update2.js?v=56"></script>
-<script src="js/update3.js?v=56"></script>
-<script src="js/update4.js?v=56"></script>
-<script src="js/update5.js?v=56"></script>
-<script src="js/eagle.js?v=56"></script>
-<script src="js/theme.js?v=56"></script>
-<script src="js/palette.js?v=56"></script>
-<script src="js/networks.js?v=56"></script>
-<script src="js/onboarding.js?v=56"></script>
-<script src="js/push.js?v=56"></script>
-<script src="js/message-alert.js?v=56"></script>
-<script src="js/premium.js?v=56"></script>
-<script src="js/feedback.js?v=56"></script>
-<script src="js/editprofile.js?v=56"></script>
-<script src="js/update28.js?v=56"></script>
-<script src="js/update39.js?v=56"></script>
-<script src="js/update29.js?v=56"></script>
-<script src="js/calls.js?v=56"></script>
-<script src="js/reels.js?v=56"></script>
-<script src="js/video.js?v=56"></script>
-<script src="js/item-preview.js?v=56"></script>
-<script src="js/opportunity.js?v=56"></script>
-<script src="js/collab.js?v=56"></script>
-<script src="js/desktop.js?v=56"></script>
-<script src="js/swipe-tabs.js?v=56"></script>
-<script src="js/feed-motion.js?v=56"></script>
+<script src="js/links-core.js?v=57"></script>
+<script src="js/post-media.js?v=57"></script>
+<script src="js/fastboot.js?v=57"></script>
+<script src="js/chat-docs.js?v=57"></script>
+<script src="js/boot.js?v=57"></script>
+<script src="js/nav.js?v=57"></script>
+<script src="js/data.js?v=57"></script>
+<script src="js/render.js?v=57"></script>
+<script src="js/auth.js?v=57"></script>
+<script src="js/push-notify.js?v=57"></script>
+<script src="js/badges.js?v=57"></script>
+<script src="js/analytics.js?v=57"></script>
+<script src="js/main.js?v=57"></script>
+<script src="js/pwa.js?v=57"></script>
+<script src="js/extras.js?v=57"></script>
+<script src="js/challenge.js?v=57"></script>
+<script src="js/verified.js?v=57"></script>
+<script src="js/create-sheet.js?v=57"></script>
+<script src="js/chat-media.js?v=57"></script>
+<script src="js/chatkit.js?v=57"></script>
+<script src="js/update9.js?v=57"></script>
+<script src="js/chat-actions.js?v=57"></script>
+<script src="js/post-preview.js?v=57"></script>
+<script src="js/update2.js?v=57"></script>
+<script src="js/update3.js?v=57"></script>
+<script src="js/update4.js?v=57"></script>
+<script src="js/update5.js?v=57"></script>
+<script src="js/eagle.js?v=57"></script>
+<script src="js/theme.js?v=57"></script>
+<script src="js/palette.js?v=57"></script>
+<script src="js/networks.js?v=57"></script>
+<script src="js/onboarding.js?v=57"></script>
+<script src="js/push.js?v=57"></script>
+<script src="js/message-alert.js?v=57"></script>
+<script src="js/premium.js?v=57"></script>
+<script src="js/feedback.js?v=57"></script>
+<script src="js/editprofile.js?v=57"></script>
+<script src="js/update28.js?v=57"></script>
+<script src="js/update39.js?v=57"></script>
+<script src="js/update29.js?v=57"></script>
+<script src="js/calls.js?v=57"></script>
+<script src="js/reels.js?v=57"></script>
+<script src="js/video.js?v=57"></script>
+<script src="js/item-preview.js?v=57"></script>
+<script src="js/opportunity.js?v=57"></script>
+<script src="js/collab.js?v=57"></script>
+<script src="js/desktop.js?v=57"></script>
+<script src="js/swipe-tabs.js?v=57"></script>
+<script src="js/feed-motion.js?v=57"></script>
 </body>
 </html>
