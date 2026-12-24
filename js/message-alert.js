@@ -134,6 +134,11 @@
           if (kind === "chat") { if (target && typeof openChat === "function") openChat(target); }
           else if (kind === "network") { if (window.efNetworks) { window.efNetworks.open(); if (target) window.efNetworks.openNetwork(target); } }
           else if (kind === "follow") { if (target && typeof viewProfile === "function") viewProfile(target); else if (typeof openNotifications === "function") openNotifications(); }
+          else if (kind === "activity" && target && target.indexOf("~") > 0) {
+            var p = target.split("~");
+            if (p[0] === "problem" && window.efOpportunity) window.efOpportunity.openProblem(p[1]);
+            else if (window.efOpenShared) window.efOpenShared(p[0], p[1]);
+          }
           else if (typeof openNotifications === "function") openNotifications();
         } catch (x) {}
       });
@@ -280,7 +285,7 @@
       if (n.created_at && (!actSince || n.created_at > actSince)) actSince = n.created_at;
       if (document.hidden) return;
       var p = await personOf(n.actor_id), a = actText(n);
-      show({ kind: String(n.type).toLowerCase() === "follow" ? "follow" : "activity", target: n.actor_id, name: p.name || "The EliteFounders", avatar: p.avatar_url, text: a.text, icon: a.icon, sound: "activity" });
+      show({ kind: String(n.type).toLowerCase() === "follow" ? "follow" : "activity", target: String(n.type).toLowerCase() !== "follow" && n.post_id ? n.post_type + "~" + n.post_id : n.actor_id, name: p.name || "The EliteFounders", avatar: p.avatar_url, text: a.text, icon: a.icon, sound: "activity" });
     } catch (e) { console.warn("activity alert:", e && e.message); }
   }
   async function actPoll() {
@@ -293,7 +298,7 @@
         if (b && !b.error && me() === uid) actSince = (b.data && b.data[0] && b.data[0].created_at) || new Date().toISOString();
         return;
       }
-      var r = await sb().from("notifications").select("id,recipient_id,actor_id,type,post_type,preview,created_at").eq("recipient_id", uid).eq("read", false).gt("created_at", actSince).order("created_at", { ascending: true }).limit(10);
+      var r = await sb().from("notifications").select("id,recipient_id,actor_id,type,post_type,post_id,preview,created_at").eq("recipient_id", uid).eq("read", false).gt("created_at", actSince).order("created_at", { ascending: true }).limit(10);
       if (!r || r.error || !r.data || me() !== uid) return;
       for (var i = 0; i < r.data.length; i++) { await onActivity({ new: r.data[i] }); if (r.data[i].created_at > actSince) actSince = r.data[i].created_at; }
     } catch (e) {} finally { actPolling = false; }

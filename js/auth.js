@@ -797,8 +797,8 @@ async function finishProfileSetup() {
     contact_email: document.getElementById("signupContactEmail").value.trim(),
     location: document.getElementById("signupLocation").value.trim(),
     bio: document.getElementById("signupBio").value.trim(),
-    offer: document.getElementById("signupOffer").value.trim(),
-    looking_for: document.getElementById("signupLooking").value.trim()
+    offer: efTags(document.getElementById("signupOffer").value).join(", "),
+    looking_for: efTags(document.getElementById("signupLooking").value).join(", ")
   };
 
   const button = document.querySelector("#setupProfile .btn.primary");
@@ -1311,9 +1311,9 @@ function renderProfile(p, isOwn = true) {
   document.getElementById("statFollowing").textContent = p.following_count || 0;
   document.getElementById("statLikes").textContent = p.likes_received || 0;
 
-  document.getElementById("highlightOffer").textContent = p.offer || "Add your skills, experience or resources.";
+  document.getElementById("highlightOffer").innerHTML = efTagChips(p.offer) || "Add your skills, experience or resources.";
   document.getElementById("highlightOffer").classList.toggle("profile-empty", !p.offer);
-  document.getElementById("highlightLooking").textContent = p.looking_for || "Add the people, skills or opportunities you want.";
+  document.getElementById("highlightLooking").innerHTML = efTagChips(p.looking_for) || "Add the people, skills or opportunities you want.";
   document.getElementById("highlightLooking").classList.toggle("profile-empty", !p.looking_for);
   document.getElementById("highlightBio").textContent = p.bio || "Add a short bio.";
   document.getElementById("highlightBio").classList.toggle("profile-empty", !p.bio);

@@ -47,6 +47,7 @@
   }
   async function send() {
     var row = payload(); $("efFbSend").disabled = true; $("efFbSend").textContent = "Sending...";
+    setTimeout(function () { $("efFbSend").textContent = "Send feedback"; }, 1500);
     try { await post(row); say("Thank you for your feedback!"); }
     catch (e) { ls("ef_feedback_pending", JSON.stringify(row)); say("Thanks! We will send it as soon as you are online."); }
     close();
@@ -60,6 +61,18 @@
     requestAnimationFrame(function () { w.classList.add("show"); });
     return true;
   };
+  window.efOpenFeedback = function () {
+    api = null; rating = 0;
+    var w = sheet(); w.querySelector(".ef-fb-title").textContent = "Send feedback";
+    $("efFbText").value = ""; $("efFbSend").textContent = "Send feedback"; paint();
+    requestAnimationFrame(function () { w.classList.add("show"); });
+  };
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest('[data-action="ef-feedback"]')) return;
+    if (typeof closeMenu === "function") closeMenu();
+    else { var bd = document.getElementById("backdrop"); if (bd) bd.click(); }
+    window.efOpenFeedback();
+  });
   /* retry an answer that could not be sent earlier */
   setTimeout(function () {
     var p = ls("ef_feedback_pending"); if (!p) return;

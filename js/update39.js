@@ -17,13 +17,19 @@
       tray.appendChild(b);
     });
     c.appendChild(tray);
+    var plus = document.createElement("button");
+    plus.type = "button"; plus.className = "ef-chat-attach ef-plus ef39-plus"; plus.setAttribute("aria-label", "Add photo, file or poll");
+    plus.innerHTML = svg("M12 5v14M5 12h14"); c.insertBefore(plus, input);
     var set = function (open) {
-      c.classList.toggle("ef39-closed", !open);
-      input.placeholder = open ? "Write a message…" : "Send a message";
+      c.classList.toggle("ef39-closed", !open); plus.classList.toggle("open", open); plus.setAttribute("aria-expanded", open);
     };
-    c.classList.add("ef39"); set(false);
-    input.addEventListener("click", function () { set(true); });
-    input.addEventListener("focus", function () { set(true); });
+    c.classList.add("ef39"); input.placeholder = "Write a message…"; set(false);
+    var keepKeyboard = function (e) { e.preventDefault(); };
+    plus.addEventListener("mousedown", keepKeyboard);
+    document.getElementById("sendMessageBtn").addEventListener("mousedown", keepKeyboard);
+    plus.addEventListener("click", function () { set(c.classList.contains("ef39-closed")); });
+    input.addEventListener("focus", function () { set(false); });
+    tray.addEventListener("pointerup", function () { setTimeout(function () { set(false); }, 60); });
     tray.addEventListener("mousedown", function (e) { e.preventDefault(); });
     tray.addEventListener("click", function (e) {
       var b = e.target.closest("[data-ef39]"); if (!b) return;
@@ -33,7 +39,7 @@
       if (act === "doc") document.getElementById("chatDocInput").click();
       if (act === "emoji") setTimeout(function () { var em = c.querySelector(".ck-emoji-btn"); if (em) em.click(); }, 0);
     });
-    document.getElementById("chatMessages").addEventListener("click", function () { if (!input.value.trim()) { set(false); input.blur(); } });
+    document.getElementById("chatMessages").addEventListener("click", function () { set(false); if (!input.value.trim()) input.blur(); });
     new MutationObserver(function () { if (!modal.classList.contains("show")) set(false); }).observe(modal, { attributes: true, attributeFilter: ["class"] });
   }
   /* close post menus on outside tap or after choosing */

@@ -257,6 +257,7 @@ document.addEventListener("click", async (event)=>{
     }
     else if(action==="open-notification-target"){
       closeModal("notificationsModal");
+      if(window.efOpenShared && ["post","idea","startup","tool","launch"].includes(el.dataset.targetType)){ await window.efOpenShared(el.dataset.targetType, el.dataset.targetId); return; }
       showPage("explore");
       const targetType=el.dataset.targetType, targetId=el.dataset.targetId;
       if(typeof loadCommunityData==="function") await loadCommunityData();
@@ -312,14 +313,19 @@ document.addEventListener("click", async (event)=>{
    PROMO REQUEST (opens the user's email app with the details filled in)
    ========================================================= */
 
-function submitPromoRequest(){
+async function submitPromoRequest(){
   const val=id=>(document.getElementById(id)?.value||"").trim();
-  const company=val("promoCompany"), website=val("promoWebsite"), desc=val("promoDesc"), contact=val("promoContact");
-  if(!company||!contact){ toast("Please add your company name and a contact"); return; }
-  const body=`Company: ${company}\nWebsite: ${website||"-"}\nContact: ${contact}\n\n${desc||"(no description)"}`;
-  window.location.href=`mailto:msvrajesh2010@gmail.com?subject=${encodeURIComponent("Feature request: "+company)}&body=${encodeURIComponent(body)}`;
-  closeModal("promoModal");
-  toast("Opening your email app to send the request");
+  const row={company:val("promoCompany").slice(0,160),website:val("promoWebsite").slice(0,300)||null,description:val("promoDesc").slice(0,2000)||null,contact:val("promoContact").slice(0,300)};
+  if(!row.company||!row.contact){ toast("Please add your company name and a contact"); return; }
+  if(!requireSupabase()) return;
+  const btn=document.querySelector('[data-action="submit-promo"]'); if(btn){ if(btn.disabled) return; btn.disabled=true; }
+  try{
+    const {error}=await efSupabase.from("promo_requests").insert(row);
+    if(error) throw error;
+    ["promoCompany","promoWebsite","promoDesc","promoContact"].forEach(id=>{const f=document.getElementById(id);if(f)f.value="";});
+    closeModal("promoModal"); toast("Request sent. We will review it soon.");
+  }catch(e){ toast("Could not send your request. Please try again."); }
+  finally{ if(btn) btn.disabled=false; }
 }
 
 /* =========================================================

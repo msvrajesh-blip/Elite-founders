@@ -255,7 +255,7 @@
     var list = $("inboxList"); if (!list) return;
     var q = IB.q.trim().toLowerCase(), html;
     if (q) {
-      var res = people().filter(function (p) { return p && p.id && p.id !== uid() && (String(p.name || "") + " " + String(p.offer || "") + " " + String(p.looking_for || "")).toLowerCase().indexOf(q) >= 0; }).slice(0, 25);
+      var res = people().filter(function (p) { return p && p.id && p.id !== uid() && efMatch(p, q); }).slice(0, 25);
       html = res.length ? '<div class="ef4-group">People</div>' + res.map(personRow).join("") : emptyBox("No builders found", "Try a different name or skill.");
     } else if (!TH.loaded) {
       html = TH.error ? emptyBox("Could not load messages", "Check your connection and try again.", '<div style="margin-top:12px"><button type="button" class="ef4-btn primary" data-ef4="retry-threads">Try again</button></div>') : skeletonRows(6);

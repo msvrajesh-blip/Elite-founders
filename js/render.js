@@ -19,7 +19,7 @@ function renderAll(){
   if(homePeople) homePeople.innerHTML=(dbPeople.slice(0,10).map(personCard).join("")) || emptyRail("New builder profiles will appear here.");
   renderBoard();
   document.getElementById("launchGrid").innerHTML=visibleLaunches.map(launchCard).join("")||`<div class="empty" style="grid-column:1/-1">No launches yet. Be the first to launch your product.</div>`;
-  document.getElementById("promoGrid").innerHTML=`<div class="empty" style="grid-column:1/-1">No featured companies yet. Request a feature to appear here.</div>`;
+  efPromos(`<div class="empty" style="grid-column:1/-1">No featured companies yet. Request a feature to appear here.</div>`);
   renderPeople();renderExplore();
 }
 
@@ -40,7 +40,7 @@ function efPut(el,html){
 function renderPeople(){
   const input=document.getElementById("peopleSearch");
   const q=(input?.value||"").trim().toLowerCase();
-  const arr=dbPeople.filter(x=>`${x.name||""} ${x.offer||""} ${x.looking_for||""}`.toLowerCase().includes(q));
+  const arr=dbPeople.filter(x=>efMatch(x,q));
   const grid=document.getElementById("peopleGrid");
   if(!grid)return;
   efPut(grid,arr.length
@@ -125,4 +125,13 @@ function openMenu(){
 function closeMenu(){
   document.getElementById("drawer").classList.remove("show");
   document.getElementById("backdrop").classList.remove("show")
+}
+var efPromoHtml="",efPromoAt=0;
+function efPromos(empty){
+  const g=document.getElementById("promoGrid"); if(!g) return;
+  g.innerHTML=efPromoHtml||empty;
+  if(Date.now()-efPromoAt<30000) return;
+  let c=null; try{c=efSupabase;}catch(e){} if(!c) return;
+  efPromoAt=Date.now();
+  c.from("promos").select("name,label,text").order("created_at",{ascending:false}).limit(30).then(r=>{ if(r.error) return; efPromoHtml=(r.data||[]).map(promoCard).join(""); g.innerHTML=efPromoHtml||empty; });
 }

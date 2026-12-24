@@ -76,7 +76,7 @@ function launchCard(x){
   return `<article data-content-key="launch:${escapeHtml(x.id||"")}" class="card">${coverLinked}<div class="card-label">${escapeHtml(x.category||"Launch")}</div><h3>${escapeHtml(x.title||"Untitled launch")}</h3><p>${escapeHtml(x.text||x.description||"")}</p><div class="meta">${byLine(x,"Built by")}${safeUrl?`<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">View project →</a>`:""}</div>${window.efLinks?window.efLinks.cardHtml(x,"launch"):""}${window.ef37?ef37.cardRow("launch",x):""}${ownControls}${engagementBlock("launch",x.id,x.like_count,x.liked_by_me)}</article>`
 }
 
-function personCard(x){const isSelf=typeof currentUser!=="undefined"&&currentUser&&x.id===currentUser.id;const name=x.name||"Founder";const initials=name.split(/\s+/).map(v=>v[0]).join("").slice(0,2).toUpperCase();const avatar=x.avatar_url?`<img src="${escapeHtml(x.avatar_url)}" alt="" loading="lazy" decoding="async">`:escapeHtml(initials);const msgIcon='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10.5H9.5L5.5 20v-4H4z"/></svg>';return `<article class="card ef37-person" data-action="view-profile" data-profile-id="${escapeHtml(x.id||"")}" role="link" tabindex="0" aria-label="Open ${escapeHtml(name)}'s profile"><div class="people-card" data-profile-id="${escapeHtml(x.id||"")}"><div class="avatar">${avatar}</div><div><h3>${escapeHtml(name)}</h3><div class="handle">${x.handle?escapeHtml(x.handle):"EliteFounders member"}</div><div class="role">${escapeHtml(x.offer||x.role||"Builder")}</div><div class="skills"><span class="skill">${escapeHtml(x.looking_for||x.skills||"Open to building")}</span></div></div></div>${x.id&&!isSelf?`<div class="person-actions"><button type="button" class="ef37-msg ef4-msg-link" data-action="open-chat-btn" data-profile-id="${escapeHtml(x.id)}" aria-label="Message ${escapeHtml(name)}" title="Message">${msgIcon}</button></div>`:""}</article>`}
+function personCard(x){const isSelf=typeof currentUser!=="undefined"&&currentUser&&x.id===currentUser.id;const name=x.name||"Founder";const initials=name.split(/\s+/).map(v=>v[0]).join("").slice(0,2).toUpperCase();const avatar=x.avatar_url?`<img src="${escapeHtml(x.avatar_url)}" alt="" loading="lazy" decoding="async">`:escapeHtml(initials);const msgIcon='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10.5H9.5L5.5 20v-4H4z"/></svg>';return `<article class="card ef37-person" data-action="view-profile" data-profile-id="${escapeHtml(x.id||"")}" role="link" tabindex="0" aria-label="Open ${escapeHtml(name)}'s profile"><div class="people-card" data-profile-id="${escapeHtml(x.id||"")}"><div class="avatar">${avatar}</div><div><h3>${escapeHtml(name)}</h3><div class="handle">${x.handle?escapeHtml(x.handle):"EliteFounders member"}</div><div class="skills">${efTagChips(x.offer||x.role||"Builder")}</div><div class="skills">${efTagChips(x.looking_for||x.skills||"Open to building")}</div></div></div>${x.id&&!isSelf?`<div class="person-actions"><button type="button" class="ef37-msg ef4-msg-link" data-action="open-chat-btn" data-profile-id="${escapeHtml(x.id)}" aria-label="Message ${escapeHtml(name)}" title="Message">${msgIcon}</button></div>`:""}</article>`}
 
 function promoCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.name||"")}</h3><p>${escapeHtml(x.text||"")}</p><div class="meta"><span>Featured</span></div></article>`}
 
@@ -87,3 +87,24 @@ function postCard(x){
   const media = (!vbadge && window.efPostMedia && window.efPostMedia.html(x)) || `<div class="post-image${vbadge?" has-video":""}"><img src="${escapeHtml(x.image_url)}" alt="" loading="lazy" decoding="async">${vbadge}</div>`;
   return `<article data-content-key="post:${escapeHtml(x.id||"")}" class="card post-card">${postHeader(x)}${media}${x.caption?`<p class="post-caption">${escapeHtml(x.caption)}</p>`:""}${window.ef37c?ef37c.row(x):""}${window.efLinks?window.efLinks.cardHtml(x,"post"):""}${engagementBlock("post",x.id,x.like_count,x.liked_by_me)}${ownControls}</article>`
 }
+/* "What I build" / "Looking for" as words */
+function efTags(v){
+  const stop=new Set("i am im a an the to for of in on with my we our looking want wants need needs who can is are be build building builds make making some someone people that this or me also like".split(" "));
+  const out=[],seen=new Set();
+  const add=t=>{t=t.trim().replace(/^[-.!?:]+|[-.!?:]+$/g,"");const k=t.toLowerCase();if(t&&!seen.has(k)&&out.length<12){seen.add(k);out.push(t);}};
+  String(v||"").split(/[,;\n|\/·•&]+|\band\b/i).forEach(part=>{
+    const w=part.trim().split(/\s+/);
+    if(w.length<=3&&!stop.has(w[0].toLowerCase())) add(w.join(" "));
+    else w.forEach(x=>{if(!stop.has(x.toLowerCase().replace(/[^a-z]/g,"")))add(x);});
+  });
+  return out;
+}
+function efTagChips(v){return efTags(v).map(t=>`<button type="button" class="skill ef-tag" data-ef-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join("");}
+function efMatch(x,q){const h=`${x.name||""} ${x.offer||""} ${x.looking_for||""}`.toLowerCase();return String(q||"").toLowerCase().split(/[\s,]+/).every(t=>h.includes(t));}
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("[data-ef-tag]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  showPage("people");
+  const i=document.getElementById("peopleSearch"); if(i){i.value=b.dataset.efTag;renderPeople();}
+  window.scrollTo(0,0);
+},true);
