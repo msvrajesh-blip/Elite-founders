@@ -124,8 +124,12 @@ function efPct(x){
   if(typeof currentUser==="undefined"||!currentUser||x.id===currentUser.id)return null;
   const me=dbPeople.find(p=>p.id===currentUser.id); if(!me)return null;
   const a=efWords(me.looking_for), b=efWords(x.looking_for), mine=efWords(me.offer), theirs=efWords(x.offer);
-  if(!(a.length&&theirs.length)&&!(b.length&&mine.length))return null;
-  return Math.round(100*(a.filter(w=>theirs.includes(w)).length+b.filter(w=>mine.includes(w)).length)/(a.length+b.length));
+  const hit=(l,r)=>l.filter(w=>r.includes(w)).length;
+  const total=(theirs.length?a.length+mine.length:0)+(mine.length?b.length:0);
+  return total?Math.round(100*(hit(a,theirs)+hit(b,mine)+hit(mine,theirs))/total):null;
 }
 const efBaseCard=personCard;
-personCard=x=>{const p=efPct(x),h=efBaseCard(x);return p===null?h:h.replace(">",'><small style="display:block;color:#9b87f5;font-weight:700">'+p+'% match</small>');};
+personCard=x=>{const h=efBaseCard(x);
+  if(typeof currentUser==="undefined"||!currentUser||x.id===currentUser.id)return h;
+  const p=efPct(x);
+  return h.replace("</h3>",'</h3><small class="ef-match" style="display:block;color:#9b87f5;font-weight:700">'+(p===null?"Match: details missing":p+"% match")+"</small>");};
