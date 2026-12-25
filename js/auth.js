@@ -1271,6 +1271,13 @@ function projectItemPro(p) {
   return `<div class="project-item-pro"><div class="project-icon-box">${escapeHtml(p.icon || "◆")}</div><div class="project-item-body"><h4>${escapeHtml(p.title || "Untitled project")}</h4>${tags.length ? `<div class="tag-row">${tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>` : ""}</div><div class="project-item-actions"><span class="status-pill ${statusClass}">${escapeHtml(status)}</span>${safeUrl ? `<a class="ef-cta ef-cta-sm" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(window.efLinks ? window.efLinks.labelFor("project") : "Visit project")}</span></a>` : ""}</div></div>`;
 }
 
+/* only your own profile cards open Edit profile */
+function efOwnCards(own) {
+  ["highlightOffer", "highlightLooking", "highlightBio"].forEach(k => {
+    const c = document.getElementById(k)?.closest(".highlight-card");
+    if (c) own ? c.setAttribute("data-action", "editProfile") : c.removeAttribute("data-action");
+  });
+}
 function renderProfile(p, isOwn = true) {
   document.getElementById("profileName").innerHTML = escapeHtml(p.name || "Your Founder Profile") + (p.verified ? ` <span class="verified-badge">${efIcon("check",12)}</span>` : "");
   document.getElementById("profileHandle").textContent = "@" + (p.name || "founder").toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -1315,6 +1322,7 @@ function renderProfile(p, isOwn = true) {
   document.getElementById("highlightOffer").classList.toggle("profile-empty", !p.offer);
   document.getElementById("highlightLooking").innerHTML = efTagChips(p.looking_for) || "Add the people, skills or opportunities you want.";
   document.getElementById("highlightLooking").classList.toggle("profile-empty", !p.looking_for);
+  efOwnCards(isOwn || !!(currentUser && p.id === currentUser.id));
   document.getElementById("highlightBio").textContent = p.bio || "Add a short bio.";
   document.getElementById("highlightBio").classList.toggle("profile-empty", !p.bio);
 
@@ -1375,6 +1383,7 @@ function efProfileSkeleton(id) {
   if (el("profileMetaRow")) el("profileMetaRow").innerHTML = "";
   if (el("profileConnect")) el("profileConnect").innerHTML = "";
   ["statProjects", "statFollowers", "statFollowing", "statLikes"].forEach(k => { if (el(k)) el(k).textContent = "–"; });
+  efOwnCards(false);
   ["highlightOffer", "highlightLooking", "highlightBio"].forEach(k => { if (el(k)) { el(k).textContent = ""; el(k).classList.remove("profile-empty"); } });
   if (el("buildingCard")) el("buildingCard").style.display = "none";
   if (el("profileActionsTop")) el("profileActionsTop").style.display = "none";
