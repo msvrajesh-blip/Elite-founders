@@ -193,7 +193,7 @@
   }
   /* what gets shared for a post / profile / message */
   var TYPE_LABEL = { post: "post", idea: "idea", startup: "startup news", tool: "tool", launch: "launch", profile: "profile", problem: "problem" };
-  function shareUrl(type, id) { return location.origin + location.pathname + "#share~" + type + "~" + id; }
+  function shareUrl(type, id) { return type === "profile" ? location.origin + "/#share~profile~" + id : location.origin + "/api/share?t=" + type + "&id=" + id; }
   document.addEventListener("click", function (e) {
     var s = e.target.closest && e.target.closest('[data-action="share-item"]');
     var p = e.target.closest && e.target.closest('[data-ef="share-profile"]');
@@ -358,7 +358,7 @@
   }
 
   /* shared posts inside chats: open them on tap */
-  var SHARE_RE = /#share~(\w+)~([\w-]+)/;
+  var SHARE_RE = /(?:#share~|api\/share\?t=)(\w+)(?:~|&id=)([\w-]+)/;
   function markShares(root) {
     root.querySelectorAll(".msg-bubble,.nm-bubble").forEach(function (b) {
       if (b.__sh) return; var m = SHARE_RE.exec(b.textContent || ""); b.__sh = 1;

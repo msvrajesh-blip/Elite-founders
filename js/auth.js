@@ -1826,7 +1826,7 @@ async function submitPost() {
 
 async function deletePost(id) {
   if (!requireSupabase() || !currentUser) return;
-  if (!confirm("Delete this post? This cannot be undone.")) return;
+  if (!(await window.efConfirm("Delete this post? This cannot be undone."))) return;
 
   const { error } = await efSupabase.from("posts")
     .delete()
@@ -1950,7 +1950,7 @@ async function submitLaunch() {
 
 async function deleteLaunch(id) {
   if (!requireSupabase() || !currentUser) return;
-  if (!confirm("Delete this launch? This cannot be undone.")) return;
+  if (!(await window.efConfirm("Delete this launch? This cannot be undone."))) return;
 
   const { error } = await efSupabase.from("launches")
     .delete()
@@ -2043,7 +2043,7 @@ async function submitIdea() {
 
 async function deleteIdea(id) {
   if (!requireSupabase() || !currentUser) return;
-  if (!confirm("Delete this idea? This cannot be undone.")) return;
+  if (!(await window.efConfirm("Delete this idea? This cannot be undone."))) return;
 
   const { error } = await efSupabase.from("ideas")
     .delete()
@@ -2128,7 +2128,7 @@ async function submitStartup() {
 
 async function deleteStartup(id) {
   if (!requireSupabase() || !currentUser) return;
-  if (!confirm("Delete this post? This cannot be undone.")) return;
+  if (!(await window.efConfirm("Delete this post? This cannot be undone."))) return;
 
   const { error } = await efSupabase.from("startup_news")
     .delete()
@@ -2220,7 +2220,7 @@ async function submitTool() {
 
 async function deleteTool(id) {
   if (!requireSupabase() || !currentUser) return;
-  if (!confirm("Delete this tool? This cannot be undone.")) return;
+  if (!(await window.efConfirm("Delete this tool? This cannot be undone."))) return;
 
   const { error } = await efSupabase.from("tools")
     .delete()

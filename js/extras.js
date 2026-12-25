@@ -121,7 +121,7 @@
 
   document.addEventListener("click",async e=>{
     const s=e.target.closest('[data-action="share-item"]');
-    if(s){share(`${base()}#share~${s.dataset.postType}~${s.dataset.postId}`);return}
+    if(s){share(`${location.origin}/api/share?t=${s.dataset.postType}&id=${s.dataset.postId}`);return}
     const b=e.target.closest("[data-ef]"); if(!b) return;
     const k=b.dataset.ef;
     if(k==="ship"){

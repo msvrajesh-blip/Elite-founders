@@ -16,7 +16,7 @@ function renderAll(){
   const homeIdeas=document.getElementById("homeIdeas");
   if(homeIdeas) homeIdeas.innerHTML=(visibleIdeas.slice(0,10).map(ideaCard).join("")) || emptyRail("Be the first to share an idea.");
   const homePeople=document.getElementById("homePeople");
-  if(homePeople) homePeople.innerHTML=(dbPeople.slice(0,10).map(personCard).join("")) || emptyRail("New builder profiles will appear here.");
+  if(homePeople) homePeople.innerHTML=([...dbPeople].sort((x,y)=>(efPct(y)||0)-(efPct(x)||0)).slice(0,10).map(personCard).join("")) || emptyRail("New builder profiles will appear here.");
   renderBoard();
   document.getElementById("launchGrid").innerHTML=visibleLaunches.map(launchCard).join("")||`<div class="empty" style="grid-column:1/-1">No launches yet. Be the first to launch your product.</div>`;
   efPromos(`<div class="empty" style="grid-column:1/-1">No featured companies yet. Request a feature to appear here.</div>`);
@@ -40,7 +40,7 @@ function efPut(el,html){
 function renderPeople(){
   const input=document.getElementById("peopleSearch");
   const q=(input?.value||"").trim().toLowerCase();
-  const arr=dbPeople.filter(x=>efMatch(x,q));
+  const arr=dbPeople.filter(x=>efMatch(x,q)).sort((x,y)=>(efMatch(y,q)-efMatch(x,q))||((efPct(y)||0)-(efPct(x)||0)));
   const grid=document.getElementById("peopleGrid");
   if(!grid)return;
   efPut(grid,arr.length

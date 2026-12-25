@@ -122,6 +122,12 @@
     });
   }
   function stopTracks(stream) { try { stream && stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+  function ringPush(id) {
+    db().auth.getSession().then(function (r) {
+      var t = r.data && r.data.session && r.data.session.access_token;
+      if (t) return fetch("/api/push-message", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", Authorization: "Bearer " + t }, body: JSON.stringify({ kind: "call", call_id: id }) });
+    }).catch(function () {});
+  }
   function rpc(name, args) { return db().rpc(name, args || {}).then(function (r) { if (r.error) throw r.error; return r.data; }); }
   function reason(e) {
     var m = String((e && (e.message || e.details || e.hint)) || e || "");
@@ -150,7 +156,7 @@
     say("Starting the call…");
     Promise.all([getMic(), iceServers()]).then(function (r) {
       var mic = r[0], ice = r[1]; if (!mic) return;
-      rpc("call_start", { p_kind: "direct", p_target: otherId }).then(function (id) {
+      rpc("call_start", { p_kind: "direct", p_target: otherId }).then(function (id) { ringPush(id);
         begin({ id: id, kind: "direct", role: "caller", otherId: otherId, local: mic, ice: ice });
       }, function (e) { stopTracks(mic); say(reason(e)); });
     });
@@ -163,7 +169,7 @@
     say("Starting the call…");
     Promise.all([getMic(), iceServers()]).then(function (r) {
       var mic = r[0], ice = r[1]; if (!mic) return;
-      rpc("call_start", { p_kind: "network", p_target: net.id }).then(function (id) {
+      rpc("call_start", { p_kind: "network", p_target: net.id }).then(function (id) { ringPush(id);
         begin({ id: id, kind: "network", role: "member", netId: net.id, netName: net.name || "Network", local: mic, ice: ice });
       }, function (e) { stopTracks(mic); say(reason(e)); });
     });

@@ -100,7 +100,7 @@ function efTags(v){
   return out;
 }
 function efTagChips(v){return efTags(v).map(t=>`<button type="button" class="skill ef-tag" data-ef-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join("");}
-function efMatch(x,q){const h=`${x.name||""} ${x.offer||""} ${x.looking_for||""}`.toLowerCase();return String(q||"").toLowerCase().split(/[\s,]+/).every(t=>h.includes(t));}
+function efMatch(x,q){const h=`${x.name||""} ${x.offer||""} ${x.looking_for||""}`.toLowerCase();const w=String(q||"").toLowerCase().split(/[\s,]+/).filter(Boolean);return w.length?w.filter(t=>h.includes(t)).length:1;}
 document.addEventListener("click",e=>{
   const b=e.target.closest&&e.target.closest("[data-ef-tag]"); if(!b) return;
   e.preventDefault(); e.stopPropagation();
@@ -108,3 +108,24 @@ document.addEventListener("click",e=>{
   const i=document.getElementById("peopleSearch"); if(i){i.value=b.dataset.efTag;renderPeople();}
   window.scrollTo(0,0);
 },true);
+
+/* in-app delete confirmation */
+window.efConfirm=msg=>new Promise(done=>{
+  const d=document.createElement("dialog"), b="flex:1;padding:12px;border:0;border-radius:12px;font:600 15px inherit;";
+  d.style.cssText="width:min(320px,86vw);padding:22px;border:1px solid #332e48;border-radius:20px;background:#1b1826;color:#eee";
+  d.innerHTML=`<p style="margin:0 0 20px;line-height:1.5"></p><form method="dialog" style="display:flex;gap:10px"><button value="no" style="${b}background:#2c2840;color:#eee">Cancel</button><button value="yes" style="${b}background:#d9534f;color:#fff">Delete</button></form>`;
+  d.querySelector("p").textContent=msg;
+  d.onclose=()=>{d.remove();done(d.returnValue==="yes");};
+  document.body.appendChild(d); d.showModal();
+});
+/* founder match %: what each side looks for vs what the other builds */
+function efWords(v){return [...new Set((String(v||"").toLowerCase().match(/[a-z]{3,}/g)||[]).filter(w=>!["open","building","builder","and","the","for"].includes(w)))];}
+function efPct(x){
+  if(typeof currentUser==="undefined"||!currentUser||x.id===currentUser.id)return null;
+  const me=dbPeople.find(p=>p.id===currentUser.id); if(!me)return null;
+  const a=efWords(me.looking_for), b=efWords(x.looking_for), mine=efWords(me.offer), theirs=efWords(x.offer);
+  if(!(a.length&&theirs.length)&&!(b.length&&mine.length))return null;
+  return Math.round(100*(a.filter(w=>theirs.includes(w)).length+b.filter(w=>mine.includes(w)).length)/(a.length+b.length));
+}
+const efBaseCard=personCard;
+personCard=x=>{const p=efPct(x),h=efBaseCard(x);return p===null?h:h.replace(">",'><small style="display:block;color:#9b87f5;font-weight:700">'+p+'% match</small>');};

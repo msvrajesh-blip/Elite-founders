@@ -249,11 +249,12 @@
     return '<div class="nw-empty"><span>' + icon + "</span><strong>" + esc(title) + "</strong><p>" + esc(text) + "</p>" + (btn || "") + "</div>";
   }
   var tabTok = 0;
+  function paint(h) { var t = document.createElement("template"); t.innerHTML = h; if (t.innerHTML !== listEl.innerHTML) listEl.innerHTML = h; }
   async function loadTab(quiet) {
     var tab = S.tab, k = "ef_nw_" + tab + "_" + ((me() || {}).id || ""), c = null;
     try { c = !S.q && localStorage.getItem(k); } catch (e) {}
-    var p = loadTab0(quiet);
-    if (c && quiet !== true) listEl.innerHTML = c;   /* show the last list at once, then refresh */
+    if (c && quiet !== true) { listEl.innerHTML = c; quiet = true; }
+    var p = loadTab0(quiet);   /* show the last list at once, then refresh */
     await p;
     try { if (!S.q && S.tab === tab && !listEl.querySelector(".nw-skel,.nw-empty")) localStorage.setItem(k, listEl.innerHTML); } catch (e) {}
   }
@@ -272,9 +273,9 @@
         if (u) await loadJoined();
         var counts = await memberCounts(nets.map(function (n) { return n.id; }));
         if (tok !== tabTok) return;
-        listEl.innerHTML = nets.length ? nets.map(function (n) {
+        paint(nets.length ? nets.map(function (n) {
           return cardHtml(n, { count: counts[n.id], joined: S.joined.has(n.id), discover: true });
-        }).join("") : empty(efIcon("globe",30), q ? "No networks found" : "No public networks yet", q ? "Try a different name." : "Be the first - create a network for builders like you.", '<button type="button" class="nw-primary" data-nw="create">Create a network</button>');
+        }).join("") : empty(efIcon("globe",30), q ? "No networks found" : "No public networks yet", q ? "Try a different name." : "Be the first - create a network for builders like you.", '<button type="button" class="nw-primary" data-nw="create">Create a network</button>'));
       } else if (!u) {
         listEl.innerHTML = empty(efIcon("lock",30), "Sign in to continue", tab === "mine" ? "Your networks will appear here." : "Invitations to private networks appear here.", '<button type="button" class="nw-primary" data-nw="login">Sign in</button>');
       } else if (tab === "mine") {
@@ -297,10 +298,10 @@
         var unreadBy = withNew.length ? await countUnread(withNew, u.id) : {};
         if (tok !== tabTok) return;
         var top = listEl.scrollTop;
-        listEl.innerHTML = list.map(function (n) {
+        paint(list.map(function (n) {
           var l = latest[n.id], unread = isNew(n.id, l, u.id);
           return cardHtml(n, { count: res[2][n.id], latest: l, unread: unread, unreadN: unread ? Math.max(1, unreadBy[n.id] || 1) : 0, mine: true });
-        }).join("");
+        }).join(""));
         if (quiet === true && top) listEl.scrollTop = top;
       } else {
         var inv = await db().from("network_invites").select("*").eq("invited_user_id", u.id).eq("status", "pending").order("created_at", { ascending: false }); if (tok !== tabTok) return;

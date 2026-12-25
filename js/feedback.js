@@ -46,7 +46,7 @@
     var r = await c.from("app_feedback").insert(row); if (r && r.error) throw r.error;
   }
   async function send() {
-    var row = payload(); $("efFbSend").disabled = true; $("efFbSend").textContent = "Sending...";
+    var row = payload(); ls("ef_feedback_sent", "1"); $("efFbSend").disabled = true; $("efFbSend").textContent = "Sending...";
     setTimeout(function () { $("efFbSend").textContent = "Send feedback"; }, 1500);
     try { await post(row); say("Thank you for your feedback!"); }
     catch (e) { ls("ef_feedback_pending", JSON.stringify(row)); say("Thanks! We will send it as soon as you are online."); }
@@ -54,8 +54,8 @@
   }
   /* called by nav.js on the first Back press on Home. Returns true when the popup took over. */
   window.efFeedbackOnExit = function (a) {
-    if (ls("ef_feedback_done") === "1") return false;
-    ls("ef_feedback_done", "1");                     /* once, ever */
+    if (ls("ef_feedback_sent") === "1" || sessionStorage.getItem("ef_fb_asked")) return false;
+    sessionStorage.setItem("ef_fb_asked", "1");                     /* once, ever */
     api = a || null; rating = 0;
     var w = sheet(); $("efFbText").value = ""; paint();
     requestAnimationFrame(function () { w.classList.add("show"); });
