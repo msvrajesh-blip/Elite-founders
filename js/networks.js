@@ -250,6 +250,14 @@
   }
   var tabTok = 0;
   async function loadTab(quiet) {
+    var tab = S.tab, k = "ef_nw_" + tab + "_" + ((me() || {}).id || ""), c = null;
+    try { c = !S.q && localStorage.getItem(k); } catch (e) {}
+    var p = loadTab0(quiet);
+    if (c && quiet !== true) listEl.innerHTML = c;   /* show the last list at once, then refresh */
+    await p;
+    try { if (!S.q && S.tab === tab && !listEl.querySelector(".nw-skel,.nw-empty")) localStorage.setItem(k, listEl.innerHTML); } catch (e) {}
+  }
+  async function loadTab0(quiet) {
     var tab = S.tab, tok = ++tabTok, u = me();
     if (!db()) { listEl.innerHTML = empty(efIcon("offline",30), "Offline", "Could not reach the server. Check your connection."); return; }
     if (quiet !== true) listEl.innerHTML = skeleton();

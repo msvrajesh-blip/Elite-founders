@@ -280,7 +280,7 @@
   function openLink(raw) {
     var h; try { h = new URL(raw, location.origin).hash.replace(/^#/, ""); } catch (e) { h = String(raw || "").replace(/^#/, ""); }
     var p = h.split("~"); if (!p.length) return;
-    if (p[0] === "share") { location.hash = "#" + h; return; }
+    if (p[0] === "share") { whenSignedIn(function () { if (window.efOpenShared) window.efOpenShared(p[1], p[2]); else location.hash = "#" + h; }); return; }
     if (p[0] !== "open") return;
     whenSignedIn(function () {
       try { if (typeof closeMenu === "function") closeMenu(); } catch (e) {}
@@ -291,6 +291,7 @@
         else if (what === "netinvites" && window.efNetworks) { window.efNetworks.open(); window.efNetworks.setTab("invites"); }
         else if (what === "profile" && id) viewProfile(id);
         else if (what === "notifications") openNotifications();
+        else if (what === "people") showPage("people");
         else if (what === "call" && id && window.efCalls) window.efCalls.openFromLink(id);
       } catch (e) { console.warn("open link:", e && e.message); }
     });

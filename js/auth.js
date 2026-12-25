@@ -2565,12 +2565,12 @@ async function openNotifications() {
   const targetLabel = r => ({ post: "post", project: "project", idea: "idea", launch: "launch", tool: "tool", startup: "news post", problem: "problem" }[String(r.post_type || "post").toLowerCase()] || "post");
   if (list) list.innerHTML = rows.length ? rows.map(r => {
     const actor = namesById[r.actor_id] || {};
-    const name = actor.name || "A community member";
+    const name = actor.name || (r.actor_id ? "A community member" : "Elite Founders");
     const avatar = actor.avatar_url ? `<img src="${escapeHtml(actor.avatar_url)}" alt="" loading="lazy">` : `<span>${escapeHtml(name.slice(0,1).toUpperCase())}</span>`;
     const type = String(r.type || "comment").toLowerCase();
     const verb = describe(r);
-    const message = ["follow", "message"].includes(type) ? verb : `${verb} ${targetLabel(r)}`;
-    const preview = r.preview ? `<span class="notification-preview">“${escapeHtml(r.preview)}”</span>` : "";
+    const message = !r.actor_id && r.preview ? r.preview : ["follow", "message"].includes(type) ? verb : `${verb} ${targetLabel(r)}`;
+    const preview = r.preview && r.actor_id ? `<span class="notification-preview">“${escapeHtml(r.preview)}”</span>` : "";
     const canOpen = r.post_type && r.post_id;
     const attrs = canOpen ? `data-action="open-notification-target" data-target-type="${escapeHtml(r.post_type)}" data-target-id="${escapeHtml(r.post_id)}"` : "";
     return `<button type="button" class="notification-item ${r.read ? "" : "unread"}" ${attrs} aria-label="${escapeHtml(name)} ${escapeHtml(message)}"><span class="notification-avatar">${avatar}</span><span class="notification-copy"><span><strong>${escapeHtml(name)}</strong> ${escapeHtml(message)}</span>${preview}<time class="notif-time" datetime="${escapeHtml(r.created_at || "")}">${efRelativeTime(r.created_at)}</time></span>${r.read ? "" : '<span class="notification-unread-dot" aria-label="Unread"></span>'}</button>`;
