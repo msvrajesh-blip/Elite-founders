@@ -30,6 +30,9 @@ module.exports = async function handler(req, res) {
       const q = events.isId(body.message_id) ? "&id=eq." + encodeURIComponent(body.message_id) : "";
       const rows = await core.sbGet("network_messages?select=*&network_id=eq." + encodeURIComponent(body.network_id) + "&sender_id=eq." + encodeURIComponent(uid) + q + "&order=created_at.desc&limit=1");
       row = rows[0]; if (row) event = { type: "INSERT", table: "network_messages", record: row };
+    } else if (body.kind === "call" && events.isId(body.call_id)) {
+      const rows = await core.sbGet("calls?select=*&id=eq." + encodeURIComponent(body.call_id) + "&started_by=eq." + encodeURIComponent(uid) + "&limit=1");
+      if (rows && rows[0]) { row = Object.assign({ created_at: rows[0].started_at, sender_id: uid }, rows[0]); event = { type: "INSERT", table: "calls", record: row }; }
     } else if (body.kind === "activity" && events.isUuid(body.recipient_id)) {
       /* a new follower: the caller's own newest "follow" row for that person */
       const rows = await core.sbGet("notifications?select=*&actor_id=eq." + encodeURIComponent(uid) + "&recipient_id=eq." + encodeURIComponent(body.recipient_id) + "&type=eq.follow&order=created_at.desc&limit=1");
