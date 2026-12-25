@@ -3752,3 +3752,9 @@ article.card:has(>.ef-more)>:first-child:not(a):not([class*="image"]):not([class
 #chatModal .ef39 #sendMessageBtn{flex-basis:52px;width:52px;height:52px}
 .ef39-tray{order:-1;padding:4px 0 6px}
 button.ef-tag{border:0;font:inherit;font-size:12px;cursor:pointer;margin:0 6px 6px 0}
+.ef44-card{margin-top:10px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);overflow-wrap:anywhere}
+.ef44-card small{display:block;color:var(--accent)}
+.nw-msgs{background-color:var(--chat-bg)!important;background-image:var(--chat-pattern)!important;background-size:180px 180px}
+html[data-theme="dark"] .nw-msgs{background-color:var(--bg)!important}
+.nm-row:not(.nm-mine) .nm-bubble{background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 16px 4px;color:var(--ink)}
+html[data-theme="dark"] .nm-row:not(.nm-mine) .nm-bubble{background:var(--surface-soft)}
