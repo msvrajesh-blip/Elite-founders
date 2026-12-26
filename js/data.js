@@ -112,7 +112,7 @@ document.addEventListener("click",e=>{
 /* in-app delete confirmation */
 window.efConfirm=msg=>new Promise(done=>{
   const d=document.createElement("dialog"), b="flex:1;padding:12px;border:0;border-radius:12px;font:600 15px inherit;";
-  d.style.cssText="width:min(320px,86vw);padding:22px;border:1px solid #332e48;border-radius:20px;background:#1b1826;color:#eee";
+  d.style.cssText="position:fixed;inset:0;margin:auto;height:fit-content;width:min(320px,86vw);padding:22px;border:1px solid #332e48;border-radius:20px;background:#1b1826;color:#eee";
   d.innerHTML=`<p style="margin:0 0 20px;line-height:1.5"></p><form method="dialog" style="display:flex;gap:10px"><button value="no" style="${b}background:#2c2840;color:#eee">Cancel</button><button value="yes" style="${b}background:#d9534f;color:#fff">Delete</button></form>`;
   d.querySelector("p").textContent=msg;
   d.onclose=()=>{d.remove();done(d.returnValue==="yes");};
