@@ -25,15 +25,16 @@ function add(){
  i.onchange=async function(){
   var bm=await createImageBitmap(i.files[0]),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=el('canvas');c.width=bm.width*k;c.height=bm.height*k;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
   c.toBlob(function(blob){
-   var o=overlay(),im=el('img','fl-img'),cap=el('input','fl-in'),a=el('select','fl-in');im.src=URL.createObjectURL(blob);cap.placeholder='Caption';cap.maxLength=200;
+   var o=overlay();o.classList.add('fl-up');var im=el('img','fl-img'),cap=el('input','fl-in'),a=el('select','fl-in');im.src=URL.createObjectURL(blob);cap.placeholder='Caption';cap.maxLength=200;
    [['everyone','Everyone'],['followers','My followers'],['following','People I follow']].forEach(function(v){a.add(new Option(v[1],v[0]))});
    var share=btn('Share Flash',async function(){share.disabled=true;var path=await uid()+'/'+crypto.randomUUID()+'.jpg';
     var up=await db().storage.from('flash').upload(path,blob,{contentType:'image/jpeg'});
     var res=up.error?up:await db().from('flashes').insert({image_path:path,caption:cap.value.trim(),audience:a.value});
-    if(res.error){share.disabled=false;return say('Flash was not shared. Try again.')}o.remove();tray()});
+    if(res.error){share.disabled=false;return say('Flash was not shared. Try again.')}o.remove();say('Flash shared');tray()});
    o.append(im,cap,a,share)},'image/jpeg',.82)};
  i.click();
 }
+window.efAddFlash=add;
 function view(list,me,name){
  var o=overlay(),body=el('div','fl-body'),n=0;o.appendChild(body);
  async function show(){
@@ -53,7 +54,7 @@ function view(list,me,name){
 }
 async function blockBtn(){
  var other=($('#chatOtherId')||{}).value,m=$('#chatModal.show');if(!m||!other)return;
- var b=m.querySelector('.fl-block');if(!b){b=btn('Block',null,'fl-btn fl-block');$('#chatPersonName').parentElement.after(b)}
+ var b=m.querySelector('.fl-block');if(!b){b=btn('Block',null,'fl-btn fl-block');$('#efChatMenu').appendChild(b)}
  if(b.dataset.id===other)return;b.dataset.id=other;
  var on=((await db().from('blocks').select('blocked_id').eq('blocked_id',other)).data||[]).length>0;
  function paint(){b.textContent=on?'Unblock':'Block'}paint();
