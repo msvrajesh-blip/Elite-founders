@@ -3,7 +3,7 @@ self.addEventListener('fetch', function (e) {
   var r = e.request;
   if (r.method !== 'GET' || !/\.supabase\.co\/rest\/v1\/(posts|launches|profiles|problems|promos)\?/.test(r.url)) return;
   e.stopImmediatePropagation();
-  e.respondWith(caches.open('ef-data-v2').then(function (c) {
+  e.respondWith(caches.open('ef-data-v3').then(function (c) {
     return fetch(r).then(function (res) {
       if (res.ok) c.put(r, res.clone()).then(function () { return c.keys(); }).then(function (k) { if (k.length > 60) c.delete(k[0]); });
       return res;
@@ -22,11 +22,11 @@ const EF_CACHE = 'elitefounders-shell-' + EF_VERSION;
 const EF_CDN_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4';
 const EF_ASSETS = [
   './', './index.html', './auth/emblem.png?v=49', './auth/mountain.jpg?v=49', './auth/skyline.png?v=49',
-  './css/elitefounders.css?v=65', './js/fastboot.js?v=65', './js/boot.js?v=65', './js/nav.js?v=65', './js/push.js?v=65', './js/feedback.js?v=65', './js/push-notify.js?v=65', './js/message-alert.js?v=65', './js/premium.js?v=65', './badge-72.png', './logo.png?v=49', './icon-192.png?v=49', './js/onboarding.js?v=65', './js/update9.js?v=65',
-  './js/data.js?v=65', './js/render.js?v=65', './js/auth.js?v=65', './js/analytics.js?v=65', './js/main.js?v=65',
-  './js/extras.js?v=65', './js/challenge.js?v=65', './js/verified.js?v=65', './js/create-sheet.js?v=65',
-  './js/chat-media.js?v=65', './js/chat-actions.js?v=65', './js/post-preview.js?v=65',
-  './js/update46.js?v=65', './js/update50.js?v=65', './js/update51.js?v=65', './js/update2.js?v=65', './js/update3.js?v=65', './js/update4.js?v=65', './js/update5.js?v=65', './js/eagle.js?v=65', './js/chatkit.js?v=65', './js/update39.js?v=65', './js/theme.js?v=65', './js/palette.js?v=65', './js/editprofile.js?v=65', './js/update28.js?v=65', './js/update29.js?v=65', './js/chat-docs.js?v=65', './js/links-core.js?v=65', './js/calls.js?v=65', './js/video.js?v=65', './js/item-preview.js?v=65', './js/opportunity.js?v=65', './js/collab.js?v=65', './js/desktop.js?v=65', './js/post-media.js?v=65', './js/swipe-tabs.js?v=65', './js/feed-motion.js?v=65', './js/networks.js?v=65', './js/update44.js?v=65', './js/badges.js?v=65', './js/pwa.js?v=65', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
+  './css/elitefounders.css?v=66', './js/fastboot.js?v=66', './js/boot.js?v=66', './js/nav.js?v=66', './js/push.js?v=66', './js/feedback.js?v=66', './js/push-notify.js?v=66', './js/message-alert.js?v=66', './js/premium.js?v=66', './badge-72.png', './logo.png?v=49', './icon-192.png?v=49', './js/onboarding.js?v=66', './js/update9.js?v=66',
+  './js/data.js?v=66', './js/render.js?v=66', './js/auth.js?v=66', './js/analytics.js?v=66', './js/main.js?v=66',
+  './js/extras.js?v=66', './js/challenge.js?v=66', './js/verified.js?v=66', './js/create-sheet.js?v=66',
+  './js/chat-media.js?v=66', './js/chat-actions.js?v=66', './js/post-preview.js?v=66',
+  './js/update46.js?v=66', './js/update50.js?v=66', './js/update51.js?v=66', './js/update52.js?v=66', './js/update2.js?v=66', './js/update3.js?v=66', './js/update4.js?v=66', './js/update5.js?v=66', './js/eagle.js?v=66', './js/chatkit.js?v=66', './js/update39.js?v=66', './js/theme.js?v=66', './js/palette.js?v=66', './js/editprofile.js?v=66', './js/update28.js?v=66', './js/update29.js?v=66', './js/chat-docs.js?v=66', './js/links-core.js?v=66', './js/calls.js?v=66', './js/video.js?v=66', './js/item-preview.js?v=66', './js/opportunity.js?v=66', './js/collab.js?v=66', './js/desktop.js?v=66', './js/post-media.js?v=66', './js/swipe-tabs.js?v=66', './js/feed-motion.js?v=66', './js/networks.js?v=66', './js/update44.js?v=66', './js/badges.js?v=66', './js/pwa.js?v=66', './manifest.json', './logo.png', './favicon.ico', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
