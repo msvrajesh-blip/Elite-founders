@@ -3776,3 +3776,13 @@ html{overscroll-behavior-y:contain}
 .fl-img{width:100%;max-height:70vh;object-fit:contain;min-height:200px}
 .fl-in,.fl-btn{padding:10px 14px;border-radius:12px;border:1px solid #888;font:inherit;background:#fff;color:#000}
 .fl-x{align-self:flex-end}
+
+/* UPDATE 52: chat menu, Flash upload screen */
+.ef-chat-menu-wrap{position:relative;margin-left:auto}
+#efChatDots{background:none;border:0;color:inherit;font-size:22px;padding:6px 12px}
+#efChatMenu{position:absolute;right:0;top:100%;z-index:20;min-width:200px;padding:6px;border-radius:14px;background:#fff;color:#111;box-shadow:0 8px 28px #0005}
+#efChatMenu[hidden]{display:none}
+#efChatMenu label,#efChatMenu .fl-block{display:flex;gap:8px;align-items:center;width:100%;padding:12px;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left}
+.fl-over.fl-up{background:#fff;color:#111}
+html[data-theme="dark"] .fl-up{background:#0f1513;color:#eee;color-scheme:dark}
+html[data-theme="dark"] :is(.fl-up .fl-in,.fl-up .fl-btn,#efChatMenu){background:#1b2421;color:#eee;border-color:#3a4a44}
