@@ -3758,3 +3758,21 @@ button.ef-tag{border:0;font:inherit;font-size:12px;cursor:pointer;margin:0 6px 6
 html[data-theme="dark"] .nw-msgs{background-color:var(--bg)!important}
 .nm-row:not(.nm-mine) .nm-bubble{background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 16px 4px;color:var(--ink)}
 html[data-theme="dark"] .nm-row:not(.nm-mine) .nm-bubble{background:var(--surface-soft)}
+
+/* UPDATE 50: date separators, pull to refresh, page transition */
+[data-day].msg-row,[data-day].nm-row{flex-wrap:wrap}
+[data-day]::before{content:attr(data-day);flex:0 0 100%;align-self:center;text-align:center;font-size:12px;opacity:.65;margin:12px 0 8px}
+html{overscroll-behavior-y:contain}
+.ef-ptr{position:fixed;top:70px;left:calc(50% - 14px);width:22px;height:22px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;z-index:9999;animation:efspin .7s linear infinite}
+@keyframes efspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:no-preference){.page.active{animation:efin .22s ease-out}}
+@keyframes efin{from{opacity:0;transform:translateX(18px)}}
+
+/* UPDATE 51: Flash and block */
+.fl-tray{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;flex:0 0 auto}
+.fl-card{flex:0 0 84px;height:128px;border:2px solid #1F6F54;border-radius:14px;background:#244 center/cover;color:#fff;font-size:12px;display:flex;align-items:flex-end;padding:6px;text-shadow:0 1px 3px #000}
+.fl-over{position:fixed;inset:0;z-index:100000;background:#000;color:#fff;overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:10px}
+.fl-body{display:flex;flex-direction:column;gap:10px}
+.fl-img{width:100%;max-height:70vh;object-fit:contain;min-height:200px}
+.fl-in,.fl-btn{padding:10px 14px;border-radius:12px;border:1px solid #888;font:inherit;background:#fff;color:#000}
+.fl-x{align-self:flex-end}
