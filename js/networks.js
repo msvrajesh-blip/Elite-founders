@@ -706,7 +706,7 @@
   function rowHtml(m, prev) {
     var u = me(), mine = !!u && m.sender_id === u.id, first = firstOfGroup(m, prev);
     var ava = mine ? "" : (first ? '<span class="nm-ava">' + personAva(m.sender_id) + "</span>" : '<span class="nm-ava ghost"></span>');
-    return '<div class="nm-row ' + (mine ? "mine" : "theirs") + (first ? " first" : "") + (m._pending ? " nm-pending" : "") + '" data-message-id="' + esc(m.id) + '" data-sender="' + esc(m.sender_id) + '" data-ts="' + esc(m.created_at) + '">' + ava +
+    return '<div class="nm-row ' + (mine ? "mine" : "theirs") + (first ? " first" : "") + (m._pending ? " nm-pending" : "") + '" data-at="' + esc(m.created_at) + '" data-message-id="' + esc(m.id) + '" data-sender="' + esc(m.sender_id) + '" data-ts="' + esc(m.created_at) + '">' + ava +
       '<div class="nm-col">' + (!mine && first ? '<span class="nm-name">' + esc(nameOf(m.sender_id)) + "</span>" : "") +
       '<div class="nm-bubble">' + bodyHtml(m) + '</div><div class="nm-meta"><time>' + esc(time(m.created_at)) + "</time></div></div></div>";
   }

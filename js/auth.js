@@ -2736,7 +2736,8 @@ async function loadMessages(convId, otherId) {
   const clearedAt = window.efChatClear ? window.efChatClear.at("dm", convId) : null;   /* "Clear chat" (UPDATE 37) */
   let msgQuery = efSupabase.from("messages").select("*").eq("conversation_id", convId);
   if (clearedAt) msgQuery = msgQuery.gt("created_at", clearedAt);
-  const { data, error } = await msgQuery.order("created_at", { ascending: true });
+  const { data, error } = await msgQuery.order("created_at", { ascending: false }).limit(500);
+  if (data) data.reverse();
   if (error) {
     document.getElementById("chatMessages").innerHTML = `<div class="profile-empty">Could not load messages.</div>`;
     return;
@@ -2761,7 +2762,7 @@ function renderMessages(messages) {
     const mine = m.sender_id === currentUser?.id;
     const seenTag = mine && m.seen && efShowSeenStatus ? '<span class="msg-seen">Seen</span>' : "";
     const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-    return `<div class="msg-row ${mine ? "msg-mine" : "msg-theirs"}" data-message-id="${escapeHtml(String(m.id || ""))}"><div class="msg-bubble${typeof efMsgHasPhoto==="function"&&efMsgHasPhoto(m) ? " has-photo" : ""}">${typeof efMsgBodyHtml==="function" ? efMsgBodyHtml(m) : escapeHtml(m.text)}</div><div class="msg-meta"><time>${escapeHtml(time)}</time>${seenTag}</div></div>`;
+    return `<div class="msg-row ${mine ? "msg-mine" : "msg-theirs"}" data-at="${escapeHtml(String(m.created_at || ""))}" data-message-id="${escapeHtml(String(m.id || ""))}"><div class="msg-bubble${typeof efMsgHasPhoto==="function"&&efMsgHasPhoto(m) ? " has-photo" : ""}">${typeof efMsgBodyHtml==="function" ? efMsgBodyHtml(m) : escapeHtml(m.text)}</div><div class="msg-meta"><time>${escapeHtml(time)}</time>${seenTag}</div></div>`;
   }).join("") || '<div class="chat-empty"><span>' + efIcon("comment",28) + '</span><strong>Start the conversation</strong><p>Say hello and introduce what you’re building.</p></div>';
   if (typeof efHydrateChatImages === "function") efHydrateChatImages(wrap);
   wrap.scrollTop = wrap.scrollHeight;
@@ -2794,6 +2795,7 @@ function appendMessageWithoutFlicker(message, isPending) {
   const time = message.created_at ? new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   const row = document.createElement("div");
   row.className = `msg-row ${mine ? "msg-mine" : "msg-theirs"}`;
+  row.dataset.at = message.created_at || new Date().toISOString();
   if (message.id) row.dataset.messageId = String(message.id);
   const bubble = document.createElement("div");
   bubble.className = "msg-bubble";
