@@ -2565,6 +2565,7 @@ async function openNotifications() {
     const type = String(r.type || "comment").toLowerCase();
     if (type === "like") return "liked your";
     if (type === "reply") return "replied to your comment on";
+    if (type === "flash") return "posted a Flash";
     if (type === "follow") return "started following you";
     if (type === "collab") return "added you as a collaborator on a";
     if (type === "message") return "sent you a message";

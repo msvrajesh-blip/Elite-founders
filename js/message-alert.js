@@ -270,6 +270,7 @@
   function actText(n) {
     var t = String(n.type || "").toLowerCase(), label = ({ post: "post", project: "project", idea: "idea", launch: "launch", tool: "tool" })[String(n.post_type || "post").toLowerCase()] || "post";
     if (!n.actor_id && n.preview) return { text: n.preview, icon: "follow" };
+    if (t === "flash") return { text: "posted a Flash", icon: "follow" };
     if (t === "follow") return { text: "started following you", icon: "follow" };
     if (t === "collab") return { text: "added you as a collaborator on a post", icon: "follow" };
     if (t === "like") return { text: "liked your " + label, icon: "heart" };

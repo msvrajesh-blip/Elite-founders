@@ -377,6 +377,7 @@
   function verbOf(r) {
     var t = String(r.type || "comment").toLowerCase();
     var label = ({ post: "post", project: "project", idea: "idea", launch: "launch", tool: "tool" })[String(r.post_type || "post").toLowerCase()] || "post";
+    if (t === "flash") return "posted a Flash";
     if (t === "follow") return "started following you";
     if (t === "collab") return "added you as a collaborator on a post";
     if (t === "message") return "sent you a message";

@@ -63,6 +63,7 @@
     var b = document.createElement("button"); b.type = "button"; b.className = "ef37-chatdots"; b.setAttribute("data-e37c", "menu"); b.setAttribute("aria-label", "Chat options"); b.innerHTML = DOTS;
     var m = document.createElement("div"); m.className = "ef37-cmenu"; m.hidden = true; m.innerHTML = '<button type="button" data-e37c="clear">Clear chat</button>';
     head.insertBefore(b, close); head.appendChild(m);
+    var seen = document.getElementById("seenToggle"); if (seen) m.prepend(seen.parentElement);
     head.addEventListener("click", function (e) {
       var t = e.target.closest("[data-e37c]"); if (!t) return;
       var a = t.getAttribute("data-e37c");

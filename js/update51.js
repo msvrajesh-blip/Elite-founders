@@ -35,26 +35,41 @@ function add(){
  i.click();
 }
 window.efAddFlash=add;
+function ago(t){var m=Math.max(1,Math.round((Date.now()-new Date(t))/6e4));return m<60?m+'m':Math.round(m/60)+'h'}
 function view(list,me,name){
- var o=overlay(),body=el('div','fl-body'),n=0;o.appendChild(body);
+ var o=el('div','fl-over fl-view'),n=0;document.body.appendChild(o);
  async function show(){
-  var f=list[n],mine=f.user_id===me;body.textContent='';
-  var im=el('img','fl-img');body.append(el('b','',name+'  '+(n+1)+'/'+list.length),im,el('p','',f.caption||''));
-  im.onclick=function(e){var next=e.offsetX>im.clientWidth/2?n+1:n-1;if(next>=list.length)return o.remove();if(next>=0){n=next;show()}};
+  var f=list[n],mine=f.user_id===me;o.textContent='';
+  var bars=el('div','fl-bars');list.forEach(function(x,i){bars.appendChild(el('i',i<=n?'on':''))});
+  var head=el('div','fl-head');head.append(el('b','',name),el('span','',ago(f.created_at)),btn('×',function(){o.remove()},'fl-ico fl-x'));
+  var stage=el('div','fl-stage'),im=el('img'),rows=el('div','fl-list'),bar=el('div','fl-bar');stage.appendChild(im);if(f.caption)stage.appendChild(el('p','fl-cap',f.caption));
+  o.append(bars,head,stage,rows,bar);
+  stage.onclick=function(e){var r=stage.getBoundingClientRect(),next=e.clientX-r.left>r.width/2?n+1:n-1;if(next>=list.length)return o.remove();if(next>=0){n=next;show()}};
   db().storage.from('flash').createSignedUrl(f.image_path,3600).then(function(s){if(s.data)im.src=s.data.signedUrl});
-  var likes=(await db().from('flash_likes').select('user_id').eq('flash_id',f.id)).data||[],coms=(await db().from('flash_comments').select('text').eq('flash_id',f.id).order('created_at')).data||[];
-  if(f!==list[n])return;
-  coms.forEach(function(c){body.appendChild(el('p','',c.text))});
-  if(mine){body.append(el('p','',likes.length+' likes'),btn('Delete Flash',async function(){await db().from('flashes').delete().eq('id',f.id);await db().storage.from('flash').remove([f.image_path]);o.remove();tray()}));return}
-  var liked=likes.length>0,lb=btn(liked?'Unlike':'Like',async function(){var q=db().from('flash_likes');await(liked?q.delete().eq('flash_id',f.id).eq('user_id',me):q.insert({flash_id:f.id}));liked=!liked;lb.textContent=liked?'Unlike':'Like'});
-  var inp=el('input','fl-in');inp.placeholder='Add a comment';inp.maxLength=300;
-  body.append(lb,inp,btn('Send',async function(){var t=inp.value.trim();if(!t)return;var r=await db().from('flash_comments').insert({flash_id:f.id,text:t});if(r.error)return say('Comment was not sent.');show()}));
+  if(!mine)db().from('flash_views').insert({flash_id:f.id}).then(function(){});
+  var q=await Promise.all(['flash_likes','flash_comments','flash_views'].map(function(t){return db().from(t).select('*').eq('flash_id',f.id)}));
+  var likes=q[0].data||[],coms=(q[1].data||[]).sort(function(a,b){return a.created_at<b.created_at?-1:1}),views=q[2].data||[];
+  var ids=likes.concat(coms,views).map(function(x){return x.user_id}),p=ids.length?(await db().from('profiles').select('id,name').in('id',ids)).data||[]:[];
+  if(!bar.isConnected)return;
+  function line(id,text){var r=el('p');r.append(el('b','',(id===me?'You':(p.find(function(x){return x.id===id})||{}).name||'Founder')+'  '),text);return r}
+  function heart(id){return likes.some(function(l){return l.user_id===id})}
+  if(mine){
+   rows.hidden=true;
+   views.forEach(function(v){rows.appendChild(line(v.user_id,heart(v.user_id)?'♥ liked':'viewed'))});
+   coms.forEach(function(c){rows.appendChild(line(c.user_id,c.text))});
+   bar.append(btn('👁 '+views.length+'    ♥ '+likes.length+'    💬 '+coms.length,function(){rows.hidden=!rows.hidden},'fl-ico fl-grow'),
+    btn('Delete',async function(){if(!confirm('Delete this Flash?'))return;await db().from('flashes').delete().eq('id',f.id);await db().storage.from('flash').remove([f.image_path]);o.remove();tray()},'fl-ico'));
+   return}
+  coms.forEach(function(c){rows.appendChild(line(c.user_id,c.text))});
+  var liked=heart(me),inp=el('input','fl-grow');inp.placeholder='Add a comment';inp.maxLength=300;
+  var lb=btn(liked?'♥':'♡',async function(){var t=db().from('flash_likes');var r=await(liked?t.delete().eq('flash_id',f.id).eq('user_id',me):t.insert({flash_id:f.id}));if(r.error)return;liked=!liked;lb.textContent=liked?'♥':'♡';lb.classList.toggle('on',liked)},'fl-ico fl-heart'+(liked?' on':''));
+  bar.append(inp,btn('Send',async function(){var t=inp.value.trim();if(!t)return;inp.value='';var r=await db().from('flash_comments').insert({flash_id:f.id,text:t});if(r.error){inp.value=t;return say('Comment was not sent.')}rows.appendChild(line(me,t))},'fl-ico'),lb);
  }
  show();
 }
 async function blockBtn(){
- var other=($('#chatOtherId')||{}).value,m=$('#chatModal.show');if(!m||!other)return;
- var b=m.querySelector('.fl-block');if(!b){b=btn('Block',null,'fl-btn fl-block');$('#efChatMenu').appendChild(b)}
+ var other=($('#chatOtherId')||{}).value,m=$('#chatModal.show');if(!m||!other)return;if(!$('.ef37-cmenu'))return setTimeout(blockBtn,500);
+ var b=m.querySelector('.fl-block');if(!b){b=btn('Block',null,'fl-btn fl-block');$('.ef37-cmenu').appendChild(b)}
  if(b.dataset.id===other)return;b.dataset.id=other;
  var on=((await db().from('blocks').select('blocked_id').eq('blocked_id',other)).data||[]).length>0;
  function paint(){b.textContent=on?'Unblock':'Block'}paint();
