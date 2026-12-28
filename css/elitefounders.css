@@ -3786,3 +3786,29 @@ html{overscroll-behavior-y:contain}
 .fl-over.fl-up{background:#fff;color:#111}
 html[data-theme="dark"] .fl-up{background:#0f1513;color:#eee;color-scheme:dark}
 html[data-theme="dark"] :is(.fl-up .fl-in,.fl-up .fl-btn,#efChatMenu){background:#1b2421;color:#eee;border-color:#3a4a44}
+
+/* UPDATE 53: date pill, Flash preview, merged chat menu */
+#chatMessages .msg-row[data-day]{width:100%;max-width:100%;flex-direction:column}
+#chatMessages .msg-row.msg-theirs[data-day]{align-items:flex-start}
+[data-day] .msg-bubble{max-width:78%}
+#nwMsgs .nm-row[data-day]{max-width:100%;width:100%;align-self:stretch}
+#nwMsgs .nm-row.mine[data-day]{justify-content:flex-end}
+#chatMessages [data-day]::before,#nwMsgs [data-day]::before{flex:0 0 auto;align-self:center;margin:14px auto;padding:5px 14px;border-radius:9px;background:#e9e6df;color:#444;opacity:1}
+#nwMsgs [data-day]::before{flex-basis:100%;text-align:center;background:none;color:inherit;opacity:.7}
+html[data-theme="dark"] #chatMessages [data-day]::before{background:#22302b;color:#cdd6d2}
+.fl-over.fl-view{padding-left:0;padding-right:0;gap:8px;overflow:hidden}
+.fl-bars{display:flex;gap:4px;padding:0 10px}
+.fl-bars i{flex:1;height:3px;border-radius:3px;background:#fff4}.fl-bars i.on{background:#fff}
+.fl-head,.fl-bar{display:flex;align-items:center;gap:8px;padding:0 12px}
+.fl-head span{opacity:.6;font-size:12px}
+.fl-view .fl-x{margin-left:auto;font-size:26px}
+.fl-stage{flex:1;min-height:0;position:relative}
+.fl-stage img{width:100%;height:100%;object-fit:contain}
+.fl-cap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:10px 16px;background:#0008;text-align:center}
+.fl-list{max-height:30vh;overflow:auto;padding:0 14px;flex:0 0 auto}.fl-list p{margin:6px 0}
+.fl-ico{background:none;border:0;color:#fff;font:inherit;padding:8px}
+.fl-grow{flex:1;min-width:0}
+input.fl-grow{padding:11px 16px;border-radius:24px;border:1px solid #fff6;background:none;color:#fff;font:inherit}
+.fl-heart{font-size:28px}.fl-heart.on{color:#ff4d67}
+.ef37-cmenu label{display:flex;gap:8px;align-items:center;padding:12px;font-size:14px}
+.ef37-cmenu .fl-block{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:12px}
