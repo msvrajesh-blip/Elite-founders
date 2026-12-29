@@ -14,7 +14,8 @@ async function tray(){
  var by={};r.data.forEach(function(f){(by[f.user_id]=by[f.user_id]||[]).push(f)});
  var ids=Object.keys(by),p=ids.length?(await db().from('profiles').select('id,name').in('id',ids)).data||[]:[];
  t.textContent='';t.appendChild(btn('+ Add Flash',add,'fl-card'));
- ids.forEach(function(id){var n=(p.find(function(x){return x.id===id})||{}).name||'Founder',c=btn(id===me?'Your Flash':n,function(){view(by[id],me,n)},'fl-card');t.appendChild(c);
+var people=ids.map(function(id){return {list:by[id],name:(p.find(function(x){return x.id===id})||{}).name||'Founder'}});
+ ids.forEach(function(id,i){var n=(p.find(function(x){return x.id===id})||{}).name||'Founder',c=btn(id===me?'Your Flash':n,function(){view(by[id],me,n,0,people,i)},'fl-card');t.appendChild(c);
   db().storage.from('flash').createSignedUrl(by[id][0].image_path,3600).then(function(s){if(s.data)c.style.backgroundImage='url("'+s.data.signedUrl+'")'})});
  var old=(await db().storage.from('flash').list(me)).data||[],gone=old.filter(function(f){return Date.now()-new Date(f.created_at)>864e5}).map(function(f){return me+'/'+f.name});
  if(gone.length)db().storage.from('flash').remove(gone);
@@ -44,7 +45,7 @@ window.efOpenFlash=async function(id){
  view(list,me,(p&&p.name)||'Founder',Math.max(0,list.findIndex(function(f){return String(f.id)===String(id)})));
 };
 function ago(t){var m=Math.max(1,Math.round((Date.now()-new Date(t))/6e4));return m<60?m+'m':Math.round(m/60)+'h'}
-function view(list,me,name,start){
+function view(list,me,name,start,people,who){
  var o=el('div','fl-over fl-view'),n=start||0;document.body.appendChild(o);
  async function show(){
   var f=list[n],mine=f.user_id===me;o.textContent='';
@@ -52,7 +53,10 @@ function view(list,me,name,start){
   var head=el('div','fl-head');head.append(el('b','',name),el('span','',ago(f.created_at)),btn('×',function(){o.remove()},'fl-ico fl-x'));
   var stage=el('div','fl-stage'),im=el('img'),rows=el('div','fl-list'),bar=el('div','fl-bar');stage.appendChild(im);if(f.caption)stage.appendChild(el('p','fl-cap',f.caption));
   o.append(bars,head,stage,rows,bar);
-  stage.onclick=function(e){var r=stage.getBoundingClientRect(),next=e.clientX-r.left>r.width/2?n+1:n-1;if(next>=list.length)return o.remove();if(next>=0){n=next;show()}};
+  stage.onclick=function(e){var r=stage.getBoundingClientRect(),fw=e.clientX-r.left>r.width/2,next=fw?n+1:n-1;
+   if(next>=0&&next<list.length){n=next;return show()}
+   var w=people?who+(fw?1:-1):-1,q=people&&people[w];
+   if(q){o.remove();view(q.list,me,q.name,fw?0:q.list.length-1,people,w)}else if(fw)o.remove()};
   db().storage.from('flash').createSignedUrl(f.image_path,3600).then(function(s){if(s.data)im.src=s.data.signedUrl});
   if(!mine)db().from('flash_views').insert({flash_id:f.id}).then(function(){});
   var q=await Promise.all(['flash_likes','flash_comments','flash_views'].map(function(t){return db().from(t).select('*').eq('flash_id',f.id)}));

@@ -321,9 +321,20 @@ async function submitPromoRequest(){
   if(!requireSupabase()) return;
   const btn=document.querySelector('[data-action="submit-promo"]'); if(btn){ if(btn.disabled) return; btn.disabled=true; }
   try{
+    const file=document.getElementById("promoMedia")?.files?.[0];
+    if(file){
+      if(file.size>26214400){ toast("That file is over 25 MB."); return; }
+      const uid=(await efSupabase.auth.getSession()).data.session?.user.id;
+      if(!uid){ toast("Please log in to attach a photo or video."); return; }
+      const path=uid+"/"+Date.now()+"."+(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+      const up=await efSupabase.storage.from("promo-media").upload(path,file,{contentType:file.type});
+      if(up.error) throw up.error;
+      row.media_url=efSupabase.storage.from("promo-media").getPublicUrl(path).data.publicUrl;
+      row.media_type=file.type.startsWith("video")?"video":"image";
+    }
     const {error}=await efSupabase.from("promo_requests").insert(row);
     if(error) throw error;
-    ["promoCompany","promoWebsite","promoDesc","promoContact"].forEach(id=>{const f=document.getElementById(id);if(f)f.value="";});
+    ["promoCompany","promoWebsite","promoDesc","promoContact","promoMedia"].forEach(id=>{const f=document.getElementById(id);if(f)f.value="";});
     closeModal("promoModal"); toast("Request sent. We will review it soon.");
   }catch(e){ toast("Could not send your request. Please try again."); }
   finally{ if(btn) btn.disabled=false; }
