@@ -257,7 +257,8 @@ document.addEventListener("click", async (event)=>{
     }
     else if(action==="open-notification-target"){
       closeModal("notificationsModal");
-      if(window.efOpenShared && ["post","idea","startup","tool","launch"].includes(el.dataset.targetType)){ await window.efOpenShared(el.dataset.targetType, el.dataset.targetId); return; }
+      if(el.dataset.targetType==="flash"&&window.efOpenFlash){ await window.efOpenFlash(el.dataset.targetId); return; }
+      if(window.efOpenShared && ["post","idea","startup","tool","launch","problem"].includes(el.dataset.targetType)){ await window.efOpenShared(el.dataset.targetType, el.dataset.targetId); return; }
       showPage("explore");
       const targetType=el.dataset.targetType, targetId=el.dataset.targetId;
       if(typeof loadCommunityData==="function") await loadCommunityData();
