@@ -545,6 +545,7 @@
   }
   async function openShared(type, id) {
     if (type === "profile") { closeOverlaysForShare(); try { viewProfile(id); } catch (e) {} return; }
+    if (type === "flash" && window.efOpenFlash) { closeOverlaysForShare(); window.efOpenFlash(id); return; }
     var src = SHARE_SRC[type], c = sb();
     if (!src || !id || !c) { say("That link does not look right."); return; }
     closeOverlaysForShare();

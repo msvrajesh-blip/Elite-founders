@@ -871,7 +871,10 @@ async function finishProfileSetup() {
     }
 
     const wasEditing = editingProfile;
+    const missing = [["name","name"],["tagline","tagline"],["bio","about"],["location","location"],["instagram","Instagram ID"],["offer","what I build"],["looking_for","looking for"]].filter(f => !String(profile[f[0]] || "").trim()).map(f => f[1]);
+    if (!profile.avatar_url && !profilePhotoFile) missing.unshift("profile photo");
     const ok = await saveProfileToDatabase(currentUser, profile, projects);
+    if (ok && missing.length) setTimeout(() => toast("Still missing in your profile: " + missing.join(", ")), 2500);
     if (!ok) return;
 
     let emailChanged = false;

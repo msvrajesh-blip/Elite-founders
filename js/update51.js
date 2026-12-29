@@ -35,9 +35,17 @@ function add(){
  i.click();
 }
 window.efAddFlash=add;
+window.efOpenFlash=async function(id){
+ var me=await uid(),since=new Date(Date.now()-864e5).toISOString();
+ var one=(await db().from('flashes').select('user_id').eq('id',id).gt('created_at',since).maybeSingle()).data;
+ if(!one)return say('This Flash has expired or was deleted.');
+ var list=(await db().from('flashes').select('*').eq('user_id',one.user_id).gt('created_at',since).order('created_at')).data||[];
+ var p=(await db().from('profiles').select('name').eq('id',one.user_id).maybeSingle()).data;
+ view(list,me,(p&&p.name)||'Founder',Math.max(0,list.findIndex(function(f){return String(f.id)===String(id)})));
+};
 function ago(t){var m=Math.max(1,Math.round((Date.now()-new Date(t))/6e4));return m<60?m+'m':Math.round(m/60)+'h'}
-function view(list,me,name){
- var o=el('div','fl-over fl-view'),n=0;document.body.appendChild(o);
+function view(list,me,name,start){
+ var o=el('div','fl-over fl-view'),n=start||0;document.body.appendChild(o);
  async function show(){
   var f=list[n],mine=f.user_id===me;o.textContent='';
   var bars=el('div','fl-bars');list.forEach(function(x,i){bars.appendChild(el('i',i<=n?'on':''))});
@@ -69,6 +77,7 @@ function view(list,me,name){
 }
 async function blockBtn(){
  var other=($('#chatOtherId')||{}).value,m=$('#chatModal.show');if(!m||!other)return;if(!$('.ef37-cmenu'))return setTimeout(blockBtn,500);
+ var seen=$('#seenToggle');if(seen&&!seen.closest('.ef37-cmenu'))$('.ef37-cmenu').appendChild(seen.closest('label'));
  var b=m.querySelector('.fl-block');if(!b){b=btn('Block',null,'fl-btn fl-block');$('.ef37-cmenu').appendChild(b)}
  if(b.dataset.id===other)return;b.dataset.id=other;
  var on=((await db().from('blocks').select('blocked_id').eq('blocked_id',other)).data||[]).length>0;
