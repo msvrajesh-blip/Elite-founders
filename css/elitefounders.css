@@ -3812,3 +3812,8 @@ input.fl-grow{padding:11px 16px;border-radius:24px;border:1px solid #fff6;backgr
 .fl-heart{font-size:28px}.fl-heart.on{color:#ff4d67}
 .ef37-cmenu label{display:flex;gap:8px;align-items:center;padding:12px;font-size:14px}
 .ef37-cmenu .fl-block{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:12px}
+
+/* Promotion request popup */
+#promoModal .modal-box{max-height:90vh;max-height:90dvh;overflow-y:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+#promoModal #promoMedia{display:block;width:100%;box-sizing:border-box;padding:12px;border:1.5px dashed var(--muted);border-radius:14px;background:transparent;color:var(--muted);font-size:13px}
+#promoModal #promoMedia::file-selector-button{margin-right:10px;padding:8px 14px;border:1px solid var(--muted);border-radius:999px;background:transparent;color:inherit;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer}
