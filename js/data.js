@@ -78,11 +78,24 @@ function launchCard(x){
 
 function personCard(x){const isSelf=typeof currentUser!=="undefined"&&currentUser&&x.id===currentUser.id;const name=x.name||"Founder";const initials=name.split(/\s+/).map(v=>v[0]).join("").slice(0,2).toUpperCase();const avatar=x.avatar_url?`<img src="${escapeHtml(x.avatar_url)}" alt="" loading="lazy" decoding="async">`:escapeHtml(initials);const msgIcon='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10.5H9.5L5.5 20v-4H4z"/></svg>';return `<article class="card ef37-person" data-action="view-profile" data-profile-id="${escapeHtml(x.id||"")}" role="link" tabindex="0" aria-label="Open ${escapeHtml(name)}'s profile"><div class="people-card" data-profile-id="${escapeHtml(x.id||"")}"><div class="avatar">${avatar}</div><div><h3>${escapeHtml(name)}</h3><div class="handle">${x.handle?escapeHtml(x.handle):"EliteFounders member"}</div><div class="skills">${efTagChips(x.offer||x.role||"Builder")}</div><div class="skills">${efTagChips(x.looking_for||x.skills||"Open to building")}</div></div></div>${x.id&&!isSelf?`<div class="person-actions"><button type="button" class="ef37-msg ef4-msg-link" data-action="open-chat-btn" data-profile-id="${escapeHtml(x.id)}" aria-label="Message ${escapeHtml(name)}" title="Message">${msgIcon}</button></div>`:""}</article>`}
 
-function promoCard(x){
-  const media=!x.media_url?"":x.media_type==="video"?`<video src="${escapeHtml(x.media_url)}" controls playsinline preload="metadata" style="width:100%;max-height:320px"></video>`:`<img src="${escapeHtml(x.media_url)}" alt="" loading="lazy" style="width:100%;max-height:320px;object-fit:contain">`;
-  const link=/^https?:\/\//i.test(x.link||"")?`<a href="${escapeHtml(x.link)}" target="_blank" rel="noopener">Visit</a>`:"";
-  return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.name||"")}</h3>${media}<p>${escapeHtml(x.text||"")}</p>${link}<div class="meta"><span>Featured</span></div></article>`;
+async function efPromoOwners(c,list){
+  const ids=[...new Set(list.map(p=>p.user_id).filter(Boolean))];
+  if(!ids.length) return list;
+  const r=await c.from("profiles").select("id,name,avatar_url").in("id",ids);
+  list.forEach(p=>p.by=(r.data||[]).find(u=>u.id===p.user_id));
+  return list;
 }
+function efPromoBody(p){
+  const h=v=>String(v||"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+  const items=Array.isArray(p.media)&&p.media.length?p.media:p.media_url?[{url:p.media_url,type:p.media_type}]:[];
+  const media=items.length?`<div class="ef-pm${items.length>1?" many":""}">`+items.filter(m=>/^https:\/\//.test(m.url)).map(m=>m.type==="video"?`<video src="${h(m.url)}" controls playsinline preload="metadata"></video>`:`<img src="${h(m.url)}" alt="" loading="lazy">`).join("")+"</div>":"";
+  let url=String(p.link||"").trim();
+  if(url&&!/^[a-z][a-z0-9+.-]*:/i.test(url)) url="https://"+url;
+  const link=/^https?:\/\//i.test(url)?`<a class="ef-pl" href="${h(url)}" target="_blank" rel="noopener">${h(url.replace(/^https?:\/\//i,""))} ↗</a>`:"";
+  const u=p.by, by=u?`<button type="button" class="ef-pby" data-action="view-profile" data-profile-id="${h(u.id)}">${u.avatar_url?`<img src="${h(u.avatar_url)}" alt="">`:`<i>${h((u.name||"F")[0])}</i>`}<span><b>${h(u.name||"Founder")}</b><small>Requested by · View profile</small></span></button>`:"";
+  return media+`<p>${h(p.text)}</p>`+link+by;
+}
+function promoCard(x){return `<article class="card"><div class="card-label">${escapeHtml(x.label||"")}</div><h3>${escapeHtml(x.name||"")}</h3>${efPromoBody(x)}</article>`}
 
 function postCard(x){
   const isOwn = typeof currentUser!=="undefined" && currentUser && x.profile_id && x.profile_id===currentUser.id;

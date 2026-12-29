@@ -321,16 +321,21 @@ async function submitPromoRequest(){
   if(!requireSupabase()) return;
   const btn=document.querySelector('[data-action="submit-promo"]'); if(btn){ if(btn.disabled) return; btn.disabled=true; }
   try{
-    const file=document.getElementById("promoMedia")?.files?.[0];
-    if(file){
-      if(file.size>26214400){ toast("That file is over 25 MB."); return; }
+    const files=[...(document.getElementById("promoMedia")?.files||[])];
+    if(files.length){
+      if(files.length>6){ toast("Choose up to 6 files."); return; }
+      if(files.some(f=>f.size>26214400)){ toast("Each file must be 25 MB or smaller."); return; }
       const uid=(await efSupabase.auth.getSession()).data.session?.user.id;
-      if(!uid){ toast("Please log in to attach a photo or video."); return; }
-      const path=uid+"/"+Date.now()+"."+(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
-      const up=await efSupabase.storage.from("promo-media").upload(path,file,{contentType:file.type});
-      if(up.error) throw up.error;
-      row.media_url=efSupabase.storage.from("promo-media").getPublicUrl(path).data.publicUrl;
-      row.media_type=file.type.startsWith("video")?"video":"image";
+      if(!uid){ toast("Please log in to attach photos or videos."); return; }
+      toast("Uploading...");
+      row.media=[];
+      for(const [n,file] of files.entries()){
+        const path=uid+"/"+Date.now()+"-"+n+"."+(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+        const up=await efSupabase.storage.from("promo-media").upload(path,file,{contentType:file.type});
+        if(up.error) throw up.error;
+        row.media.push({url:efSupabase.storage.from("promo-media").getPublicUrl(path).data.publicUrl,type:file.type.startsWith("video")?"video":"image"});
+      }
+      row.media_url=row.media[0].url; row.media_type=row.media[0].type;
     }
     const {error}=await efSupabase.from("promo_requests").insert(row);
     if(error) throw error;
