@@ -133,5 +133,5 @@ function efPromos(empty){
   if(Date.now()-efPromoAt<30000) return;
   let c=null; try{c=efSupabase;}catch(e){} if(!c) return;
   efPromoAt=Date.now();
-  c.from("promos").select("name,label,text").order("created_at",{ascending:false}).limit(30).then(r=>{ if(r.error) return; efPromoHtml=(r.data||[]).map(promoCard).join(""); g.innerHTML=efPromoHtml||empty; });
+  c.from("promos").select("*").order("created_at",{ascending:false}).limit(30).then(r=>{ if(r.error) return; efPromoHtml=(r.data||[]).map(promoCard).join(""); g.innerHTML=efPromoHtml||empty; });
 }
