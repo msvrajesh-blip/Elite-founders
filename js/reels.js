@@ -297,3 +297,31 @@
   }
   window.efReels = { close: hide, playable: direct, pending: function () { return !!picked; }, publish: publish, clear: clear, open: open, compress: compress };
 })();
+
+/* Shared reels open in the Reels feed; shared links in chats open inside the app. */
+(function(){
+  function closeOver(){
+    try{ if(typeof closeChat==="function") closeChat(); }catch(e){}
+    var n=document.querySelector(".nw-chat.show,.nw-page.show"); if(n){ n.classList.remove("show"); document.documentElement.classList.remove("nw-lock"); }
+    var m=document.getElementById("notificationsModal"); if(m) m.classList.remove("show");
+  }
+  window.addEventListener("load",function(){
+    var prev=window.efOpenShared;
+    window.efOpenShared=async function(type,id){
+      if(type==="post"){
+        try{
+          var r=await efSupabase.from("posts").select("video_url").eq("id",id).maybeSingle();
+          if(r.data&&r.data.video_url&&window.efReels.playable(r.data.video_url)){ closeOver(); window.efReels.open(String(id)); return; }
+        }catch(e){}
+      }
+      return prev&&prev.apply(this,arguments);
+    };
+  });
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest(".msg-bubble,.nm-bubble"); if(!b||e.target.closest("button")) return;
+    var a=e.target.closest("a");
+    var m=/(?:#share~|api\/share\?t=)(\w+)(?:~|&id=)([\w-]+)/.exec(a?a.getAttribute("href")||"":b.textContent||"");
+    if(!m||!window.efOpenShared) return;
+    e.preventDefault(); e.stopImmediatePropagation(); closeOver(); window.efOpenShared(m[1],m[2]);
+  },true);
+})();

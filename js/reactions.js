@@ -22,10 +22,23 @@ async function react(id,e){
  if(r.error&&window.toast)toast('Could not add your reaction.');load(true)}
 function addBar(){
  var m=document.querySelector('.ck-menu');if(!m||!last||m.querySelector('.ef-rxbar'))return;
- var id=last,b=document.createElement('div');b.className='ef-rxbar';b.style.cssText='display:flex;justify-content:space-between';
- EM.forEach(function(e){var x=document.createElement('button');x.type='button';x.textContent=e;x.style.cssText='border:0;background:none;font-size:22px;padding:6px';
+ var id=last,b=document.createElement('div');b.className='ef-rxbar';b.style.cssText='display:flex;flex-wrap:wrap;justify-content:space-between';
+ EM.forEach(function(e){var x=document.createElement('button');x.type='button';x.textContent=e;x.style.cssText='border:0;background:none;font-size:21px;padding:5px 3px';
   x.onclick=function(ev){ev.stopPropagation();react(id,e);window.efChatKit&&efChatKit.closePopover()};b.appendChild(x)});
- m.prepend(b);var over=m.getBoundingClientRect().bottom-innerHeight+8;if(over>0)m.style.marginTop=-over+'px'}
+ var more=document.createElement('button');more.type='button';more.textContent='+';more.setAttribute('aria-label','More emoji');more.style.cssText='border:1px solid currentColor;border-radius:50%;width:30px;height:30px;align-self:center;background:none;color:inherit;font-size:18px';
+ more.onclick=function(ev){ev.stopPropagation();pick(id)};b.appendChild(more);
+ m.prepend(b);
+ var w=m.offsetWidth,h=m.offsetHeight;
+ m.style.left=Math.max(8,Math.min(parseFloat(m.style.left)||8,innerWidth-w-8))+'px';
+ m.style.top=Math.max(8,Math.min(parseFloat(m.style.top)||8,innerHeight-h-8))+'px'}
+function pick(id){
+ var i=document.createElement('input');i.placeholder='Pick an emoji';i.setAttribute('aria-label','Pick an emoji');
+ i.style.cssText='position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483647;width:200px;padding:12px;border-radius:14px;border:1px solid #8886;text-align:center;font-size:18px';
+ document.body.appendChild(i);i.focus();
+ i.oninput=function(){var v=i.value,first=window.Intl&&Intl.Segmenter?([...new Intl.Segmenter().segment(v)][0]||{}).segment:[...v][0];
+  if(first&&/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(first)&&[...first].length<=8){react(id,first);i.blur()}else i.value=''};
+ i.onblur=function(){i.remove()};
+ window.efChatKit&&efChatKit.closePopover();i.focus()}
 ['pointerdown','contextmenu'].forEach(function(n){document.addEventListener(n,function(e){var r=e.target.closest&&e.target.closest('.msg-row[data-message-id],.nm-row[data-message-id]');if(r)last=r.dataset.messageId},true)});
 new MutationObserver(function(){addBar();clearTimeout(t);t=setTimeout(load,300)}).observe(document.body,{childList:true,subtree:true});
 })();

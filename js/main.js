@@ -314,6 +314,23 @@ document.addEventListener("click", async (event)=>{
    PROMO REQUEST (opens the user's email app with the details filled in)
    ========================================================= */
 
+async function efShrink(file,ac){
+  try{
+    if(file.type.startsWith("video")&&window.efReels){
+      const r=await window.efReels.compress(file,ac,()=>{});
+      return r.blob===file?file:new File([r.blob],r.type.includes("mp4")?"video.mp4":"video.webm",{type:r.type.split(";")[0]});
+    }
+    if(file.type.startsWith("image")&&file.type!=="image/gif"){
+      const img=await createImageBitmap(file,{imageOrientation:"from-image"});
+      const k=Math.min(1,1600/Math.max(img.width,img.height)), c=document.createElement("canvas");
+      c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+      const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+      const blob=await new Promise(res=>c.toBlob(res,"image/jpeg",0.82));
+      if(blob&&blob.size<file.size) return new File([blob],"photo.jpg",{type:"image/jpeg"});
+    }
+  }catch(e){ console.warn("compression skipped",e); }
+  return file;
+}
 async function submitPromoRequest(){
   const val=id=>(document.getElementById(id)?.value||"").trim();
   const row={company:val("promoCompany").slice(0,160),website:val("promoWebsite").slice(0,300)||null,description:val("promoDesc").slice(0,2000)||null,contact:val("promoContact").slice(0,300)};
@@ -324,12 +341,15 @@ async function submitPromoRequest(){
     const files=[...(document.getElementById("promoMedia")?.files||[])];
     if(files.length){
       if(files.length>6){ toast("Choose up to 6 files."); return; }
-      if(files.some(f=>f.size>26214400)){ toast("Each file must be 25 MB or smaller."); return; }
+      if(files.some(f=>f.size>104857600)){ toast("Each file must be 100 MB or smaller."); return; }
       const uid=(await efSupabase.auth.getSession()).data.session?.user.id;
       if(!uid){ toast("Please log in to attach photos or videos."); return; }
-      toast("Uploading...");
+      toast("Compressing and uploading...");
+      const ac=new (window.AudioContext||window.webkitAudioContext)();
       row.media=[];
-      for(const [n,file] of files.entries()){
+      for(const [n,original] of files.entries()){
+        const file=await efShrink(original,ac);
+        if(file.size>26214400){ toast("A file is still over 25 MB after compression."); return; }
         const path=uid+"/"+Date.now()+"-"+n+"."+(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
         const up=await efSupabase.storage.from("promo-media").upload(path,file,{contentType:file.type});
         if(up.error) throw up.error;
