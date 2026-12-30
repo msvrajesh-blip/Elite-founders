@@ -28,9 +28,7 @@ function addBar(){
  var more=document.createElement('button');more.type='button';more.textContent='+';more.setAttribute('aria-label','More emoji');more.style.cssText='border:1px solid currentColor;border-radius:50%;width:30px;height:30px;align-self:center;background:none;color:inherit;font-size:18px';
  more.onclick=function(ev){ev.stopPropagation();pick(id)};b.appendChild(more);
  m.prepend(b);
- var w=m.offsetWidth,h=m.offsetHeight;
- m.style.left=Math.max(8,Math.min(parseFloat(m.style.left)||8,innerWidth-w-8))+'px';
- m.style.top=Math.max(8,Math.min(parseFloat(m.style.top)||8,innerHeight-h-8))+'px'}
+ if(m.efPlace)m.efPlace()}
 function pick(id){
  var i=document.createElement('input');i.placeholder='Pick an emoji';i.setAttribute('aria-label','Pick an emoji');
  i.style.cssText='position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483647;width:200px;padding:12px;border-radius:14px;border:1px solid #8886;text-align:center;font-size:18px';

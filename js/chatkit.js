@@ -89,15 +89,26 @@
     function paintActions() {
       menu.innerHTML = "";
       acts.forEach(function (a) {
+        if (a.id === "unsend") return;
         var b = $el("button", "ck-item" + (a.danger ? " danger" : ""), '<span class="ck-ico">' + (ICON[a.icon] || "") + "</span><span>" + esc(a.label) + "</span>");
         b.type = "button"; b.setAttribute("role", "menuitem");
         b.addEventListener("click", function (e) {
           e.stopPropagation();
+          if (a.id === "delete") { paintDelete(a); return; }
           if (a.confirm) { paintConfirm(a); return; }
           run(a);
         });
         menu.appendChild(b);
       });
+    }
+    function paintDelete(del) {
+      var all = acts.filter(function (x) { return x.id === "unsend"; })[0];
+      menu.innerHTML = '<div class="ck-confirm"><p>Delete message?</p><div class="ck-confirm-btns" style="flex-direction:column">' +
+        (all ? '<button type="button" class="ck-btn danger" data-all>Delete for everyone</button>' : "") +
+        '<button type="button" class="ck-btn danger" data-me>Delete for me</button><button type="button" class="ck-btn" data-no>Cancel</button></div></div>';
+      var on = function (sel, fn) { var el = menu.querySelector(sel); if (el) el.addEventListener("click", function (e) { e.stopPropagation(); fn(); }); };
+      on("[data-all]", function () { run(all); }); on("[data-me]", function () { run(del); }); on("[data-no]", closePopover);
+      place();
     }
     function paintConfirm(a) {
       menu.innerHTML = '<div class="ck-confirm"><p>' + esc(a.confirm) + '</p><div class="ck-confirm-btns"><button type="button" class="ck-btn danger" data-ok>' + esc(a.label) + '</button><button type="button" class="ck-btn" data-no>Cancel</button></div></div>';
@@ -109,15 +120,17 @@
     layer.appendChild(menu);
     document.body.appendChild(layer);
 
-    /* place the menu under the message (or above it when there is no room) */
-    var mw = menu.offsetWidth || 210, mh = menu.offsetHeight || 200, gap = 10, pad = 12;
-    var top = r.bottom + gap;
-    if (top + mh > vh - pad) top = r.top - mh - gap;
-    if (top < pad) { top = Math.max(pad, vh - mh - pad); }
-    var left = mine ? r.right - mw : r.left;
-    left = Math.max(pad, Math.min(left, vw - mw - pad));
-    menu.style.top = top + "px"; menu.style.left = left + "px";
-    menu.style.transformOrigin = (mine ? "right " : "left ") + (top > r.top ? "top" : "bottom");
+    /* message and menu never overlap: menu goes below or above; if neither fits, the message slides up */
+    function place() {
+      menu.style.maxHeight = ""; menu.style.overflowY = "auto"; menu.style.boxSizing = "border-box";
+      var pad = 12, gap = 8, mw = menu.offsetWidth || 210, mh = menu.offsetHeight || 200;
+      var spot = efMenuSpot(r.top, r.height, mh, vh, pad, gap);
+      ghost.style.top = spot.msgTop + "px"; ghost.style.maxHeight = spot.msgH + "px"; ghost.style.overflow = "hidden";
+      menu.style.maxHeight = spot.menuH + "px"; menu.style.top = spot.top + "px";
+      menu.style.left = Math.max(pad, Math.min(mine ? r.right - mw : r.left, vw - mw - pad)) + "px";
+      menu.style.transformOrigin = (mine ? "right " : "left ") + (spot.top > spot.msgTop ? "top" : "bottom");
+    }
+    menu.efPlace = place; place();
 
     bubble.style.visibility = "hidden";
     var onClose = function () { closePopover(); };
@@ -410,6 +423,13 @@
     return api;
   }
 
+  function efMenuSpot(rTop, rH, mh, vh, pad, gap) {
+    var msgH = Math.min(rH, Math.round(vh * 0.3)), menuH = Math.min(mh, vh - 2 * pad - gap - msgH), t = Math.max(pad, rTop);
+    if (t + msgH + gap + menuH <= vh - pad) return { msgTop: t, msgH: msgH, menuH: menuH, top: t + msgH + gap };
+    if (t - gap - menuH >= pad && t + msgH <= vh - pad) return { msgTop: t, msgH: msgH, menuH: menuH, top: t - gap - menuH };
+    var up = vh - pad - menuH - gap - msgH;
+    return { msgTop: up, msgH: msgH, menuH: menuH, top: up + msgH + gap };
+  }
   window.efChatKit = {
     bind: bind, closePopover: closePopover, copy: copy, hide: hide, isHidden: isHidden,
     attachEmoji: attachEmoji, keepPinned: keepPinned, esc: esc,
